@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartPath } from './chartPath';
+import { chartPath, nearestIndex } from './chartPath';
 
 describe('chartPath', () => {
     it('spans the full width and puts higher prices nearer the top', () => {
@@ -22,5 +22,15 @@ describe('chartPath', () => {
         expect(chartPath([], 10, 10)).toBeNull();
         expect(chartPath([1], 10, 10)).toBeNull();
         expect(chartPath([1, 2], 0, 10)).toBeNull();
+    });
+});
+
+describe('nearestIndex', () => {
+    it('maps a touch position to the closest point and clamps at the edges', () => {
+        expect(nearestIndex(0, 100, 5)).toBe(0);
+        expect(nearestIndex(49, 100, 5)).toBe(2);
+        expect(nearestIndex(100, 100, 5)).toBe(4);
+        expect(nearestIndex(-20, 100, 5)).toBe(0);
+        expect(nearestIndex(500, 100, 5)).toBe(4);
     });
 });

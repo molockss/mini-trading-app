@@ -40,9 +40,9 @@ function Detail({ stock }: { stock: StockDetail }) {
     const base = history.data?.points[0]?.p ?? stock.previousClose;
     const change = priceChange(price, base);
     const periodLabel = PERIOD_LABELS[shownPeriod].change;
-    const values = history.data
-        ? [...history.data.points.slice(0, -1).map((point) => point.p), price]
-        : [];
+    const last = history.data?.points.at(-1);
+    const points =
+        history.data && last ? [...history.data.points.slice(0, -1), { t: last.t, p: price }] : [];
     const card = [styles.card, { backgroundColor: palette.surface, borderColor: palette.border }];
     const stats = [
         ['Previous close', formatPrice(stock.previousClose)],
@@ -87,9 +87,9 @@ function Detail({ stock }: { stock: StockDetail }) {
                     />
                 ) : (
                     <LineChart
-                        values={values}
+                        points={points}
+                        period={shownPeriod}
                         direction={change.direction}
-                        showBaseline={shownPeriod === '1D'}
                         label={`${stock.name} price, ${periodLabel}, now ${formatPrice(price)}, ${describeChange(change)}`}
                     />
                 )}

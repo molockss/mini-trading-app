@@ -55,7 +55,6 @@ curl -X POST localhost:4000/api/chaos/drop
 ## What I would do next
 
 - Arabic and right-to-left layout. The wordmark is bilingual; the interface is English.
-- Chart scrubbing on mobile. The web chart has a crosshair; the mobile chart is read-only.
 - An end-to-end smoke test in CI for the web app.
 - Resample old live data in the mock so long-range history has no gap after 30 days of uptime.
 - Market hours. The mock trades around the clock.

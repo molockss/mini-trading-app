@@ -1,6 +1,7 @@
 export interface ChartPath {
     line: string;
     area: string;
+    coords: ReadonlyArray<readonly [number, number]>;
     firstY: number;
     lastY: number;
 }
@@ -20,17 +21,21 @@ export function chartPath(
     const y = (value: number) =>
         height - padding - ((value - low) / range) * (height - padding * 2);
 
-    const line = values
-        .map(
-            (value, index) =>
-                `${index === 0 ? 'M' : 'L'}${x(index).toFixed(1)} ${y(value).toFixed(1)}`
-        )
+    const coords = values.map((value, index) => [x(index), y(value)] as const);
+    const line = coords
+        .map(([px, py], index) => `${index === 0 ? 'M' : 'L'}${px.toFixed(1)} ${py.toFixed(1)}`)
         .join(' ');
 
     return {
         line,
         area: `${line} L${width} ${height} L0 ${height} Z`,
+        coords,
         firstY: y(first),
         lastY: y(values.at(-1)!)
     };
+}
+
+export function nearestIndex(x: number, width: number, count: number): number {
+    if (count < 2 || width <= 0) return 0;
+    return Math.min(count - 1, Math.max(0, Math.round((x / width) * (count - 1))));
 }
