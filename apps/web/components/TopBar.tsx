@@ -1,26 +1,15 @@
+import { brand, brandMark } from '@trading/tokens';
 import Link from 'next/link';
 import { ThemeToggle } from './ThemeToggle';
 
-function Sprout() {
+function Mark() {
     return (
         <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
             <rect width="32" height="32" rx="10" className="fill-brand" />
-            <path
-                d="M7 22.5 12.5 17l3.5 3 8.5-9"
-                fill="none"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="stroke-brand-accent"
-            />
-            <path
-                d="M20 10.5h5v5"
-                fill="none"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="stroke-brand-accent"
-            />
+            <svg x="5" y="5" width="22" height="22" viewBox={brandMark.viewBox}>
+                <path d={brandMark.bowl} className="fill-brand-foreground" />
+                <path d={brandMark.dot} className="fill-brand-accent" />
+            </svg>
         </svg>
     );
 }
@@ -34,14 +23,14 @@ export function TopBar() {
                     aria-label="Numo, home"
                     className="flex items-center gap-2.5 rounded-md font-display"
                 >
-                    <Sprout />
+                    <Mark />
                     <span className="text-[20px] leading-7 font-semibold tracking-wide">NUMO</span>
                     <span
                         lang="ar"
                         dir="rtl"
                         className="text-[20px] leading-7 font-medium text-text-weak"
                     >
-                        نمّو
+                        {brand.arabicName}
                     </span>
                 </Link>
                 <ThemeToggle />

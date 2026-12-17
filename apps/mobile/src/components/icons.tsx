@@ -1,5 +1,5 @@
 import type { ColorValue } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 interface IconProps {
     color: ColorValue;
@@ -34,30 +34,6 @@ export function MarketsIcon({ color, size = 24 }: IconProps) {
                 d="M15.5 7H20v4.5"
                 stroke={color}
                 strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-        </Svg>
-    );
-}
-
-export function BrandMark({ background, accent }: { background: string; accent: string }) {
-    return (
-        <Svg width={32} height={32} viewBox="0 0 32 32">
-            <Rect width={32} height={32} rx={10} fill={background} />
-            <Path
-                d="M7 22.5 12.5 17l3.5 3 8.5-9"
-                fill="none"
-                stroke={accent}
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-            <Path
-                d="M20 10.5h5v5"
-                fill="none"
-                stroke={accent}
-                strokeWidth={2.5}
                 strokeLinecap="round"
                 strokeLinejoin="round"
             />

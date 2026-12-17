@@ -154,3 +154,10 @@ Left on purpose:
 - **Keyboard undo.** The Undo button in the toast is far down the tab order. Pressing the star again is the keyboard undo and it is one key away, so the toast stays a pointer convenience.
 - **No skeleton on the detail route.** Decision 013 trades it for a real 404. A pending bar on the link that was pressed covers the wait.
 - **Long company names truncate on phones.** The alternative was dropping the sparkline, which QA rightly rejected.
+
+## 022: The mark is the letter ن, and the splash is one colour, one mark, one line
+
+- **Chose:** the first letter of نمّو drawn as a wide bowl whose right arm climbs higher than the left, with a lime diamond as its dot. The splash is flat evergreen with the mark and the line "Wealth grows here." (Arabic: "هنا تنمو الثروة", chosen by device language). The paths live in `packages/tokens/src/brand.ts`, so web, mobile and the icon files draw the same shape.
+- **Why:** three directions were designed against each other (Arabic letterform, Latin N monogram, abstract growth bars) and then each designer critiqued the other two. Two of three ranked the letterform first, including a rival: it is the only one that could not belong to another trading app. The same critics said it read as a "U", so the bowl was widened and the right arm raised, as the letter is actually written.
+- **Rejected:** the N monogram (a crowded genre, and Latin-only for a brand with an Arabic name); ascending bars (reads as a signal-strength icon at small sizes); gradients, glows or illustration on the splash. Shipped fintech apps (Chime, Zopa, Coinbase, Binance) use a flat field and a single mark, and so does this.
+- **Likely question:** "Did you check it against existing marks?" Only from memory. The closest silhouette named was Udemy's. A real launch would need a trademark search.

@@ -16,7 +16,7 @@ const readex = Readex_Pro({
 
 export const metadata: Metadata = {
     title: { default: 'Numo', template: '%s · Numo' },
-    description: 'Live stock prices, charts and a watchlist.'
+    description: 'Wealth grows here. Live stock prices, charts and a watchlist.'
 };
 
 export const viewport: Viewport = {
