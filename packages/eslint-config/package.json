@@ -1,0 +1,24 @@
+{
+    "name": "@trading/eslint-config",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./base": "./base.js"
+    },
+    "scripts": {
+        "lint": "eslint . --max-warnings 0"
+    },
+    "dependencies": {
+        "@eslint/js": "^10.0.1",
+        "eslint-config-prettier": "^10.2.0",
+        "typescript-eslint": "^8.76.0"
+    },
+    "devDependencies": {
+        "eslint": "catalog:",
+        "typescript": "catalog:"
+    },
+    "peerDependencies": {
+        "eslint": "^10.0.0"
+    }
+}
