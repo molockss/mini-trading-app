@@ -9,6 +9,7 @@ import { useLocale } from '@trading/core/react';
 import type { Locale } from '@trading/translations';
 import { dateLocale } from '@trading/translations';
 import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/cn';
 import { useResolvedTheme } from '@/lib/theme';
 
 interface PriceChartProps {
@@ -17,12 +18,22 @@ interface PriceChartProps {
     direction: Direction;
     live?: LiveQuote | undefined;
     label: string;
+    baseline?: number | undefined;
+    compact?: boolean;
+    baselineLabel?: string;
+    className?: string;
 }
 
 interface Tooltip {
     left: number;
     price: number;
     time: number;
+}
+
+interface Overlay {
+    x: number;
+    y: number;
+    baselineY: number | null;
 }
 
 type Formatters = Record<Period, Intl.DateTimeFormat>;
@@ -64,20 +75,36 @@ const axisTime = formatters({
 });
 
 const TOOLTIP_WIDTH = 168;
+const LINE_COLOR = { up: 'positive', down: 'negative', flat: 'textWeak' } as const;
+const GRADIENT_FILL = { top: 0.16, bottom: 0 };
+const FLAT_FILL = { top: 0.1, bottom: 0.1 };
 
 function toSeconds(ms: number): UTCTimestamp {
     return Math.floor(ms / 1000) as UTCTimestamp;
 }
 
-export function PriceChart({ points, period, direction, live, label }: PriceChartProps) {
+export function PriceChart({
+    points,
+    period,
+    direction,
+    live,
+    label,
+    baseline,
+    compact = false,
+    baselineLabel = '',
+    className
+}: PriceChartProps) {
     const locale = useLocale();
     const container = useRef<HTMLDivElement>(null);
     const chart = useRef<IChartApi | null>(null);
     const series = useRef<ISeriesApi<'Area'> | null>(null);
-    const baseline = useRef<IPriceLine | null>(null);
+    const baselineLine = useRef<IPriceLine | null>(null);
+    const drawn = useRef('');
     const lastPoint = useRef<{ time: UTCTimestamp; at: number } | null>(null);
     const [tooltip, setTooltip] = useState<Tooltip | null>(null);
+    const [overlay, setOverlay] = useState<Overlay | null>(null);
     const theme = useResolvedTheme();
+    const basePrice = baseline ?? points[0]?.p;
 
     useEffect(() => {
         if (!container.current) return;
@@ -127,27 +154,28 @@ export function PriceChart({ points, period, direction, live, label }: PriceChar
             created.remove();
             chart.current = null;
             series.current = null;
-            baseline.current = null;
+            baselineLine.current = null;
+            drawn.current = '';
         };
     }, []);
 
     useEffect(() => {
         const palette = colors[theme];
-        const line = { up: palette.positive, down: palette.negative, flat: palette.textWeak }[
-            direction
-        ];
+        const line = palette[LINE_COLOR[direction]];
+        const fill = compact ? FLAT_FILL : GRADIENT_FILL;
         chart.current?.applyOptions({
             layout: { textColor: palette.textWeak },
+            rightPriceScale: { visible: !compact },
             crosshair: { vertLine: { color: palette.border } }
         });
         series.current?.applyOptions({
             lineColor: line,
-            topColor: withAlpha(line, 0.16),
-            bottomColor: withAlpha(line, 0),
+            topColor: withAlpha(line, fill.top),
+            bottomColor: withAlpha(line, fill.bottom),
             crosshairMarkerBackgroundColor: line,
             crosshairMarkerBorderColor: palette.surface
         });
-    }, [theme, direction]);
+    }, [theme, direction, compact]);
 
     useEffect(() => {
         if (!chart.current || !series.current) return;
@@ -158,8 +186,14 @@ export function PriceChart({ points, period, direction, live, label }: PriceChar
             if (previous && time <= previous.time) continue;
             data.push({ time, value: toDecimal(point.p) });
         }
-        series.current.setData(data);
         const last = data.at(-1);
+        const shape = `${period}:${data.length}:${data[0]?.time}:${last?.time}`;
+        if (last && shape === drawn.current) {
+            series.current.update(last);
+            return;
+        }
+        drawn.current = shape;
+        series.current.setData(data);
         lastPoint.current = last ? { time: last.time, at: points.at(-1)!.t } : null;
 
         chart.current.applyOptions({
@@ -172,21 +206,43 @@ export function PriceChart({ points, period, direction, live, label }: PriceChar
     }, [points, period, locale]);
 
     useEffect(() => {
-        const first = points[0];
-        if (!series.current || period !== '1D' || !first) return;
+        if (!compact) return;
+        const place = () => {
+            const last = points.at(-1);
+            const drawnLast = lastPoint.current;
+            if (!chart.current || !series.current || !last || !drawnLast) return;
+            const x = chart.current.timeScale().timeToCoordinate(drawnLast.time);
+            const y = series.current.priceToCoordinate(toDecimal(last.p));
+            const baselineY =
+                period === '1D' && basePrice !== undefined
+                    ? series.current.priceToCoordinate(toDecimal(basePrice))
+                    : null;
+            setOverlay(x === null || y === null ? null : { x, y, baselineY });
+        };
+        const frame = requestAnimationFrame(place);
+        const scale = chart.current?.timeScale();
+        scale?.subscribeSizeChange(place);
+        return () => {
+            cancelAnimationFrame(frame);
+            scale?.unsubscribeSizeChange(place);
+        };
+    }, [points, period, basePrice, compact]);
+
+    useEffect(() => {
+        if (!series.current || period !== '1D' || basePrice === undefined) return;
         const area = series.current;
         const line = area.createPriceLine({
-            price: toDecimal(first.p),
+            price: toDecimal(basePrice),
             color: colors[theme].textDisabled,
             lineStyle: LineStyle.Dashed,
             lineWidth: 1,
             axisLabelVisible: false
         });
-        baseline.current = line;
+        baselineLine.current = line;
         return () => {
-            if (baseline.current === line) area.removePriceLine(line);
+            if (baselineLine.current === line) area.removePriceLine(line);
         };
-    }, [points, period, theme]);
+    }, [basePrice, period, theme]);
 
     useEffect(() => {
         const last = lastPoint.current;
@@ -195,8 +251,36 @@ export function PriceChart({ points, period, direction, live, label }: PriceChar
     }, [live, points]);
 
     return (
-        <figure role="img" aria-label={label} dir="ltr" className="relative h-60 w-full lg:h-80">
+        <figure
+            role="img"
+            aria-label={label}
+            dir="ltr"
+            className={cn('relative h-60 w-full lg:h-80', className)}
+        >
             <div ref={container} className="absolute inset-0" />
+            {compact && overlay && (
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                    {baselineLabel && overlay.baselineY !== null && (
+                        <span
+                            style={{ top: overlay.baselineY }}
+                            className="absolute right-0 -translate-y-full pb-0.5 text-[11px] leading-4 text-text-weak"
+                        >
+                            {baselineLabel}
+                        </span>
+                    )}
+                    <span
+                        style={{ left: overlay.x, top: overlay.y }}
+                        className={cn(
+                            'absolute size-2.5 -translate-x-full -translate-y-1/2 rounded-full border-2 border-background',
+                            {
+                                'bg-positive': direction === 'up',
+                                'bg-negative': direction === 'down',
+                                'bg-text-weak': direction === 'flat'
+                            }
+                        )}
+                    />
+                </div>
+            )}
             {tooltip && (
                 <div
                     aria-hidden="true"

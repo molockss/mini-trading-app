@@ -2,6 +2,9 @@ import type { ThemeName } from '@trading/tokens';
 import { useSyncExternalStore } from 'react';
 
 import { THEME_KEY as KEY } from './themeScript';
+export const APPEARANCES = ['system', 'light', 'dark'] as const;
+export type Appearance = (typeof APPEARANCES)[number];
+
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 function resolve(): ThemeName {
@@ -39,10 +42,21 @@ export function applyStoredTheme() {
     }
 }
 
-export function setTheme(theme: ThemeName) {
-    document.documentElement.dataset.theme = theme;
+function preference(): Appearance {
+    const forced = document.documentElement.dataset.theme;
+    return forced === 'light' || forced === 'dark' ? forced : 'system';
+}
+
+export function useAppearance(): Appearance {
+    return useSyncExternalStore(subscribe, preference, () => 'system');
+}
+
+export function setAppearance(appearance: Appearance) {
+    if (appearance === 'system') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = appearance;
     try {
-        localStorage.setItem(KEY, theme);
+        if (appearance === 'system') localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, appearance);
     } catch {
         return;
     }

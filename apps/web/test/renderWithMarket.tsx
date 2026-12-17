@@ -1,34 +1,57 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';
-import type { MarketClient, SocketLike, WatchlistStorage } from '@trading/core';
+import type { MarketClient, MarketStatus, SocketLike, WatchlistStorage } from '@trading/core';
 import {
     createMarketApi,
     createMarketSocket,
     createQuoteStore,
+    createRecentSearchesStore,
     createWatchlistStore
 } from '@trading/core';
-import { LocaleProvider, MarketProvider } from '@trading/core/react';
+import { LocaleProvider, MarketProvider, marketStatusQuery } from '@trading/core/react';
 import type { Locale } from '@trading/translations';
 import type { ReactElement } from 'react';
 
 interface Options {
     locale?: Locale;
     watchlist?: string[];
+    recent?: string[];
+    market?: MarketStatus;
+    respond?: (path: string) => unknown;
 }
 
 const OPEN = 1;
 
 export function renderWithMarket(
     ui: ReactElement,
-    { locale = 'en', watchlist = [] }: Options = {}
+    { locale = 'en', watchlist = [], recent = [], market, respond }: Options = {}
 ) {
+    const requests: string[] = [];
+    const api = createMarketApi('http://test', async (url) => {
+        const path = url.replace('http://test', '');
+        requests.push(path);
+        const body = await respond?.(path);
+        if (body instanceof Response) return body;
+        return body === undefined
+            ? new Response('{}', { status: 404 })
+            : new Response(JSON.stringify(body));
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    if (market) queryClient.setQueryData(marketStatusQuery(api).queryKey, market);
+
     const frames: Array<() => void> = [];
     const sockets: SocketLike[] = [];
+    const resyncListeners = new Set<() => void>();
     let stored = watchlist;
+    let recentlyOpened = recent;
 
     const quotes = createQuoteStore((flush) => frames.push(flush));
     const socket = createMarketSocket({
         url: 'ws://test',
-        onTick: (tick) => quotes.push(tick.symbol, { price: tick.price, ts: tick.ts }),
+        onQuotes: (batch) =>
+            batch.forEach((quote) =>
+                quotes.push(quote.symbol, { price: quote.price, ts: quote.ts })
+            ),
         createSocket: () => {
             const fake: SocketLike = {
                 readyState: 0,
@@ -50,16 +73,28 @@ export function renderWithMarket(
         }
     };
     const client: MarketClient = {
-        api: createMarketApi('http://test'),
+        api,
         socket,
         quotes,
-        watchlist: createWatchlistStore(storage)
+        watchlist: createWatchlistStore(storage),
+        recentSearches: createRecentSearchesStore({
+            read: async () => recentlyOpened,
+            write: async (symbols) => {
+                recentlyOpened = [...symbols];
+            }
+        }),
+        onResync: (listener) => {
+            resyncListeners.add(listener);
+            return () => resyncListeners.delete(listener);
+        }
     };
 
     const view = render(
-        <LocaleProvider locale={locale}>
-            <MarketProvider client={client}>{ui}</MarketProvider>
-        </LocaleProvider>
+        <QueryClientProvider client={queryClient}>
+            <LocaleProvider locale={locale}>
+                <MarketProvider client={client}>{ui}</MarketProvider>
+            </LocaleProvider>
+        </QueryClientProvider>
     );
 
     act(() => {
@@ -69,14 +104,22 @@ export function renderWithMarket(
         }
     });
 
+    let seq = 0;
+
     function tick(symbol: string, price: number, ts: number) {
         const wire = sockets.at(-1);
         if (!wire) throw new Error('No component subscribed to the market socket');
         act(() => {
-            wire.onmessage?.({ data: JSON.stringify({ type: 'tick', symbol, price, ts }) });
+            seq += 1;
+            const frame = { type: 'ticks', seq, quotes: [{ symbol, price, ts }] };
+            wire.onmessage?.({ data: JSON.stringify(frame) });
             frames.splice(0).forEach((flush) => flush());
         });
     }
 
-    return { ...view, client, tick };
+    function resync() {
+        act(() => resyncListeners.forEach((listener) => listener()));
+    }
+
+    return { ...view, client, queryClient, requests, tick, resync };
 }

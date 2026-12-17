@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { ToastViewport } from '@/components/ToastViewport';
 import { TopBar } from '@/components/TopBar';
 import { getLocale, getTranslator } from '@/lib/locale';
+import { serverApi } from '@/lib/serverApi';
 import { themeBootScript } from '@/lib/themeScript';
 import './globals.css';
 import { Providers } from './providers';
@@ -30,7 +31,10 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-    const locale = await getLocale();
+    const [locale, marketStatus] = await Promise.all([
+        getLocale(),
+        serverApi.market().catch(() => undefined)
+    ]);
     const t = createTranslator(locale);
 
     return (
@@ -51,7 +55,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 >
                     {t('nav.skip')}
                 </a>
-                <Providers locale={locale}>
+                <Providers locale={locale} {...(marketStatus ? { marketStatus } : {})}>
                     <TopBar locale={locale} />
                     <main
                         id="main"
@@ -59,6 +63,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     >
                         {children}
                     </main>
+                    <footer className="mx-auto w-full max-w-[1120px] px-4 pb-8 text-[12px] leading-4 text-text-weak sm:px-6 lg:px-8">
+                        {t('disclaimer.text')}
+                    </footer>
                     <ToastViewport />
                 </Providers>
             </body>

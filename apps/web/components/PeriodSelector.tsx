@@ -53,7 +53,10 @@ export function PeriodSelector({ value, onChange, className }: PeriodSelectorPro
                         onClick={() => onChange(period)}
                         className={cn(
                             'relative h-9 min-w-11 rounded-full px-3 text-[14px] leading-5 font-medium whitespace-nowrap text-text-weak transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-1 hover:text-text',
-                            { 'bg-surface-sunken text-text': selected }
+                            {
+                                'bg-primary text-primary-foreground hover:text-primary-foreground':
+                                    selected
+                            }
                         )}
                     >
                         {t(`period.${period}.short`)}

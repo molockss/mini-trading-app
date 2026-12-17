@@ -1,12 +1,14 @@
 import { Skeleton, StockListSkeleton } from '@/components/Skeleton';
+import { STOCK_LIST_CARD } from '@/components/StockRow';
 
 export default function Loading() {
     return (
         <>
-            <Skeleton className="mb-6 h-72 w-full rounded-xl" />
-            <Skeleton className="mb-4 h-10 w-full sm:w-70" />
-            <div className="-mx-4 border-y border-border bg-surface sm:mx-0 sm:rounded-lg sm:border">
-                <StockListSkeleton />
+            <Skeleton className="mb-2 h-5 w-32" />
+            <Skeleton className="mb-4 h-12 w-56" />
+            <Skeleton className="mb-6 h-40 w-full rounded-md lg:h-56" />
+            <div className={STOCK_LIST_CARD}>
+                <StockListSkeleton rows={5} />
             </div>
         </>
     );

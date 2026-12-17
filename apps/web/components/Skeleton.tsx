@@ -12,11 +12,11 @@ export function Skeleton({ className }: { className?: string }) {
     );
 }
 
-export function StockListSkeleton({ rows = 8 }: { rows?: number }) {
-    const label = useTranslate()('list.loading');
+export function StockListSkeleton({ rows = 8, more }: { rows?: number; more?: boolean }) {
+    const label = useTranslate()(more ? 'list.loadingMore' : 'list.loading');
 
     return (
-        <div aria-busy="true" aria-label={label}>
+        <div aria-busy="true" aria-label={label} className={cn({ 'border-t border-border': more })}>
             {Array.from({ length: rows }, (_, index) => (
                 <div
                     key={index}

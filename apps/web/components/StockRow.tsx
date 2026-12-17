@@ -4,6 +4,7 @@ import type { StockSummary } from '@trading/core';
 import { describeChange, formatPrice, priceChange } from '@trading/core';
 import { useLivePrice, useTranslate } from '@trading/core/react';
 import Link from 'next/link';
+import { stockHref } from '@/lib/listPreset';
 import { ChangePill } from './ChangePill';
 import { LinkPending } from './LinkPending';
 import { LogoTile } from './LogoTile';
@@ -14,7 +15,18 @@ import { StarButton } from './StarButton';
 export const STOCK_ROW_COLUMNS =
     'grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-3 px-4 lg:grid-cols-[minmax(0,1fr)_96px_120px_112px_44px] lg:gap-4';
 
-export function StockRow({ stock }: { stock: StockSummary }) {
+export const STOCK_LIST_CARD =
+    '-mx-4 border-y border-border bg-surface sm:mx-0 sm:rounded-lg sm:border';
+
+export const STOCK_ROW_HEIGHT = '[--stock-row-height:4rem] lg:[--stock-row-height:3.5rem]';
+
+interface StockRowProps {
+    stock: StockSummary;
+    position: number;
+    listSize: number;
+}
+
+export function StockRow({ stock, position, listSize }: StockRowProps) {
     const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
     const price = quote?.price ?? stock.price;
     const change = priceChange(price, stock.previousClose);
@@ -22,13 +34,15 @@ export function StockRow({ stock }: { stock: StockSummary }) {
 
     return (
         <li
-            className={`${STOCK_ROW_COLUMNS} relative h-16 border-b border-border last:border-b-0 hover:bg-surface-sunken lg:h-14`}
+            aria-posinset={position}
+            aria-setsize={listSize}
+            className={`${STOCK_ROW_COLUMNS} relative h-(--stock-row-height) border-b border-border last:border-b-0 hover:bg-surface-sunken`}
         >
             <div className="flex min-w-0 items-center gap-3">
                 <LogoTile symbol={stock.symbol} />
                 <div className="min-w-0">
                     <Link
-                        href={`/stocks/${stock.symbol}`}
+                        href={stockHref(stock.symbol)}
                         title={stock.name}
                         aria-label={t('list.rowLabel', {
                             name: stock.name,

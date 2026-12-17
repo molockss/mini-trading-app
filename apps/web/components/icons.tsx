@@ -46,19 +46,39 @@ export function ArrowLeftIcon(props: IconProps) {
     );
 }
 
-export function SunIcon(props: IconProps) {
+export function ChevronIcon({
+    direction,
+    ...props
+}: IconProps & { direction: 'forward' | 'down' }) {
     return (
         <Icon {...props}>
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m16.2-6.7-1.4 1.4M6.7 17.3l-1.4 1.4m0-13.4 1.4 1.4m10.6 10.6 1.4 1.4" />
+            {direction === 'down' ? <path d="m6 9 6 6 6-6" /> : <path d="m9 6 6 6-6 6" />}
         </Icon>
     );
 }
 
-export function MoonIcon(props: IconProps) {
+export function InfoIcon(props: IconProps) {
     return (
         <Icon {...props}>
-            <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5.5m0-9v.1" />
+        </Icon>
+    );
+}
+
+export function GearIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M10.99 3.46h2.02l.53 2.33 1.76.73 2.02-1.27 1.43 1.43-1.27 2.02.73 1.76 2.33.53v2.02l-2.33.53-.73 1.76 1.27 2.02-1.43 1.43-2.02-1.27-1.76.73-.53 2.33h-2.02l-.53-2.33-1.76-.73-2.02 1.27-1.43-1.43 1.27-2.02-.73-1.76-2.33-.53v-2.02l2.33-.53.73-1.76-1.27-2.02 1.43-1.43 2.02 1.27 1.76-.73.53-2.33Z" />
+            <circle cx="12" cy="12" r="2.75" />
+        </Icon>
+    );
+}
+
+export function CheckIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <path d="m5 12.5 4.5 4.5L19 7.5" />
         </Icon>
     );
 }

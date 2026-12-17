@@ -35,7 +35,7 @@ export function SegmentedTabs<Value extends string>({
                         aria-pressed={selected}
                         onClick={() => onChange(option.value)}
                         className={cn(
-                            'flex items-center justify-center gap-1.5 rounded-sm px-3 text-[14px] leading-5 font-medium text-text-weak hover:text-text',
+                            'relative flex items-center justify-center gap-1.5 rounded-sm px-3 text-[14px] leading-5 font-medium whitespace-nowrap text-text-weak after:absolute after:inset-x-0 after:-inset-y-1.5 hover:text-text',
                             { 'bg-surface text-text shadow-raised': selected }
                         )}
                     >

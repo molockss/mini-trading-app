@@ -1,7 +1,5 @@
 import type { Period } from '@trading/core';
-import { periodSchema } from '@trading/core';
-
-export const DEFAULT_PERIOD: Period = '1D';
+import { DEFAULT_PERIOD, periodSchema } from '@trading/core';
 
 export function parsePeriod(value: string | string[] | null | undefined): Period {
     const parsed = periodSchema.safeParse(value);

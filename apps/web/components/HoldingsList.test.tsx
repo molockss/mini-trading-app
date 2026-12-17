@@ -9,8 +9,8 @@ const stocks = [
     stock({ symbol: 'MSFT', name: 'Microsoft', price: 40_000 })
 ];
 const holdings = [
-    { symbol: 'AAPL', shares: 3, averageCost: 12_000 },
-    { symbol: 'MSFT', shares: 2, averageCost: 35_000 }
+    { symbol: 'AAPL', quantity: 3_000_000, averageCost: 12_000 },
+    { symbol: 'MSFT', quantity: 2_000_000, averageCost: 35_000 }
 ];
 
 const row = (name: string) => screen.getByRole('link', { name }).closest('li')!;
@@ -31,10 +31,38 @@ describe('HoldingsList', () => {
         renderWithMarket(
             <HoldingsList
                 stocks={stocks}
-                holdings={[...holdings, { symbol: 'ZZZZ', shares: 9, averageCost: 100 }]}
+                holdings={[...holdings, { symbol: 'ZZZZ', quantity: 9_000_000, averageCost: 100 }]}
             />
         );
 
         expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    it('reads fractional and single quantities naturally', () => {
+        renderWithMarket(
+            <HoldingsList
+                stocks={stocks}
+                holdings={[
+                    { symbol: 'AAPL', quantity: 34_100, averageCost: 12_000 },
+                    { symbol: 'MSFT', quantity: 1_000_000, averageCost: 35_000 }
+                ]}
+            />
+        );
+
+        expect(row('Apple')).toHaveTextContent('0.0341 shares');
+        expect(row('Apple')).toHaveTextContent('$5.12');
+        expect(row('Microsoft')).toHaveTextContent(/1 share(?!s)/);
+    });
+
+    it('keeps the label-then-number form in Arabic', () => {
+        renderWithMarket(
+            <HoldingsList
+                stocks={stocks}
+                holdings={[{ symbol: 'AAPL', quantity: 2_500_000, averageCost: 12_000 }]}
+            />,
+            { locale: 'ar' }
+        );
+
+        expect(row('Apple')).toHaveTextContent(/عدد الأسهم: .?2\.5/);
     });
 });

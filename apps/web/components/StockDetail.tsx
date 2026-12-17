@@ -1,21 +1,23 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { Holding, Period, StockDetail as Stock } from '@trading/core';
-import { describeChange, formatPrice, priceChange } from '@trading/core';
+import { useQuery } from '@tanstack/react-query';
+import type { Portfolio, StockDetail as Stock } from '@trading/core';
+import { describeChange, formatPrice } from '@trading/core';
 import {
-    historyQuery,
-    useLivePrice,
+    portfolioQuery,
+    stockQuery,
     useLocale,
     useMarketClient,
+    useStockDetailView,
     useTranslate
 } from '@trading/core/react';
-import { useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/cn';
-import { DEFAULT_PERIOD, parsePeriod } from '@/lib/periods';
+import { usePeriodParam } from '@/lib/usePeriodParam';
+import { useMarketSession } from '@/lib/useMarketSession';
 import { ChangePill } from './ChangePill';
 import { ErrorState } from './ErrorState';
 import { LogoTile } from './LogoTile';
+import { MarketSession } from './MarketSession';
 import { MarketStatus } from './MarketStatus';
 import { PeriodSelector } from './PeriodSelector';
 import { PositionCard } from './PositionCard';
@@ -26,31 +28,30 @@ import { ChartSkeleton } from './Skeleton';
 import { StarButton } from './StarButton';
 import { StatsGrid } from './StatsGrid';
 
-export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holding }) {
-    const params = useSearchParams();
-    const period = parsePeriod(params.get('period'));
-    const { api } = useMarketClient();
-    const history = useQuery({
-        ...historyQuery(api, stock.symbol, period),
-        placeholderData: keepPreviousData
-    });
-    const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
-    const price = quote?.price ?? stock.price;
+interface StockDetailProps {
+    initialStock: Stock;
+    initialPortfolio?: Portfolio;
+}
 
-    const shownPeriod = history.data?.period ?? DEFAULT_PERIOD;
-    const base = history.data?.points[0]?.p ?? stock.previousClose;
-    const change = priceChange(price, base);
+export function StockDetail({ initialStock, initialPortfolio }: StockDetailProps) {
+    const [period, setPeriod] = usePeriodParam();
+    const { api } = useMarketClient();
+    const stock = useQuery({
+        ...stockQuery(api, initialStock.symbol),
+        initialData: initialStock
+    }).data;
+    const portfolio = useQuery({
+        ...portfolioQuery(api),
+        ...(initialPortfolio ? { initialData: initialPortfolio } : {})
+    }).data;
+    const holding = portfolio?.holdings.find((held) => held.symbol === stock.symbol);
+    const closed = useMarketSession()?.status === 'closed';
+    const { price, base, change, shownPeriod, isSwitchingPeriod, live, history } =
+        useStockDetailView(stock, period);
     const t = useTranslate();
     const locale = useLocale();
     const periodLabel = t(`period.${shownPeriod}.change`);
-
-    const setPeriod = (next: Period) => {
-        const updated = new URLSearchParams(params);
-        if (next === DEFAULT_PERIOD) updated.delete('period');
-        else updated.set('period', next);
-        const search = updated.toString();
-        window.history.replaceState(null, '', search ? `?${search}` : window.location.pathname);
-    };
+    const changeLabel = closed && shownPeriod === '1D' ? t('market.atClose') : periodLabel;
 
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -76,9 +77,10 @@ export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holdin
                         price={price}
                         className="text-[30px] leading-9 font-semibold lg:text-[36px] lg:leading-10"
                     />
-                    <ChangePill change={change} tinted showAmount suffix={periodLabel} />
+                    <ChangePill change={change} tinted showAmount suffix={changeLabel} />
                 </div>
-                <div className="mt-3">
+                <div className="relative mt-3 flex flex-wrap items-center gap-2">
+                    <MarketSession />
                     <MarketStatus />
                 </div>
 
@@ -94,16 +96,17 @@ export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holdin
                     )}
                     {history.data && (
                         <div
-                            aria-busy={history.isPlaceholderData}
+                            aria-busy={isSwitchingPeriod}
                             className={cn('transition-opacity duration-150', {
-                                'opacity-50': history.isPlaceholderData
+                                'opacity-50': isSwitchingPeriod
                             })}
                         >
                             <PriceChart
                                 points={history.data.points}
                                 period={history.data.period}
                                 direction={change.direction}
-                                live={quote}
+                                baseline={base}
+                                live={live}
                                 label={t('detail.chartLabel', {
                                     name: stock.name,
                                     period: periodLabel,
@@ -139,13 +142,13 @@ export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holdin
                 <section className="rounded-lg border border-border bg-surface px-4 pt-2 pb-1 sm:px-6">
                     <h2 className="sr-only">{t('detail.keyStats')}</h2>
                     <RangeBar
-                        label={t('detail.dayRange')}
+                        term="dayRange"
                         low={stock.stats.dayLow}
                         high={stock.stats.dayHigh}
                         current={price}
                     />
                     <RangeBar
-                        label={t('detail.yearRange')}
+                        term="yearRange"
                         low={stock.stats.yearLow}
                         high={stock.stats.yearHigh}
                         current={price}

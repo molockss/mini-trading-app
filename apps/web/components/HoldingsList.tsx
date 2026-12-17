@@ -1,7 +1,7 @@
 'use client';
 
 import type { Holding, StockSummary } from '@trading/core';
-import { formatPrice, positionOf } from '@trading/core';
+import { MICRO_SHARES, formatPrice, formatQuantity, positionOf } from '@trading/core';
 import { useConnectionStatus, useLivePrice, useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
 import Link from 'next/link';
@@ -29,12 +29,17 @@ function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary 
                     {stock.name}
                     <LinkPending />
                 </Link>
-                <span className="block text-[12px] leading-4 text-text-weak tabular-nums">
-                    {t('holdings.shares', { count: holding.shares })} ·{' '}
-                    <span dir="ltr">{formatPrice(quote?.price ?? stock.price)}</span>
+                <span className="block truncate text-[12px] leading-4 text-text-weak tabular-nums">
+                    {t(holding.quantity === MICRO_SHARES ? 'holdings.share' : 'holdings.shares', {
+                        count: formatQuantity(holding.quantity)
+                    })}
+                    <span className="max-[359px]:hidden lg:hidden">
+                        {' · '}
+                        <span dir="ltr">{formatPrice(quote?.price ?? stock.price)}</span>
+                    </span>
                 </span>
             </div>
-            <Sparkline points={stock.sparkline} className="w-16 max-sm:hidden" />
+            <Sparkline points={stock.sparkline} className="w-16 max-sm:hidden lg:hidden" />
             <div className="flex min-w-28 flex-col items-end">
                 <span
                     dir="ltr"
@@ -65,20 +70,17 @@ export function HoldingsList({
     });
 
     return (
-        <section aria-labelledby="holdings-title" className="mb-8">
-            <div className="mb-3 flex items-baseline justify-between">
+        <section aria-labelledby="holdings-title" className="min-w-0">
+            <div className="mb-3 flex items-baseline justify-between gap-3">
                 <h2
                     id="holdings-title"
                     className="font-display text-[20px] leading-7 font-semibold"
                 >
-                    {t('holdings.title')}
+                    {t('holdings.heading')}
                 </h2>
-                <Link
-                    href="/markets"
-                    className="rounded-md text-[14px] leading-5 font-medium text-primary"
-                >
-                    {t('holdings.browse')}
-                </Link>
+                <span className="text-[13px] leading-5 text-text-weak tabular-nums">
+                    {t('holdings.companies', { count: rows.length })}
+                </span>
             </div>
             <ul className="-mx-4 border-y border-border bg-surface sm:mx-0 sm:rounded-lg sm:border">
                 {rows.map(({ holding, stock }) => (

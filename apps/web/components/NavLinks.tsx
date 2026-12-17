@@ -4,7 +4,9 @@ import { useTranslate } from '@trading/core/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
+import { GearIcon } from './icons';
 
+const SETTINGS_PATH = '/settings';
 const LINKS = [
     { href: '/', label: 'nav.home' },
     { href: '/markets', label: 'nav.markets' }
@@ -32,6 +34,17 @@ export function NavLinks() {
                     </Link>
                 );
             })}
+            <Link
+                href={SETTINGS_PATH}
+                aria-label={t('settings.title')}
+                aria-current={pathname === SETTINGS_PATH ? 'page' : undefined}
+                className={cn(
+                    'flex size-11 items-center justify-center rounded-full text-text-weak hover:bg-surface-sunken hover:text-text',
+                    { 'text-text': pathname === SETTINGS_PATH }
+                )}
+            >
+                <GearIcon />
+            </Link>
         </nav>
     );
 }

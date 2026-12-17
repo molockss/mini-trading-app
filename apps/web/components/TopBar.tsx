@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import { LanguageToggle } from './LanguageToggle';
 import { NavLinks } from './NavLinks';
-import { ThemeToggle } from './ThemeToggle';
 
 function Mark() {
     return (
@@ -53,9 +52,8 @@ export function TopBar({ locale }: { locale: Locale }) {
                     </span>
                 </Link>
                 <div className="flex items-center sm:gap-2">
-                    <NavLinks />
                     <LanguageToggle locale={locale} />
-                    <ThemeToggle />
+                    <NavLinks />
                 </div>
             </div>
         </header>

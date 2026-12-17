@@ -26,9 +26,8 @@ export default async function StockPage({ params }: StockPageProps) {
             if (error instanceof ApiError && error.status === 404) notFound();
             throw error;
         }),
-        serverApi.portfolio().catch(() => null)
+        serverApi.portfolio().catch(() => undefined)
     ]);
-    const holding = portfolio?.holdings.find((held) => held.symbol === stock.symbol);
 
     return (
         <>
@@ -40,7 +39,10 @@ export default async function StockPage({ params }: StockPageProps) {
                 {t('nav.markets')}
             </Link>
             <Suspense>
-                <StockDetail stock={stock} {...(holding ? { holding } : {})} />
+                <StockDetail
+                    initialStock={stock}
+                    {...(portfolio ? { initialPortfolio: portfolio } : {})}
+                />
             </Suspense>
         </>
     );
