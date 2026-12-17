@@ -4,7 +4,7 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 
 ## Slice 1: market server
 
-- [ ] The same seed produces the same price series across restarts.
+- [ ] The same seed and clock produce the same price series.
 - [ ] The last point of a symbol's 1D history equals the price in the REST snapshot at that moment.
 - [ ] Prices never go to zero or negative and moves stay within a plausible range per tick.
 - [ ] Every REST response and socket message validates against the shared contract.
@@ -16,7 +16,7 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 - [ ] One socket connection is shared no matter how many components subscribe.
 - [ ] Subscriptions are reference-counted: the last unsubscribe for a symbol sends an unsubscribe frame.
 - [ ] After the server is killed and restarted, the client reconnects with backoff and resubscribes on its own.
-- [ ] A missed heartbeat marks the connection stale before the socket reports closed.
+- [ ] A silent connection (missed heartbeats) is closed and reconnected without waiting for the socket to report closed.
 - [ ] A burst of ticks for one symbol causes at most one store notification per frame.
 - [ ] A tick for symbol A does not notify subscribers of symbol B.
 - [ ] Prices travel as integer minor units; no float arithmetic on money anywhere in `core`.
@@ -31,7 +31,7 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 - [ ] Each row shows name, ticker, price in tabular numerals, change with an arrow or sign, sparkline and star.
 - [ ] Up and down are distinguishable without colour.
 - [ ] Loading shows skeletons; a failed snapshot shows an error with a working retry.
-- [ ] The connection indicator shows live, reconnecting and stale, and each is reachable by killing or pausing the server.
+- [ ] The connection indicator shows live and reconnecting, each reachable by killing or pausing the server; prices dim while not live.
 
 ## Slice 4: web stock detail
 

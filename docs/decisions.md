@@ -43,3 +43,73 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 - **Why:** I have to be able to explain every line. Parallel agents produce code faster than I can read it, and the slices depend on each other.
 - **Rejected:** a multi-agent swarm for the build.
 - **Likely question:** "Where did AI help most and least?" See `docs/ai-workflow.md`.
+
+## 007: ESLint pinned to 9
+
+- **Chose:** ESLint `^9`, one version for the workspace.
+- **Why:** `eslint-config-next` pulls in `eslint-plugin-react`, which does not declare support for ESLint 10 yet. Same reasoning as the TypeScript pin: the linter has to actually run.
+- **Rejected:** ESLint 10 with a peer-dependency override.
+- **Likely question:** "Did the compiler rules earn their place?" Yes. They flagged a ref read during render in the chart tooltip on the first lint run.
+
+## 008: Prices are integer minor units end to end
+
+- **Chose:** every price in the contract, the socket and the stores is an integer number of cents. Conversion to a decimal happens in exactly two places: `Intl.NumberFormat` and the chart library.
+- **Why:** float arithmetic on money drifts, and change calculations (`price - previousClose`) must be exact. Percent change is carried as integer basis points.
+- **Rejected:** decimal strings (safe but every consumer has to parse); floats (wrong).
+- **Likely question:** "The simulator uses floats." It does, internally, because it is simulating a random walk. Everything it emits is rounded to an integer before it leaves the server.
+
+## 009: Live prices live outside React
+
+- **Chose:** a small store keyed by symbol, read with `useSyncExternalStore`, fed by one shared socket. Ticks are buffered and flushed once per animation frame. TanStack Query holds request/response data only (history).
+- **Why:** a context or a single query holding all prices re-renders every row on every tick. With per-symbol subscriptions only the row that moved renders, and a burst of ticks costs one render.
+- **Rejected:** React Context (re-renders the tree); writing ticks into the query cache (re-renders every list consumer); Redux (works, but adds a dependency for one map and a subscribe function).
+- **Likely question:** "How would this fit a Redux codebase?" The socket and store are framework-agnostic. I would keep the store and expose it through a selector hook, or dispatch batched ticks into a slice with a memoised per-symbol selector.
+
+## 010: One socket, reference-counted subscriptions
+
+- **Chose:** the client opens a single connection, counts subscribers per symbol, and reconciles what the server knows in a microtask.
+- **Why:** the list subscribes to every visible symbol and the detail page to one. On navigation one unmounts and the other mounts in the same commit; batching the diff means a symbol released and re-acquired in the same tick sends nothing.
+- **Rejected:** a socket per component; subscribing to everything always.
+- **Likely question:** "What happens on reconnect?" The acknowledged set is cleared on open and the full desired set is sent again, so resubscription needs no special case. The server replies to a subscribe with the current price, so the client is correct immediately.
+
+## 011: Reconnect with jittered backoff and a heartbeat watchdog
+
+- **Chose:** exponential backoff with full jitter (capped), reset on a successful open. The server sends a heartbeat every 5 seconds; 12.5 seconds of silence closes the socket and reconnects.
+- **Why:** jitter stops every client reconnecting at the same instant after an outage. The watchdog catches connections that are open but dead, which the browser can take minutes to report.
+- **Rejected:** a separate "stale" status. It lasted a few milliseconds before becoming "reconnecting", so it was removed rather than shown.
+- **Likely question:** "What about a backgrounded tab?" Returning to the tab or coming back online calls `retryNow`, which skips the backoff wait.
+
+## 012: The first paint is server-rendered, then the socket takes over
+
+- **Chose:** the list and detail pages fetch a REST snapshot in a Server Component and pass it down. The client hook returns whichever of the snapshot and the live store is newer.
+- **Why:** real prices are in the HTML, so there is no loading flash and no layout shift when ticks start. Comparing timestamps avoids showing an old store value after navigating back.
+- **Rejected:** client-only fetching (blank first paint); seeding the store during render (state mutation in render).
+- **Likely question:** "Why Next.js for a live-data app?" This is the reason. If the first paint did not matter, a client-only SPA would be simpler.
+
+## 013: A real 404 over an instant skeleton on the detail route
+
+- **Chose:** the detail route has no `loading.tsx`, so `notFound()` resolves before any bytes are sent and an unknown symbol returns HTTP 404.
+- **Why:** with a loading boundary the response starts streaming with a 200 and the "not found" UI arrives later: a soft 404. The list route keeps its skeleton in a route group so it does not wrap the detail page.
+- **Rejected:** a skeleton on both routes.
+- **Likely question:** "What did that cost?" Navigation to a stock waits for the server (tens of milliseconds locally) instead of showing a skeleton immediately.
+
+## 014: The watchlist sits behind a storage interface
+
+- **Chose:** `core` owns the watchlist store and defines `WatchlistStorage` (`read`, `write`, optional `subscribe`). Web supplies a `localStorage` adapter with the `storage` event for cross-tab sync. Updates are optimistic and roll back if the write fails.
+- **Why:** the same store works on mobile with a different adapter, and a real backend later is a third adapter. The server snapshot is always empty, so stored state cannot cause a hydration mismatch.
+- **Rejected:** a server-side watchlist for the mock (needs identity, adds nothing to the brief).
+- **Likely question:** "Why async for localStorage?" Because the interface has to fit AsyncStorage and a network API as well.
+
+## 015: Tokens are TypeScript; web gets CSS variables generated from them
+
+- **Chose:** `packages/tokens` exports role-named colours for light and dark as plain objects. The web layout injects them as CSS variables; Tailwind maps utility names to those variables and its default palette is switched off. A unit test checks WCAG AA contrast for every text pair in both themes.
+- **Why:** one source for web and React Native, and nobody can reach for `text-red-500`. Names describe a role (`negative`, `textWeak`), never a colour.
+- **Rejected:** colour-named tokens; a Tailwind-only theme that mobile cannot read.
+- **Likely question:** "Where is the duplication?" The token names are listed once more in `globals.css` to map them to utilities. Values are not duplicated.
+
+## 016: The mock market is a pure function of a seed and a clock
+
+- **Chose:** five years of daily closes are generated backwards from today's price with a seeded random walk; intraday paths are filled in with seeded midpoint displacement between those closes; live ticks continue the walk forward with mild mean reversion.
+- **Why:** every period is consistent with every other (the 1W chart passes through the same points as the 1D chart), every chart ends on the live price, and tests can assert exact output.
+- **Rejected:** independent random data per period (charts disagree with each other and with the live price); static fixture files.
+- **Likely question:** "Is it realistic?" Enough to exercise the UI. It is always open and has no gaps, halts or corporate actions, and the chip in the UI says "Simulated market".
