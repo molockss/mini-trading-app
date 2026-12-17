@@ -1,0 +1,11 @@
+node_modules
+.next
+.expo
+dist
+coverage
+.turbo
+.env*
+!.env.example
+.DS_Store
+*.tsbuildinfo
+.claude/settings.local.json
