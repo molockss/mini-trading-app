@@ -1,0 +1,44 @@
+# Mini Trading App
+
+Take-home project: a stock list with live prices, a stock detail view with a historical chart, and a watchlist. One pnpm + Turborepo workspace. This file is kept short on purpose; a rule is added only after something actually went wrong.
+
+## Layout
+
+```
+apps/web             Next.js App Router: desktop and mobile web
+apps/mobile          Expo (must run in Expo Go): Markets, Watchlist, Detail
+apps/market-server   Mock backend: REST snapshot/history + WebSocket ticks
+packages/core        Contracts, socket client, quote store, query hooks, formatters
+packages/tokens      Role-named theme tokens consumed by web and mobile
+packages/eslint-config, packages/typescript-config
+```
+
+Apps and packages are added slice by slice. If a folder above does not exist yet, it has not been built yet.
+
+## Commands
+
+```bash
+pnpm dev            # everything
+pnpm check          # format check + lint + typecheck + test (what CI runs)
+pnpm format         # prettier --write
+```
+
+## Rules
+
+- `packages/core` and `packages/tokens` are platform-agnostic: no DOM, no `next/*`, no `react-native` imports. Platform code lives in the apps.
+- Apps never import from each other. Shared code goes in `packages/`.
+- One React version for the whole workspace, pinned in the `catalog:` in `pnpm-workspace.yaml`. Expo sets it; do not bump it per package.
+- TypeScript stays on 6.0.x until typescript-eslint supports 7.
+- Zero lint warnings (`--max-warnings 0`). Do not disable a rule inline to get past it.
+- Prettier: single quotes, 4 spaces, no trailing commas.
+- Conditional classes use the object form: `cn('base', { 'text-negative': isDown })`.
+- No explanatory comments in code. Names and types carry the meaning.
+- React Compiler is on in the web app: no manual `useMemo`/`useCallback` without a measured reason.
+
+## How we work
+
+- Work lands in vertical slices. Each slice: decide, build, `/slice-gate`, commit, push.
+- Commits are small and pushed straight away. One short conventional line (`feat: live stock list`), no body, no co-author trailers.
+- Never commit with a failing `pnpm check`.
+- Every real decision gets an entry in `docs/decisions.md` (chose / why / rejected / likely question).
+- The `qa-guard` and `reviewer` agents are read-only. They report; they do not fix.
