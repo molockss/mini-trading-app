@@ -27,7 +27,7 @@ Every slice goes through the same six steps:
 
 ## Why no agent swarm
 
-Parallel agents write code faster than one person can read it, and the slices depend on each other (server, then core, then web, then mobile). So the build is one session at a time, and agents are used where the work is independent: design research, QA, code review and a hiring-side review of the whole repo. There is one exception, logged in decision 025: the mobile half of the Arabic work was built by a second agent while the web half was built in the main session, because the two touch different apps and share only the translations package.
+Parallel agents write code faster than one person can read it, and the slices depend on each other (server, then core, then web, then mobile). So the build is one session at a time, and agents are used where the work is independent: design research, QA, code review and a hiring-side review of the whole repo. There is one exception, logged in decision 006: the mobile half of the Arabic work was built by a second agent while the web half was built in the main session, because the two touch different apps and share only the translations package.
 
 ## Session notes
 

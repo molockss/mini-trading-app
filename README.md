@@ -49,7 +49,7 @@ Three things here were not asked for. Each is small and read-only, and I would c
 ## Known limits
 
 - **"Previous close" is a rolling 24-hour point in the mock**, and the web list receives it once with the server snapshot. A tab left open for hours shows a change measured against a stale base. A real feed sends the official close and the session date; the client would refetch on a session change.
-- **No sequence numbers on ticks.** After a reconnect the client resubscribes and gets the latest price, and history is refetched, but it cannot tell how many ticks it missed.
+- **No sequence numbers on ticks.** After a reconnect the client resubscribes and gets the latest price, and chart history refreshes on its own timer (every minute for 1D), but it cannot tell how many ticks it missed.
 - **US dollars, whole shares** (decision 008).
 - **Every row subscribes.** Fine for 20 stocks. Thousands would need a virtualised list that subscribes only to visible rows and a server that conflates ticks.
 - **Top movers are ranked once**, from the server snapshot, and do not re-rank while the page is open.
@@ -60,7 +60,7 @@ Three things here were not asked for. Each is small and read-only, and I would c
 The full list is in [`docs/decisions.md`](docs/decisions.md). The short version:
 
 - **Prices are integer cents end to end.** Floats exist only at the formatter and the chart library.
-- **Live prices live outside React.** One store per symbol, read with `useSyncExternalStore`, with ticks batched per frame. A tick re-renders the cells showing that symbol and nothing else.
+- **Live prices live outside React.** One store with a listener list per symbol, read with `useSyncExternalStore`, with ticks batched per frame. A tick re-renders the cells showing that symbol and nothing else.
 - **One socket for the whole app.** Subscriptions are reference-counted, so twenty rows and a detail page share a connection and unsubscribe themselves.
 - **The connection is assumed to fail.** Jittered backoff, a heartbeat watchdog that does not wait for the browser to report a dead peer, and an honest status chip.
 - **The first paint is real data.** The server renders a snapshot; the client keeps whichever of snapshot and live tick is newer.
@@ -88,4 +88,4 @@ curl -X POST localhost:4000/api/chaos/drop
 
 ## How AI was used
 
-I worked with Claude Code throughout, one slice at a time, under rules I set and checks I can point to: a formatter hook on every edit, a lint and typecheck gate before a turn can end, and two read-only agents (QA and code review) that cannot edit what they inspect. The review agent found twelve bugs in the first web slice; what it found and what changed is decision 019. The details are in [`docs/ai-workflow.md`](docs/ai-workflow.md).
+I worked with Claude Code throughout, one slice at a time, under rules I set and checks I can point to: a formatter hook on every edit, a lint and typecheck gate that runs when a turn ends, and two agents (QA and code review) that are given no edit or write tools. The review agent found twelve bugs in the first web slice; what it found and what changed is decision 019. The details are in [`docs/ai-workflow.md`](docs/ai-workflow.md).

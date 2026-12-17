@@ -12,14 +12,14 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 ## 002: ESLint + Prettier, not Biome
 
 - **Chose:** ESLint flat config in a shared package, Prettier for formatting, zero warnings.
-- **Why:** the web app runs the React Compiler, and the rules that flag code the compiler cannot optimise ship in `eslint-plugin-react-hooks`. Next and Expo both maintain official ESLint configs.
+- **Why:** the web app runs the React Compiler, and the rules that flag code the compiler cannot optimise ship in `eslint-plugin-react-hooks`. Next and Expo both maintain official ESLint configs. Today only the web app has the React hooks rules (through Next's config); mobile and the shared hooks lint with the base config, which is a gap.
 - **Rejected:** Biome. Its advantage is speed, which does not matter at this size.
 - **Likely question:** "Would you ever pick Biome?" Yes, on a large repo where lint time hurts and the compiler rules are covered another way.
 
 ## 003: TypeScript pinned to 6.0
 
 - **Chose:** TypeScript `~6.0.3`.
-- **Why:** typescript-eslint and eslint-config-next declare support for `<6.1.0`. A type-aware linter that works matters more than the newest compiler.
+- **Why:** typescript-eslint and eslint-config-next declare support for `<6.1.0`. A linter that works matters more than the newest compiler.
 - **Rejected:** TypeScript 7 with peer-dependency overrides.
 - **Likely question:** "Why not latest?" Found by checking peer ranges before installing, not by hitting the error.
 
@@ -54,7 +54,7 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 
 ## 008: Prices are integer minor units end to end
 
-- **Chose:** every price in the contract, the socket and the stores is an integer number of cents. Conversion to a decimal happens in exactly two places: `Intl.NumberFormat` and the chart library.
+- **Chose:** every price in the contract, the socket and the stores is an integer number of cents. Conversion to a decimal happens in three places, all at the display edge: `Intl.NumberFormat`, the hand-written compact formatter in `money.ts`, and the chart library.
 - **Why:** float arithmetic on money drifts, and change calculations (`price - previousClose`) must be exact. Percent change is carried as integer basis points.
 - **Rejected:** decimal strings (safe but every consumer has to parse); floats (wrong).
 - **Known limit:** the app is US dollars only. `money.ts` fixes the locale and currency, the contract's `currency` field is always `USD`, and holdings are whole shares. Other currencies need a minor-unit exponent per currency (fils are thousandths in some Gulf currencies), and fractional shares need a fixed-point quantity.
@@ -76,7 +76,7 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 
 ## 011: Reconnect with jittered backoff and a heartbeat watchdog
 
-- **Chose:** exponential backoff with full jitter (capped), reset on a successful open. The server sends a heartbeat every 5 seconds; 12.5 seconds of silence closes the socket and reconnects.
+- **Chose:** exponential backoff with full jitter (capped), reset on the first heartbeat after a reconnect (see 019; an open socket alone does not prove the feed is alive). The server sends a heartbeat every 5 seconds; 12.5 seconds of silence closes the socket and reconnects.
 - **Why:** jitter stops every client reconnecting at the same instant after an outage. The watchdog catches connections that are open but dead, which the browser can take minutes to report.
 - **Rejected:** a separate "stale" status. It lasted a few milliseconds before becoming "reconnecting", so it was removed rather than shown.
 - **Likely question:** "What about a backgrounded tab?" Returning to the tab or coming back online calls `retryNow`, which skips the backoff wait.
@@ -107,7 +107,7 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 - **Chose:** `packages/tokens` exports role-named colours for light and dark as plain objects. The web layout injects them as CSS variables; Tailwind maps utility names to those variables and its default palette is switched off. A unit test checks WCAG AA contrast for every text pair in both themes.
 - **Why:** one source for web and React Native, and nobody can reach for `text-red-500`. Names describe a role (`negative`, `textWeak`), never a colour.
 - **Rejected:** colour-named tokens; a Tailwind-only theme that mobile cannot read.
-- **Likely question:** "Where is the duplication?" The token names are listed once more in `globals.css` to map them to utilities. Values are not duplicated: colours, radii and animation durations all arrive as CSS variables generated from the package.
+- **Likely question:** "Where is the duplication?" The token names are listed once more in `globals.css` to map them to utilities. Colours, radii and animation durations arrive as CSS variables generated from the package. Two exceptions are written by hand in both apps and should move into tokens: the tinted backgrounds of the ticker tiles, and one shadow.
 
 ## 016: The mock market is a pure function of a seed and a clock
 
@@ -120,7 +120,7 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 
 - **Chose:** the app is Numo (نمّو, "growth"), with an evergreen and lime identity, a display typeface that covers Latin and Arabic, a hero that states what the market is doing and shows the biggest movers, and a stable colour per stock tile.
 - **Why:** the first version was a correct table with no point of view. I reviewed it, called it boring, and asked for a second pass. The hero answers "what is happening right now" before the user scans twenty rows, and it is driven by the same live store as the list.
-- **Rejected:** real company logos (licensing, and a network dependency for a mock); full Arabic localisation in this timebox. The wordmark is bilingual; the interface is English.
+- **Rejected:** real company logos (licensing, and a network dependency for a mock); full Arabic localisation in this timebox (superseded by 025: the interface now ships in Arabic and English).
 - **Likely question:** "How does the hero stay live without re-rendering on every tick?" Superseded by 023: the hero is now a portfolio balance, and `usePortfolio` uses the same idea (a primitive snapshot, here one integer).
 
 ## 018: A live tick moves the last point of the chart; new bars come from the server
