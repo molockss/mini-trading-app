@@ -41,6 +41,7 @@ export function StockList({ select, waiting, header, renderRow, empty }: StockLi
             keyExtractor={(stock) => stock.symbol}
             renderItem={({ item }) => renderRow?.(item) ?? <StockRow stock={item} />}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             ListHeaderComponent={header?.(stocks.data)}
             ListEmptyComponent={empty}
             refreshControl={

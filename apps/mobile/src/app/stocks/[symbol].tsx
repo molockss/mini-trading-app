@@ -15,6 +15,7 @@ import {
     stockQuery,
     useLivePrice,
     useMarketClient,
+    useLocale,
     useTranslate
 } from '@trading/core/react';
 import { radii } from '@trading/tokens';
@@ -90,6 +91,7 @@ function PositionCard({
 function Detail({ stock }: { stock: StockDetail }) {
     const palette = useTheme();
     const t = useTranslate();
+    const locale = useLocale();
     const textStart = useTextStart();
     const insets = useSafeAreaInsets();
     const { api } = useMarketClient();
@@ -198,7 +200,9 @@ function Detail({ stock }: { stock: StockDetail }) {
                 <Text style={[type('label'), textStart, { color: palette.text }]}>
                     {t('detail.about')}
                 </Text>
-                <Text style={[type('body'), { color: palette.textWeak }]}>{stock.about}</Text>
+                <Text style={[type('body'), textStart, { color: palette.textWeak }]}>
+                    {stock.about[locale]}
+                </Text>
             </View>
         </ScrollView>
     );

@@ -33,7 +33,7 @@ export const stockStatsSchema = z.object({
 export type StockStats = z.infer<typeof stockStatsSchema>;
 
 export const stockDetailSchema = stockSummarySchema.omit({ sparkline: true }).extend({
-    about: z.string(),
+    about: z.object({ en: z.string(), ar: z.string() }),
     stats: stockStatsSchema
 });
 export type StockDetail = z.infer<typeof stockDetailSchema>;

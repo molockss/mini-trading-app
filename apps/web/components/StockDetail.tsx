@@ -3,7 +3,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { Holding, Period, StockDetail as Stock } from '@trading/core';
 import { describeChange, formatPrice, priceChange } from '@trading/core';
-import { historyQuery, useLivePrice, useMarketClient, useTranslate } from '@trading/core/react';
+import {
+    historyQuery,
+    useLivePrice,
+    useLocale,
+    useMarketClient,
+    useTranslate
+} from '@trading/core/react';
 import { useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/cn';
 import { DEFAULT_PERIOD, parsePeriod } from '@/lib/periods';
@@ -35,6 +41,7 @@ export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holdin
     const base = history.data?.points[0]?.p ?? stock.previousClose;
     const change = priceChange(price, base);
     const t = useTranslate();
+    const locale = useLocale();
     const periodLabel = t(`period.${shownPeriod}.change`);
 
     const setPeriod = (next: Period) => {
@@ -147,9 +154,7 @@ export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holdin
                 </section>
                 <section className="rounded-lg border border-border bg-surface px-4 py-4 sm:px-6">
                     <h2 className="text-[14px] leading-5 font-medium">{t('detail.about')}</h2>
-                    <p dir="ltr" className="mt-1 text-text-weak rtl:text-right">
-                        {stock.about}
-                    </p>
+                    <p className="mt-1 text-text-weak">{stock.about[locale]}</p>
                 </section>
             </aside>
         </div>
