@@ -56,7 +56,17 @@ describe('quote store', () => {
         expect(store.get('AAPL')).toEqual({ price: 100, ts: 10 });
     });
 
-    it('does not notify when the price did not change', () => {
+    it('keeps the newest tick when two arrive out of order in one frame', () => {
+        const frame = manualSchedule();
+        const store = createQuoteStore(frame.schedule);
+        store.push('AAPL', { price: 101, ts: 3 });
+        store.push('AAPL', { price: 100, ts: 2 });
+        frame.runFrame();
+
+        expect(store.get('AAPL')).toEqual({ price: 101, ts: 3 });
+    });
+
+    it('does not notify when the price did not change, but keeps the newer timestamp', () => {
         const frame = manualSchedule();
         const store = createQuoteStore(frame.schedule);
         const listener = vi.fn();
@@ -67,6 +77,7 @@ describe('quote store', () => {
         frame.runFrame();
 
         expect(listener).not.toHaveBeenCalled();
+        expect(store.get('AAPL')).toEqual({ price: 100, ts: 2 });
     });
 
     it('notifies whole-market listeners once per frame, however many symbols moved', () => {

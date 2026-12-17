@@ -14,10 +14,11 @@ class FakeSocket implements SocketLike {
     send(data: string) {
         this.sent.push(JSON.parse(data));
     }
+    hangsOnClose = false;
     close() {
         if (this.readyState === 3) return;
         this.readyState = 3;
-        this.onclose?.(undefined as never);
+        if (!this.hangsOnClose) this.onclose?.(undefined as never);
     }
     open() {
         this.readyState = 1;
@@ -39,7 +40,7 @@ function setup() {
             sockets.push(socket);
             return socket;
         },
-        heartbeatTimeoutMs: 1_000,
+        silenceTimeoutMs: 1_000,
         backoffBaseMs: 100,
         backoffMaxMs: 800,
         random: () => 1
@@ -195,16 +196,74 @@ describe('market socket', () => {
         expect(sockets).toHaveLength(3);
     });
 
-    it('notifies status listeners and stops everything on destroy', () => {
+    it('does not wait for a dead peer to acknowledge the close', () => {
         const { market, sockets, latest } = setup();
-        const listener = vi.fn();
-        market.subscribeStatus(listener);
         market.subscribe('AAPL');
         latest().open();
-        expect(listener).toHaveBeenCalledTimes(2);
+        latest().hangsOnClose = true;
 
-        market.destroy();
-        vi.advanceTimersByTime(10_000);
-        expect(sockets).toHaveLength(1);
+        vi.advanceTimersByTime(1_000);
+        expect(market.getStatus()).toBe('reconnecting');
+        vi.advanceTimersByTime(100);
+        expect(sockets).toHaveLength(2);
+    });
+
+    it('gives up on a connection attempt that never opens', () => {
+        const { market, sockets, latest } = setup();
+        market.subscribe('AAPL');
+        latest().hangsOnClose = true;
+
+        vi.advanceTimersByTime(1_000);
+        expect(market.getStatus()).toBe('reconnecting');
+        vi.advanceTimersByTime(100);
+        expect(sockets).toHaveLength(2);
+    });
+
+    it('keeps backing off when the server accepts and immediately drops', () => {
+        const { market, sockets, latest } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        latest().close();
+        vi.advanceTimersByTime(100);
+        latest().open();
+        latest().close();
+
+        vi.advanceTimersByTime(199);
+        expect(sockets).toHaveLength(2);
+        vi.advanceTimersByTime(1);
+        expect(sockets).toHaveLength(3);
+    });
+
+    it('replaces a stuck connection attempt when asked to retry', () => {
+        const { market, sockets } = setup();
+        market.subscribe('AAPL');
+
+        market.retryNow();
+
+        expect(sockets).toHaveLength(2);
+        expect(sockets[0]!.readyState).toBe(3);
+    });
+
+    it('splits large subscriptions into frames the contract allows', () => {
+        const { market, latest } = setup();
+        const symbols = Array.from({ length: 150 }, (_, index) =>
+            String.fromCharCode(65 + Math.floor(index / 26), 65 + (index % 26))
+        );
+        symbols.forEach((symbol) => market.subscribe(symbol));
+        latest().open();
+
+        const frames = latest().sent as Array<{ symbols: string[] }>;
+        expect(frames.map((frame) => frame.symbols.length)).toEqual([100, 50]);
+    });
+
+    it('notifies status listeners on every transition', () => {
+        const { market, latest } = setup();
+        const statuses: string[] = [];
+        market.subscribeStatus(() => statuses.push(market.getStatus()));
+        market.subscribe('AAPL');
+        latest().open();
+        latest().close();
+
+        expect(statuses).toEqual(['connecting', 'live', 'reconnecting']);
     });
 });

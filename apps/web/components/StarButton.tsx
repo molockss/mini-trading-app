@@ -1,6 +1,6 @@
 'use client';
 
-import { useIsWatched, useWatchlist } from '@trading/core/react';
+import { useIsWatched, useToggleWatched } from '@trading/core/react';
 import { cn } from '@/lib/cn';
 import { showToast } from '@/lib/toast';
 import { StarIcon } from './icons';
@@ -15,7 +15,7 @@ export function StarButton({
     className?: string;
 }) {
     const watched = useIsWatched(symbol);
-    const { toggle } = useWatchlist();
+    const toggle = useToggleWatched();
 
     const run = () => {
         toggle(symbol)

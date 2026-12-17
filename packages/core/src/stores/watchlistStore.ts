@@ -10,11 +10,17 @@ export function createWatchlistStore(storage: WatchlistStorage) {
     let symbols: readonly string[] = EMPTY;
     let hydrated = false;
     let hydration: Promise<void> | undefined;
+    let writes: Promise<void> = Promise.resolve();
     const listeners = new Set<() => void>();
 
     function set(next: readonly string[]) {
         symbols = next;
         listeners.forEach((listener) => listener());
+    }
+
+    function apply(symbol: string, watched: boolean) {
+        const others = symbols.filter((item) => item !== symbol);
+        set(watched ? [symbol, ...others] : others);
     }
 
     function hydrate(): Promise<void> {
@@ -30,13 +36,15 @@ export function createWatchlistStore(storage: WatchlistStorage) {
     }
 
     async function toggle(symbol: string): Promise<boolean> {
-        const previous = symbols;
-        const watched = !previous.includes(symbol);
-        set(watched ? [symbol, ...previous] : previous.filter((item) => item !== symbol));
+        await hydrate();
+        const watched = !symbols.includes(symbol);
+        apply(symbol, watched);
+        const write = writes.then(() => storage.write(symbols));
+        writes = write.catch(() => undefined);
         try {
-            await storage.write(symbols);
+            await write;
         } catch (error) {
-            set(previous);
+            apply(symbol, !watched);
             throw error;
         }
         return watched;

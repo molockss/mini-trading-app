@@ -1,5 +1,5 @@
 import type { ClientMessage, Tick } from '../contracts';
-import { HEARTBEAT_INTERVAL_MS, serverMessageSchema } from '../contracts';
+import { HEARTBEAT_INTERVAL_MS, MAX_SYMBOLS_PER_MESSAGE, serverMessageSchema } from '../contracts';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'live' | 'reconnecting';
 
@@ -17,7 +17,7 @@ export interface MarketSocketOptions {
     url: string;
     onTick(tick: Tick): void;
     createSocket?: (url: string) => SocketLike;
-    heartbeatTimeoutMs?: number;
+    silenceTimeoutMs?: number;
     backoffBaseMs?: number;
     backoffMaxMs?: number;
     random?: () => number;
@@ -25,28 +25,35 @@ export interface MarketSocketOptions {
 
 const OPEN = 1;
 
+function chunk<T>(items: T[], size: number): T[][] {
+    const chunks: T[][] = [];
+    for (let start = 0; start < items.length; start += size) {
+        chunks.push(items.slice(start, start + size));
+    }
+    return chunks;
+}
+
 export function createMarketSocket(options: MarketSocketOptions) {
     const {
         url,
         onTick,
         createSocket = (target) => new WebSocket(target) as unknown as SocketLike,
-        heartbeatTimeoutMs = HEARTBEAT_INTERVAL_MS * 2.5,
+        silenceTimeoutMs = HEARTBEAT_INTERVAL_MS * 2.5,
         backoffBaseMs = 500,
         backoffMaxMs = 15_000,
         random = Math.random
     } = options;
 
     const counts = new Map<string, number>();
-    const acknowledged = new Set<string>();
+    const sent = new Set<string>();
     const statusListeners = new Set<() => void>();
 
     let socket: SocketLike | null = null;
     let status: ConnectionStatus = 'idle';
     let attempt = 0;
     let syncQueued = false;
-    let destroyed = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
-    let heartbeatTimer: ReturnType<typeof setTimeout> | undefined;
+    let silenceTimer: ReturnType<typeof setTimeout> | undefined;
 
     function setStatus(next: ConnectionStatus) {
         if (status === next) return;
@@ -54,19 +61,21 @@ export function createMarketSocket(options: MarketSocketOptions) {
         statusListeners.forEach((listener) => listener());
     }
 
-    function send(message: ClientMessage) {
-        socket?.send(JSON.stringify(message));
+    function send(type: ClientMessage['type'], symbols: string[]) {
+        for (const batch of chunk(symbols, MAX_SYMBOLS_PER_MESSAGE)) {
+            socket?.send(JSON.stringify({ type, symbols: batch } satisfies ClientMessage));
+        }
     }
 
     function sync() {
         syncQueued = false;
         if (!socket || socket.readyState !== OPEN) return;
-        const added = [...counts.keys()].filter((symbol) => !acknowledged.has(symbol));
-        const removed = [...acknowledged].filter((symbol) => !counts.has(symbol));
-        if (added.length > 0) send({ type: 'subscribe', symbols: added });
-        if (removed.length > 0) send({ type: 'unsubscribe', symbols: removed });
-        added.forEach((symbol) => acknowledged.add(symbol));
-        removed.forEach((symbol) => acknowledged.delete(symbol));
+        const added = [...counts.keys()].filter((symbol) => !sent.has(symbol));
+        const removed = [...sent].filter((symbol) => !counts.has(symbol));
+        send('subscribe', added);
+        send('unsubscribe', removed);
+        added.forEach((symbol) => sent.add(symbol));
+        removed.forEach((symbol) => sent.delete(symbol));
     }
 
     function queueSync() {
@@ -75,36 +84,46 @@ export function createMarketSocket(options: MarketSocketOptions) {
         queueMicrotask(sync);
     }
 
-    function armHeartbeat() {
-        clearTimeout(heartbeatTimer);
-        heartbeatTimer = setTimeout(() => socket?.close(), heartbeatTimeoutMs);
-    }
-
-    function scheduleReconnect() {
+    function abandon(current: SocketLike) {
+        if (socket !== current) return;
+        clearTimeout(silenceTimer);
+        current.onopen = current.onmessage = current.onclose = current.onerror = null;
+        current.close();
+        socket = null;
+        if (counts.size === 0) {
+            setStatus('idle');
+            return;
+        }
+        setStatus('reconnecting');
         const ceiling = Math.min(backoffMaxMs, backoffBaseMs * 2 ** attempt);
         attempt += 1;
         reconnectTimer = setTimeout(connect, random() * ceiling);
     }
 
+    function expectActivity(current: SocketLike) {
+        clearTimeout(silenceTimer);
+        silenceTimer = setTimeout(() => abandon(current), silenceTimeoutMs);
+    }
+
     function connect() {
         clearTimeout(reconnectTimer);
         reconnectTimer = undefined;
-        if (destroyed || socket) return;
-        setStatus(attempt === 0 && status === 'idle' ? 'connecting' : 'reconnecting');
+        if (socket) return;
+        setStatus(status === 'idle' ? 'connecting' : 'reconnecting');
 
         const current = createSocket(url);
         socket = current;
+        expectActivity(current);
 
         current.onopen = () => {
-            attempt = 0;
-            acknowledged.clear();
+            sent.clear();
             setStatus('live');
-            armHeartbeat();
+            expectActivity(current);
             sync();
         };
 
         current.onmessage = (event) => {
-            armHeartbeat();
+            expectActivity(current);
             if (typeof event.data !== 'string') return;
             let payload: unknown;
             try {
@@ -113,23 +132,13 @@ export function createMarketSocket(options: MarketSocketOptions) {
                 return;
             }
             const parsed = serverMessageSchema.safeParse(payload);
-            if (parsed.success && parsed.data.type === 'tick') onTick(parsed.data);
+            if (!parsed.success) return;
+            if (parsed.data.type === 'heartbeat') attempt = 0;
+            if (parsed.data.type === 'tick') onTick(parsed.data);
         };
 
-        current.onerror = () => current.close();
-
-        current.onclose = () => {
-            if (socket !== current) return;
-            clearTimeout(heartbeatTimer);
-            socket = null;
-            if (destroyed) return;
-            if (counts.size === 0) {
-                setStatus('idle');
-                return;
-            }
-            setStatus('reconnecting');
-            scheduleReconnect();
-        };
+        current.onerror = () => abandon(current);
+        current.onclose = () => abandon(current);
     }
 
     return {
@@ -149,7 +158,8 @@ export function createMarketSocket(options: MarketSocketOptions) {
             };
         },
         retryNow() {
-            if (destroyed || socket || counts.size === 0) return;
+            if (counts.size === 0 || socket?.readyState === OPEN) return;
+            if (socket) abandon(socket);
             attempt = 0;
             connect();
         },
@@ -159,13 +169,6 @@ export function createMarketSocket(options: MarketSocketOptions) {
             return () => {
                 statusListeners.delete(listener);
             };
-        },
-        destroy() {
-            destroyed = true;
-            clearTimeout(reconnectTimer);
-            clearTimeout(heartbeatTimer);
-            socket?.close();
-            socket = null;
         }
     };
 }

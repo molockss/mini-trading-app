@@ -69,6 +69,32 @@ describe('market simulation', () => {
         }
     });
 
+    it('keeps history strictly ordered after hours of live trading', () => {
+        const { market, advance, now } = createMarket();
+        for (let second = 0; second < 3 * 60 * 60; second += 20) {
+            advance(20_000);
+            market.step();
+        }
+        for (const period of PERIODS) {
+            const { points } = market.history('TSLA', period)!;
+            const times = points.map((point) => point.t);
+            expect(times.every((time, index) => index === 0 || time > times[index - 1]!)).toBe(
+                true
+            );
+            expect(times.at(-1)).toBe(now());
+            expect(points.length).toBeLessThanOrEqual(300);
+        }
+    });
+
+    it('keeps the 52-week range around the day range for every stock', () => {
+        const { market } = createMarket();
+        for (const stock of STOCKS) {
+            const { stats } = market.detail(stock.symbol)!;
+            expect(stats.yearHigh).toBeGreaterThanOrEqual(stats.dayHigh);
+            expect(stats.yearLow).toBeLessThanOrEqual(stats.dayLow);
+        }
+    });
+
     it('keeps coarser periods consistent with finer ones', () => {
         const { market } = createMarket();
         const week = new Map(

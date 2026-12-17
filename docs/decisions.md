@@ -105,7 +105,7 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 - **Chose:** `packages/tokens` exports role-named colours for light and dark as plain objects. The web layout injects them as CSS variables; Tailwind maps utility names to those variables and its default palette is switched off. A unit test checks WCAG AA contrast for every text pair in both themes.
 - **Why:** one source for web and React Native, and nobody can reach for `text-red-500`. Names describe a role (`negative`, `textWeak`), never a colour.
 - **Rejected:** colour-named tokens; a Tailwind-only theme that mobile cannot read.
-- **Likely question:** "Where is the duplication?" The token names are listed once more in `globals.css` to map them to utilities. Values are not duplicated.
+- **Likely question:** "Where is the duplication?" The token names are listed once more in `globals.css` to map them to utilities. Values are not duplicated: colours, radii and animation durations all arrive as CSS variables generated from the package.
 
 ## 016: The mock market is a pure function of a seed and a clock
 
@@ -113,3 +113,27 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 - **Why:** every period is consistent with every other (the 1W chart passes through the same points as the 1D chart), every chart ends on the live price, and tests can assert exact output.
 - **Rejected:** independent random data per period (charts disagree with each other and with the live price); static fixture files.
 - **Likely question:** "Is it realistic?" Enough to exercise the UI. It is always open and has no gaps, halts or corporate actions, and the chip in the UI says "Simulated market".
+
+## 017: The brand is Numo, and the home page leads with the market, not a table
+
+- **Chose:** the app is Numo (نمّو, "growth"), with an evergreen and lime identity, a display typeface that covers Latin and Arabic, a hero that states what the market is doing and shows the biggest movers, and a stable colour per stock tile.
+- **Why:** the first version was a correct table with no point of view. I reviewed it, called it boring, and asked for a second pass. The hero answers "what is happening right now" before the user scans twenty rows, and it is driven by the same live store as the list.
+- **Rejected:** real company logos (licensing, and a network dependency for a mock); full Arabic localisation in this timebox. The wordmark is bilingual; the interface is English.
+- **Likely question:** "How does the hero stay live without re-rendering on every tick?" `useMarketBreadth` subscribes to the whole store but its snapshot is the string `rising:falling`, so React only re-renders when a stock crosses its previous close.
+
+## 018: A live tick moves the last point of the chart; new bars come from the server
+
+- **Chose:** the socket price updates the final point in place. The 1D history is refetched every minute and brings real bars with it.
+- **Why:** the first version appended a point per tick. The chart library spaces bars by index, so after a few minutes the day had scrolled away and the chart showed only the last few minutes. A cold review caught it by reading the library source; I had only looked at the chart for a few seconds at a time.
+- **Rejected:** appending and re-fitting on every tick (the day would compress as second-spaced points pile up); building bars on the client (two sources of truth for history).
+- **Likely question:** "What happens to the chart after an outage?" Nothing special: the next refetch replaces the series, so there is no straight line across the gap.
+
+## 019: What the cold review changed
+
+A read-only reviewer with no knowledge of the design found twelve bugs after the first web slice. The ones that changed a decision:
+
+- **Dead peers (011):** the watchdog used to call `close()` and wait for the browser to report it, which can take a minute on a dead network. It now abandons the socket and schedules the reconnect itself. The same timer covers a connection attempt that never opens. Verified by freezing the server process: `Live` became `Reconnecting` at 12.5 seconds.
+- **Backoff (011):** the retry counter used to reset on open, so a server that accepts and immediately drops was retried at full speed. It now resets on the first heartbeat.
+- **Watchlist (014):** rollback restored a snapshot, so two overlapping toggles could erase each other. Toggles now wait for hydration, writes are serialised, and a failed write reverses only its own change.
+- **Money (008):** the chart tooltip converted a float back to cents inline. The conversion now lives beside `toDecimal` in `money.ts`, so the chart boundary is still the only place floats exist.
+- **Known and left:** after 30 days of uptime the mock's long-range history has a gap, because live samples are kept for 30 days. It is a mock, and the fix (resampling live data into daily anchors) is not worth the code.

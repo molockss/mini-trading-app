@@ -13,11 +13,9 @@ export const typography = {
 } as const;
 
 export const motion = {
-    tickFlashMs: 600,
-    starMs: 180,
-    periodMs: 160,
-    toastInMs: 160,
-    toastMs: 3000,
-    toastWithActionMs: 5000,
-    skeletonMs: 1200
+    tickFlash: 600,
+    toastIn: 160,
+    toast: 3000,
+    toastWithAction: 5000,
+    skeleton: 1200
 } as const;

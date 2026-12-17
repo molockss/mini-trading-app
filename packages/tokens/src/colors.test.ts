@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ColorToken } from './colors';
-import { colors, contrastRatio, onBrandColors, tileHue, withAlpha } from './colors';
+import { colors, onBrandColors, tileHue, withAlpha } from './colors';
+import { contrastRatio } from './contrast';
 import { cssVariable, themeStyleSheet } from './css';
 
 const TEXT_PAIRS: Array<[ColorToken, ColorToken]> = [

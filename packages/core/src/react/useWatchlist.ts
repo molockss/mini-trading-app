@@ -1,20 +1,20 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useMarketClient } from './MarketProvider';
 
 export function useWatchlist() {
     const { watchlist } = useMarketClient();
-
-    useEffect(() => {
-        void watchlist.hydrate();
-    }, [watchlist]);
-
     const symbols = useSyncExternalStore(
         watchlist.subscribe,
         watchlist.getSnapshot,
         watchlist.getServerSnapshot
     );
+    const hydrated = useSyncExternalStore(watchlist.subscribe, watchlist.isHydrated, () => false);
 
-    return { symbols, toggle: watchlist.toggle };
+    return { symbols, hydrated };
+}
+
+export function useToggleWatched(): (symbol: string) => Promise<boolean> {
+    return useMarketClient().watchlist.toggle;
 }
 
 export function useIsWatched(symbol: string): boolean {

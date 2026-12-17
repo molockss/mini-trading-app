@@ -35,17 +35,17 @@
 
     --font-display: var(--font-readex), ui-sans-serif, system-ui, sans-serif;
 
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
-    --radius-xl: 20px;
+    --radius-sm: var(--radii-sm);
+    --radius-md: var(--radii-md);
+    --radius-lg: var(--radii-lg);
+    --radius-xl: var(--radii-xl);
 
-    --shadow-raised: 0 1px 2px rgba(20, 22, 26, 0.06), 0 4px 12px rgba(20, 22, 26, 0.06);
+    --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.06);
 
-    --animate-flash-up: flash-up 600ms ease-out;
-    --animate-flash-down: flash-down 600ms ease-out;
-    --animate-toast-in: toast-in 160ms ease-out;
-    --animate-skeleton: skeleton 1.2s ease-in-out infinite;
+    --animate-flash-up: flash-up var(--motion-tick-flash) ease-out;
+    --animate-flash-down: flash-down var(--motion-tick-flash) ease-out;
+    --animate-toast-in: toast-in var(--motion-toast-in) ease-out;
+    --animate-skeleton: skeleton var(--motion-skeleton) ease-in-out infinite;
     --animate-live: live 1.6s ease-out infinite;
 
     @keyframes flash-up {

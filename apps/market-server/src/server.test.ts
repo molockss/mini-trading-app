@@ -55,6 +55,13 @@ describe('REST', () => {
         expect((await http('/api/stocks/AAPL/history?period=1W')).status).toBe(200);
     });
 
+    it.each(['/api/stocks/AAPL/history/extra', '/api/stocks//AAPL', '/api/stocks/AAPL/news'])(
+        'answers 404 for %s',
+        async (path) => {
+            expect((await http(path)).status).toBe(404);
+        }
+    );
+
     it('injects failures when chaos is switched on at runtime', async () => {
         await http('/api/chaos', { method: 'POST', body: JSON.stringify({ failureRate: 1 }) });
         expect((await http('/api/stocks')).status).toBe(503);

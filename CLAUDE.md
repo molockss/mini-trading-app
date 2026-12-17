@@ -25,7 +25,7 @@ pnpm format         # prettier --write
 
 ## Rules
 
-- `packages/core` and `packages/tokens` are platform-agnostic: no DOM, no `next/*`, no `react-native` imports. Platform code lives in the apps.
+- `packages/core` and `packages/tokens` run on web and React Native: no `next/*`, `react-dom` or `react-native` imports, no `window`, `document` or `localStorage`. Globals both platforms provide (`WebSocket`, `fetch`, timers) are fine. Platform code lives in the apps.
 - Apps never import from each other. Shared code goes in `packages/`.
 - One React version for the whole workspace, pinned in the `catalog:` in `pnpm-workspace.yaml`. Expo sets it; do not bump it per package.
 - TypeScript stays on 6.0.x until typescript-eslint supports 7. ESLint stays on 9.x until eslint-plugin-react (pulled in by eslint-config-next) supports 10.

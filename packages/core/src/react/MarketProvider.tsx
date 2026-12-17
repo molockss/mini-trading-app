@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import type { MarketClient } from '../client';
 
 const MarketContext = createContext<MarketClient | null>(null);
@@ -11,6 +11,10 @@ export function MarketProvider({
     client: MarketClient;
     children: ReactNode;
 }) {
+    useEffect(() => {
+        void client.watchlist.hydrate();
+    }, [client]);
+
     return <MarketContext.Provider value={client}>{children}</MarketContext.Provider>;
 }
 

@@ -9,7 +9,7 @@ import { DEFAULT_PERIOD, PERIOD_LABELS, parsePeriod } from '@/lib/periods';
 import { ChangePill } from './ChangePill';
 import { ErrorState } from './ErrorState';
 import { LogoTile } from './LogoTile';
-import { MarketStatus } from './PageHeader';
+import { MarketStatus } from './MarketStatus';
 import { PeriodSelector } from './PeriodSelector';
 import { PriceChart } from './PriceChart';
 import { PriceText } from './PriceText';
@@ -29,7 +29,7 @@ export function StockDetail({ stock }: { stock: Stock }) {
     const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
     const price = quote?.price ?? stock.price;
 
-    const shownPeriod = history.data?.period ?? period;
+    const shownPeriod = history.data?.period ?? DEFAULT_PERIOD;
     const base = history.data?.points[0]?.p ?? stock.previousClose;
     const change = priceChange(price, base);
     const periodLabel = PERIOD_LABELS[shownPeriod].change;
@@ -107,7 +107,7 @@ export function StockDetail({ stock }: { stock: Stock }) {
                         high={stock.stats.yearHigh}
                         current={price}
                     />
-                    <StatsGrid stats={stock.stats} />
+                    <StatsGrid stats={stock.stats} previousClose={stock.previousClose} />
                 </section>
                 <section className="rounded-lg border border-border bg-surface px-4 py-4 sm:px-6">
                     <h2 className="text-[14px] leading-5 font-medium">About</h2>

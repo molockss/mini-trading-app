@@ -26,9 +26,8 @@ export function createQuoteStore(schedule: Schedule = defaultSchedule) {
     function commit(symbol: string, quote: LiveQuote): boolean {
         const current = quotes.get(symbol);
         if (current && current.ts > quote.ts) return false;
-        if (current && current.price === quote.price) return false;
         quotes.set(symbol, quote);
-        return true;
+        return current?.price !== quote.price;
     }
 
     function notify(symbol: string) {
@@ -53,6 +52,8 @@ export function createQuoteStore(schedule: Schedule = defaultSchedule) {
             return quotes.get(symbol);
         },
         push(symbol: string, quote: LiveQuote) {
+            const queued = pending.get(symbol);
+            if (queued && queued.ts > quote.ts) return;
             pending.set(symbol, quote);
             if (flushScheduled) return;
             flushScheduled = true;

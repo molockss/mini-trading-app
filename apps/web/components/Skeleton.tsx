@@ -9,10 +9,10 @@ export function Skeleton({ className }: { className?: string }) {
     );
 }
 
-export function StockListSkeleton() {
+export function StockListSkeleton({ rows = 8 }: { rows?: number }) {
     return (
         <div aria-busy="true" aria-label="Loading stocks">
-            {Array.from({ length: 8 }, (_, index) => (
+            {Array.from({ length: rows }, (_, index) => (
                 <div
                     key={index}
                     className="flex h-16 items-center gap-3 border-b border-border px-4 last:border-b-0"
@@ -32,6 +32,6 @@ export function StockListSkeleton() {
     );
 }
 
-export function ChartSkeleton({ className }: { className?: string }) {
-    return <Skeleton className={cn('h-60 w-full rounded-md lg:h-80', className)} />;
+export function ChartSkeleton() {
+    return <Skeleton className="h-60 w-full rounded-md lg:h-80" />;
 }

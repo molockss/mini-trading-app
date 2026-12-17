@@ -1,12 +1,11 @@
 'use client';
 
 import type { Direction, LiveQuote, Period, PricePoint } from '@trading/core';
-import { formatPrice, toDecimal } from '@trading/core';
+import { PERIODS, formatPrice, toDecimal, toMinorUnits } from '@trading/core';
 import { colors, withAlpha } from '@trading/tokens';
 import type { IChartApi, IPriceLine, ISeriesApi, Time, UTCTimestamp } from 'lightweight-charts';
 import { AreaSeries, ColorType, LineStyle, createChart } from 'lightweight-charts';
 import { useEffect, useRef, useState } from 'react';
-import { cn } from '@/lib/cn';
 import { useResolvedTheme } from '@/lib/theme';
 
 interface PriceChartProps {
@@ -15,7 +14,6 @@ interface PriceChartProps {
     direction: Direction;
     live?: LiveQuote | undefined;
     label: string;
-    className?: string;
 }
 
 interface Tooltip {
@@ -24,23 +22,31 @@ interface Tooltip {
     time: number;
 }
 
-const TIME_FORMATS: Record<Period, Intl.DateTimeFormatOptions> = {
+type Formatters = Record<Period, Intl.DateTimeFormat>;
+
+function formatters(options: Record<Period, Intl.DateTimeFormatOptions>): Formatters {
+    return Object.fromEntries(
+        PERIODS.map((period) => [period, new Intl.DateTimeFormat('en-US', options[period])])
+    ) as Formatters;
+}
+
+const TOOLTIP_TIME = formatters({
     '1D': { hour: 'numeric', minute: '2-digit' },
     '1W': { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' },
     '1M': { weekday: 'short', day: 'numeric', month: 'short' },
     '3M': { day: 'numeric', month: 'short' },
     '1Y': { day: 'numeric', month: 'short', year: 'numeric' },
     ALL: { day: 'numeric', month: 'short', year: 'numeric' }
-};
+});
 
-const TICK_FORMATS: Record<Period, Intl.DateTimeFormatOptions> = {
+const AXIS_TIME = formatters({
     '1D': { hour: 'numeric' },
     '1W': { weekday: 'short' },
     '1M': { day: 'numeric', month: 'short' },
     '3M': { day: 'numeric', month: 'short' },
     '1Y': { month: 'short' },
     ALL: { year: 'numeric' }
-};
+});
 
 const TOOLTIP_WIDTH = 168;
 
@@ -48,16 +54,12 @@ function toSeconds(ms: number): UTCTimestamp {
     return Math.floor(ms / 1000) as UTCTimestamp;
 }
 
-function formatTime(seconds: number, options: Intl.DateTimeFormatOptions): string {
-    return new Intl.DateTimeFormat('en-US', options).format(seconds * 1000);
-}
-
-export function PriceChart({ points, period, direction, live, label, className }: PriceChartProps) {
+export function PriceChart({ points, period, direction, live, label }: PriceChartProps) {
     const container = useRef<HTMLDivElement>(null);
     const chart = useRef<IChartApi | null>(null);
     const series = useRef<ISeriesApi<'Area'> | null>(null);
     const baseline = useRef<IPriceLine | null>(null);
-    const lastTime = useRef<UTCTimestamp | null>(null);
+    const lastPoint = useRef<{ time: UTCTimestamp; at: number } | null>(null);
     const [tooltip, setTooltip] = useState<Tooltip | null>(null);
     const theme = useResolvedTheme();
 
@@ -98,7 +100,7 @@ export function PriceChart({ points, period, direction, live, label, className }
                     Math.max(param.point.x - TOOLTIP_WIDTH / 2, 0),
                     width - TOOLTIP_WIDTH
                 ),
-                price: Math.round(value.value * 100),
+                price: toMinorUnits(value.value),
                 time: param.time
             });
         });
@@ -128,7 +130,6 @@ export function PriceChart({ points, period, direction, live, label, className }
             crosshairMarkerBackgroundColor: line,
             crosshairMarkerBorderColor: palette.surface
         });
-        baseline.current?.applyOptions({ color: palette.textDisabled });
     }, [theme, direction]);
 
     useEffect(() => {
@@ -141,46 +142,43 @@ export function PriceChart({ points, period, direction, live, label, className }
             data.push({ time, value: toDecimal(point.p) });
         }
         series.current.setData(data);
-        lastTime.current = data.at(-1)?.time ?? null;
-
-        if (baseline.current) {
-            series.current.removePriceLine(baseline.current);
-            baseline.current = null;
-        }
-        const first = data[0];
-        if (period === '1D' && first) {
-            baseline.current = series.current.createPriceLine({
-                price: first.value,
-                color: colors[theme].textDisabled,
-                lineStyle: LineStyle.Dashed,
-                lineWidth: 1,
-                axisLabelVisible: false
-            });
-        }
+        const last = data.at(-1);
+        lastPoint.current = last ? { time: last.time, at: points.at(-1)!.t } : null;
 
         chart.current.applyOptions({
             timeScale: {
                 tickMarkFormatter: (time: Time) =>
-                    typeof time === 'number' ? formatTime(time, TICK_FORMATS[period]) : ''
+                    typeof time === 'number' ? AXIS_TIME[period].format(time * 1000) : ''
             }
         });
         chart.current.timeScale().fitContent();
+    }, [points, period]);
+
+    useEffect(() => {
+        const first = points[0];
+        if (!series.current || period !== '1D' || !first) return;
+        const area = series.current;
+        const line = area.createPriceLine({
+            price: toDecimal(first.p),
+            color: colors[theme].textDisabled,
+            lineStyle: LineStyle.Dashed,
+            lineWidth: 1,
+            axisLabelVisible: false
+        });
+        baseline.current = line;
+        return () => {
+            if (baseline.current === line) area.removePriceLine(line);
+        };
     }, [points, period, theme]);
 
     useEffect(() => {
-        if (!series.current || !live || lastTime.current === null) return;
-        const tickTime = toSeconds(live.ts);
-        const time = period === '1D' && tickTime > lastTime.current ? tickTime : lastTime.current;
-        series.current.update({ time, value: toDecimal(live.price) });
-        lastTime.current = time;
-    }, [live, period]);
+        const last = lastPoint.current;
+        if (!series.current || !live || !last || live.ts < last.at) return;
+        series.current.update({ time: last.time, value: toDecimal(live.price) });
+    }, [live, points]);
 
     return (
-        <figure
-            role="img"
-            aria-label={label}
-            className={cn('relative h-60 w-full lg:h-80', className)}
-        >
+        <figure role="img" aria-label={label} className="relative h-60 w-full lg:h-80">
             <div ref={container} className="absolute inset-0" />
             {tooltip && (
                 <div
@@ -192,7 +190,7 @@ export function PriceChart({ points, period, direction, live, label, className }
                         {formatPrice(tooltip.price)}
                     </div>
                     <div className="text-[12px] leading-4 text-text-weak">
-                        {formatTime(tooltip.time, TIME_FORMATS[period])}
+                        {TOOLTIP_TIME[period].format(tooltip.time * 1000)}
                     </div>
                 </div>
             )}

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { WatchlistStorage } from './watchlistStore';
 import { createWatchlistStore } from './watchlistStore';
 
@@ -34,19 +34,50 @@ describe('watchlist store', () => {
         expect(storage.saved).toEqual(['MSFT']);
     });
 
-    it('updates optimistically and rolls back when the write fails', async () => {
+    it('updates before the write finishes and rolls back when it fails', async () => {
         const storage = memoryStorage(['AAPL']);
         const store = createWatchlistStore(storage);
         await store.hydrate();
-        storage.write = () => Promise.reject(new Error('quota'));
-        const listener = vi.fn();
-        store.subscribe(listener);
+        let fail: (error: Error) => void = () => {};
+        storage.write = () => new Promise((_resolve, reject) => (fail = reject));
 
         const pending = store.toggle('MSFT');
+        await Promise.resolve();
         expect(store.getSnapshot()).toEqual(['MSFT', 'AAPL']);
+
+        await Promise.resolve();
+        fail(new Error('quota'));
         await expect(pending).rejects.toThrow('quota');
         expect(store.getSnapshot()).toEqual(['AAPL']);
-        expect(listener).toHaveBeenCalledTimes(2);
+    });
+
+    it('rolls back only the failed change when two toggles overlap', async () => {
+        const storage = memoryStorage();
+        const store = createWatchlistStore(storage);
+        await store.hydrate();
+        const save = storage.write;
+        let calls = 0;
+        storage.write = (symbols) => {
+            calls += 1;
+            return calls === 1 ? Promise.reject(new Error('quota')) : save(symbols);
+        };
+
+        const first = store.toggle('AAPL');
+        const second = store.toggle('MSFT');
+        await expect(first).rejects.toThrow('quota');
+        await second;
+
+        expect(store.getSnapshot()).toEqual(['MSFT']);
+    });
+
+    it('waits for stored symbols before applying a toggle', async () => {
+        const storage = memoryStorage(['AAPL', 'MSFT']);
+        const store = createWatchlistStore(storage);
+
+        await store.toggle('NVDA');
+
+        expect(store.getSnapshot()).toEqual(['NVDA', 'AAPL', 'MSFT']);
+        expect(storage.saved).toEqual(['NVDA', 'AAPL', 'MSFT']);
     });
 
     it('follows changes made elsewhere, such as another tab', async () => {

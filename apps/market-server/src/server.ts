@@ -14,7 +14,6 @@ export interface MarketServerOptions {
     tickIntervalMs?: number;
     heartbeatIntervalMs?: number;
     chaos?: boolean;
-    random?: () => number;
 }
 
 const CORS = {
@@ -25,7 +24,6 @@ const CORS = {
 
 export function createMarketServer(options: MarketServerOptions) {
     const { market, tickIntervalMs = 400, heartbeatIntervalMs = HEARTBEAT_INTERVAL_MS } = options;
-    const random = options.random ?? Math.random;
     const chaos: Chaos = createChaos(options.chaos ?? false);
     const subscriptions = new Map<WebSocket, Set<string>>();
 
@@ -45,10 +43,12 @@ export function createMarketServer(options: MarketServerOptions) {
     }
 
     async function handleChaos(request: IncomingMessage, response: ServerResponse, path: string) {
-        if (path === '/api/chaos/drop' && request.method === 'POST') {
+        if (path === '/api/chaos/drop') {
+            if (request.method !== 'POST') return json(response, 404, { error: 'Not found' });
             subscriptions.forEach((_symbols, socket) => socket.terminate());
             return json(response, 200, { dropped: true });
         }
+        if (path !== '/api/chaos') return json(response, 404, { error: 'Not found' });
         if (request.method === 'POST') {
             const parsed = chaosSchema.safeParse(await readBody(request).catch(() => null));
             if (!parsed.success) return json(response, 400, { error: 'Invalid chaos settings' });
@@ -57,17 +57,25 @@ export function createMarketServer(options: MarketServerOptions) {
         return json(response, 200, chaos);
     }
 
-    async function handleMarket(response: ServerResponse, url: URL) {
+    async function handleMarket(
+        response: ServerResponse,
+        segments: string[],
+        query: URLSearchParams
+    ) {
         if (chaos.latencyMs > 0) await new Promise((done) => setTimeout(done, chaos.latencyMs));
-        if (random() < chaos.failureRate) return json(response, 503, { error: 'Injected failure' });
+        if (Math.random() < chaos.failureRate) {
+            return json(response, 503, { error: 'Injected failure' });
+        }
 
-        const [, , , symbol, resource] = url.pathname.split('/');
-        if (!symbol) return json(response, 200, market.summaries());
+        const [symbol, resource, ...rest] = segments;
+        if (symbol === undefined) return json(response, 200, market.summaries());
         if (!market.has(symbol)) return json(response, 404, { error: `Unknown symbol ${symbol}` });
-        if (!resource) return json(response, 200, market.detail(symbol));
-        if (resource !== 'history') return json(response, 404, { error: 'Not found' });
+        if (resource === undefined) return json(response, 200, market.detail(symbol));
+        if (resource !== 'history' || rest.length > 0) {
+            return json(response, 404, { error: 'Not found' });
+        }
 
-        const period = periodSchema.safeParse(url.searchParams.get('period') ?? '1D');
+        const period = periodSchema.safeParse(query.get('period') ?? '1D');
         if (!period.success) return json(response, 400, { error: 'Unknown period' });
         return json(response, 200, market.history(symbol, period.data));
     }
@@ -81,7 +89,7 @@ export function createMarketServer(options: MarketServerOptions) {
                 return response.end();
             }
             if (path === '/health') return json(response, 200, { ok: true });
-            if (path.startsWith('/api/chaos')) {
+            if (path === '/api/chaos' || path.startsWith('/api/chaos/')) {
                 if (!chaos.enabled) return json(response, 404, { error: 'Not found' });
                 return handleChaos(request, response, path);
             }
@@ -89,7 +97,7 @@ export function createMarketServer(options: MarketServerOptions) {
                 request.method === 'GET' &&
                 (path === '/api/stocks' || path.startsWith('/api/stocks/'))
             ) {
-                return handleMarket(response, new URL(path + url.search, 'http://localhost'));
+                return handleMarket(response, path.split('/').slice(3), url.searchParams);
             }
             return json(response, 404, { error: 'Not found' });
         };
@@ -145,7 +153,7 @@ export function createMarketServer(options: MarketServerOptions) {
     });
 
     const tickTimer = setInterval(() => {
-        if (chaos.ticksPaused) return;
+        if (chaos.feedPaused) return;
         for (const tick of market.step()) {
             subscriptions.forEach((symbols, socket) => {
                 if (symbols.has(tick.symbol)) send(socket, tick);
@@ -154,7 +162,7 @@ export function createMarketServer(options: MarketServerOptions) {
     }, tickIntervalMs);
 
     const heartbeatTimer = setInterval(() => {
-        if (chaos.ticksPaused) return;
+        if (chaos.feedPaused) return;
         const heartbeat: ServerMessage = { type: 'heartbeat', ts: Date.now() };
         subscriptions.forEach((_symbols, socket) => send(socket, heartbeat));
     }, heartbeatIntervalMs);

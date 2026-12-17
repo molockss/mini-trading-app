@@ -5,7 +5,7 @@ import { priceChange } from '@trading/core';
 import { useLivePrice, useMarketBreadth } from '@trading/core/react';
 import Link from 'next/link';
 import { ChangePill } from './ChangePill';
-import { ConnectionStatus } from './ConnectionStatus';
+import { MarketStatus } from './MarketStatus';
 import { LogoTile } from './LogoTile';
 import { PriceText } from './PriceText';
 import { Sparkline } from './Sparkline';
@@ -70,7 +70,7 @@ export function MarketHero({ stocks }: { stocks: StockSummary[] }) {
                         {mood}
                     </h1>
                 </div>
-                <ConnectionStatus />
+                <MarketStatus />
             </div>
 
             <div className="mt-5 max-w-md">

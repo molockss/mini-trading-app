@@ -4,7 +4,7 @@ export const chaosSchema = z
     .object({
         latencyMs: z.number().int().min(0).max(10_000),
         failureRate: z.number().min(0).max(1),
-        ticksPaused: z.boolean()
+        feedPaused: z.boolean()
     })
     .partial();
 
@@ -12,9 +12,9 @@ export interface Chaos {
     enabled: boolean;
     latencyMs: number;
     failureRate: number;
-    ticksPaused: boolean;
+    feedPaused: boolean;
 }
 
 export function createChaos(enabled: boolean): Chaos {
-    return { enabled, latencyMs: 0, failureRate: 0, ticksPaused: false };
+    return { enabled, latencyMs: 0, failureRate: 0, feedPaused: false };
 }

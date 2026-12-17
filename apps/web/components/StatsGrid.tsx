@@ -1,9 +1,9 @@
 import type { StockStats } from '@trading/core';
 import { formatCompactCurrency, formatCompactNumber, formatPrice } from '@trading/core';
 
-export function StatsGrid({ stats }: { stats: StockStats }) {
+export function StatsGrid({ stats, previousClose }: { stats: StockStats; previousClose: number }) {
     const items = [
-        ['Open', formatPrice(stats.open)],
+        ['Previous close', formatPrice(previousClose)],
         ['Volume', formatCompactNumber(stats.volume)],
         ['Market cap', formatCompactCurrency(stats.marketCap)]
     ] as const;

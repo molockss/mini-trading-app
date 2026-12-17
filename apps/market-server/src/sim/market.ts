@@ -29,7 +29,8 @@ const WINDOWS: Record<Period, { days: number; stride: number }> = {
 };
 
 interface Instrument {
-    seed: StockSeed;
+    key: string;
+    stock: StockSeed;
     anchors: number[];
     paths: Map<number, number[]>;
     live: PricePoint[];
@@ -55,14 +56,15 @@ export class Market {
         this.startedAt = this.now();
         this.random = createRandom(`${seed}:ticks`);
         for (const stock of options.stocks) {
-            const instrumentSeed = `${seed}:${stock.symbol}`;
+            const key = `${seed}:${stock.symbol}`;
             this.instruments.set(stock.symbol, {
-                seed: stock,
-                anchors: dailyAnchors(instrumentSeed, stock.basePrice, stock.dailyVolatility),
+                key,
+                stock,
+                anchors: dailyAnchors(key, stock.basePrice, stock.dailyVolatility),
                 paths: new Map(),
                 live: [],
                 price: stock.basePrice,
-                random: createRandom(`${instrumentSeed}:live`)
+                random: createRandom(`${key}:live`)
             });
         }
     }
@@ -104,18 +106,19 @@ export class Market {
         const { sparkline: _sparkline, ...summary } = this.summary(instrument);
         const day = this.points(instrument, '1D').map((point) => point.p);
         const year = this.points(instrument, '1Y').map((point) => point.p);
-        const random = createRandom(`${symbol}:volume`);
+        const random = createRandom(`${instrument.key}:volume`);
+        const dayHigh = Math.max(...day);
+        const dayLow = Math.min(...day);
         return {
             ...summary,
-            about: instrument.seed.about,
+            about: instrument.stock.about,
             stats: {
-                open: day[0]!,
-                dayHigh: Math.max(...day),
-                dayLow: Math.min(...day),
-                yearHigh: Math.max(...year),
-                yearLow: Math.min(...year),
-                volume: Math.round(instrument.seed.sharesOutstanding * (0.002 + random() * 0.01)),
-                marketCap: Math.round(instrument.seed.sharesOutstanding * summary.price)
+                dayHigh,
+                dayLow,
+                yearHigh: Math.max(dayHigh, ...year),
+                yearLow: Math.min(dayLow, ...year),
+                volume: Math.round(instrument.stock.sharesOutstanding * (0.002 + random() * 0.01)),
+                marketCap: Math.round(instrument.stock.sharesOutstanding * summary.price)
             }
         };
     }
@@ -127,12 +130,12 @@ export class Market {
     }
 
     private summary(instrument: Instrument): StockSummary {
-        const { seed } = instrument;
+        const { stock } = instrument;
         const day = this.points(instrument, '1D');
         return {
-            symbol: seed.symbol,
-            name: seed.name,
-            exchange: seed.exchange,
+            symbol: stock.symbol,
+            name: stock.name,
+            exchange: stock.exchange,
             currency: 'USD',
             price: toMinorUnits(instrument.price),
             previousClose: day[0]!.p,
@@ -153,11 +156,11 @@ export class Market {
         let path = instrument.paths.get(day);
         if (!path) {
             path = intradayPath(
-                instrument.seed.symbol,
+                instrument.key,
                 day,
                 instrument.anchors[day]!,
                 instrument.anchors[day + 1]!,
-                instrument.seed.dailyVolatility
+                instrument.stock.dailyVolatility
             );
             instrument.paths.set(day, path);
         }

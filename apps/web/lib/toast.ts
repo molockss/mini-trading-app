@@ -25,7 +25,7 @@ export function dismissToast() {
 export function showToast(message: string, action?: Toast['action']) {
     clearTimeout(timer);
     set({ id: nextId++, message, ...(action ? { action } : {}) });
-    timer = setTimeout(dismissToast, action ? motion.toastWithActionMs : motion.toastMs);
+    timer = setTimeout(dismissToast, action ? motion.toastWithAction : motion.toast);
 }
 
 function subscribe(listener: () => void) {

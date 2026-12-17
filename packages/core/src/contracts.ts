@@ -23,7 +23,6 @@ export type StockSummary = z.infer<typeof stockSummarySchema>;
 export const stockListSchema = z.array(stockSummarySchema);
 
 export const stockStatsSchema = z.object({
-    open: minorUnitsSchema,
     dayHigh: minorUnitsSchema,
     dayLow: minorUnitsSchema,
     yearHigh: minorUnitsSchema,
@@ -52,7 +51,8 @@ export const historySchema = z.object({
 });
 export type History = z.infer<typeof historySchema>;
 
-const symbolListSchema = z.array(symbolSchema).min(1).max(100);
+export const MAX_SYMBOLS_PER_MESSAGE = 100;
+const symbolListSchema = z.array(symbolSchema).min(1).max(MAX_SYMBOLS_PER_MESSAGE);
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('subscribe'), symbols: symbolListSchema }),

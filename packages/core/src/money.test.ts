@@ -35,8 +35,10 @@ describe('priceChange', () => {
         expect(priceChange(100, 0).basisPoints).toBe(0);
     });
 
-    it('does not accumulate float error', () => {
-        expect(priceChange(30, 10).amount + priceChange(10, 30).amount).toBe(0);
+    it('stays exact where float dollars would drift', () => {
+        expect(0.1 + 0.2).not.toBe(0.3);
+        expect(priceChange(30, 10).amount).toBe(20);
+        expect(priceChange(1999, 1000).amount + priceChange(1000, 1999).amount).toBe(0);
     });
 });
 

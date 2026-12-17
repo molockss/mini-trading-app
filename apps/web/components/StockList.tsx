@@ -8,6 +8,7 @@ import { EmptyState } from './EmptyState';
 import { StarIcon } from './icons';
 import { SearchField } from './SearchField';
 import { SegmentedTabs } from './SegmentedTabs';
+import { StockListSkeleton } from './Skeleton';
 import { STOCK_ROW_COLUMNS, StockRow } from './StockRow';
 
 type View = 'all' | 'watchlist';
@@ -16,7 +17,8 @@ export function StockList({ stocks }: { stocks: StockSummary[] }) {
     const params = useSearchParams();
     const view: View = params.get('view') === 'watchlist' ? 'watchlist' : 'all';
     const [query, setQuery] = useState('');
-    const { symbols } = useWatchlist();
+    const { symbols, hydrated } = useWatchlist();
+    const waiting = view === 'watchlist' && !hydrated;
 
     const setView = (next: View) => {
         const updated = new URLSearchParams(params);
@@ -58,7 +60,8 @@ export function StockList({ stocks }: { stocks: StockSummary[] }) {
                 aria-label={view === 'watchlist' ? 'Watchlist' : 'All stocks'}
                 className="-mx-4 border-y border-border bg-surface sm:mx-0 sm:rounded-lg sm:border"
             >
-                {visible.length > 0 && (
+                {waiting && <StockListSkeleton rows={3} />}
+                {!waiting && visible.length > 0 && (
                     <>
                         <div
                             aria-hidden="true"
@@ -77,7 +80,7 @@ export function StockList({ stocks }: { stocks: StockSummary[] }) {
                         </ul>
                     </>
                 )}
-                {visible.length === 0 && term && (
+                {!waiting && visible.length === 0 && term && (
                     <EmptyState
                         title="No matches"
                         description={`Nothing matches "${query.trim()}".`}
@@ -85,7 +88,7 @@ export function StockList({ stocks }: { stocks: StockSummary[] }) {
                         onAction={() => setQuery('')}
                     />
                 )}
-                {visible.length === 0 && !term && (
+                {!waiting && visible.length === 0 && !term && (
                     <EmptyState
                         icon={<StarIcon />}
                         title="Your watchlist is empty"
