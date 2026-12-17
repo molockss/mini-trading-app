@@ -38,7 +38,8 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 - [ ] The header price updates live and the change label follows the selected period.
 - [ ] Every period loads; the selected period is in the URL and survives reload and back/forward.
 - [ ] Switching period keeps the previous chart visible until the new data arrives.
-- [ ] On 1D the chart extends with live ticks and its last point matches the header price.
+- [ ] On 1D the last point of the chart follows live ticks and matches the header price.
+- [ ] On 1D the change in the header equals the change on the same stock's list row (both from previous close).
 - [ ] Chart colour follows the direction of the selected period.
 - [ ] An unknown symbol renders a real 404.
 - [ ] History failure shows an error with retry while the live price keeps updating.
@@ -48,7 +49,7 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 - [ ] Starring from the list and from the detail page stay in sync.
 - [ ] The watchlist survives reload and syncs across two open tabs.
 - [ ] No hydration mismatch from stored watchlist state.
-- [ ] The watchlist filter shows only starred stocks; the empty state offers a way out.
+- [ ] The watchlist list (`/markets/all?view=watchlist`) shows only starred stocks; the empty state offers a way out and suggests stocks to start with.
 - [ ] Starring gives feedback (toast) and can be undone.
 - [ ] The star is a button with a pressed state and an accessible name that includes the stock.
 - [ ] Everything is reachable and operable by keyboard, with visible focus.
@@ -74,9 +75,36 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 
 ## Slice 8: portfolio and journeys
 
-- [ ] Home shows the balance, today's change and all-time return, and all three move with live prices.
+- [ ] Home shows the balance, a change that follows the selected period, and the all-time return, and all three move with live prices.
 - [ ] The balance equals the sum of the holding rows at any moment.
 - [ ] Each holding row shows shares, position value and today's change, and opens the stock.
 - [ ] A held stock shows "Your position"; a stock that is not held does not.
-- [ ] The full list, search and the watchlist filter work at `/markets`; the back link and the 404 page lead there.
-- [ ] Mobile has Home, Markets and Watchlist tabs, and Markets search filters by name or ticker.
+- [ ] The back link on a stock and the 404 page lead to `/markets`; `/markets?view=watchlist` redirects to the list screen.
+- [ ] Mobile has Home, Markets and Watchlist tabs, and Markets search finds stocks by name or ticker.
+
+## Slice 9: scale, discovery and the list screen
+
+Run with `pnpm dev:scale` (5,000 stocks).
+
+- [ ] Scrolling the full list to the end never shows the same stock twice and never skips one, while prices move.
+- [ ] A cursor from before a server restart answers 400 and the list restarts without an error screen.
+- [ ] Scrolled deep into the list, the web DOM holds only the rows near the viewport, and the subscribed symbols match them.
+- [ ] No connection holds more than 500 subscriptions; going over gets a `too_many_symbols` error frame, not a disconnect.
+- [ ] With `dropRate` set, the client notices the gap, resubscribes and shows correct prices again without a reload.
+- [ ] After a dropped connection with many pages loaded, the list does not refetch every page, and the visible rows show fresh prices.
+- [ ] Markets shows search, the watchlist preview, top movers with Gainers, Losers and Most active, sector chips and one "All stocks" row.
+- [ ] Every entry on Markets opens the same list screen with the right title, and on web the preset is in the URL and survives reload.
+- [ ] Search puts an exact ticker first, and typing "ap" puts Apple at the top.
+- [ ] Choosing a search result opens the stock and adds it to recent searches; recent searches survive a reload and can be cleared.
+- [ ] No page scrolls or takes focus by itself on load, on web at 1280px and 375px and on mobile.
+
+## Slice 10: session, money and Home
+
+- [ ] With `ALWAYS_OPEN=0` outside 14:30 to 21:00 UTC, the status says Market closed with a countdown, prices do not move, and the change is labelled "at close".
+- [ ] The market hours popover (web) and sheet (mobile) show the hours in the device's time zone, in both languages.
+- [ ] Fractional holdings print as "2.5" and "0.0341", and the balance equals the sum of the holding rows to the cent.
+- [ ] The dirham line under the balance and under a position equals the dollar value times 3.6725, rounded to two places.
+- [ ] The Home chart loads for every period, and the change line beside the balance describes the period on screen.
+- [ ] With no holdings, Home shows the first-step card and no chart.
+- [ ] Each explained term on the stock page opens and closes by tap and by keyboard, in both languages.
+- [ ] Company descriptions show in Arabic when the language is Arabic.

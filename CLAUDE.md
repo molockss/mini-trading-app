@@ -6,22 +6,24 @@ Take-home project: a stock list with live prices, a stock detail view with a his
 
 ```
 apps/web             Next.js App Router: desktop and mobile web
-apps/mobile          Expo (must run in Expo Go): Home, Markets, Watchlist, Detail, Settings
-apps/market-server   Mock backend: REST snapshot/history + WebSocket ticks
-packages/core        Contracts, socket client, quote store, query hooks, formatters
+apps/mobile          Expo (must run in Expo Go): Home, Markets, Watchlist, list, Detail, Settings
+apps/market-server   Mock backend: paged REST lists, search, history, session + WebSocket ticks
+packages/core        Contracts, socket client, stores, view logic, query hooks, formatters
 packages/tokens      Role-named theme tokens consumed by web and mobile
 packages/translations  messages/en.json and ar.json, typed translator
 packages/eslint-config, packages/typescript-config
 ```
 
-Apps and packages are added slice by slice. If a folder above does not exist yet, it has not been built yet.
+Product context is in `docs/product.md`; read it before changing what a screen shows.
 
 ## Commands
 
 ```bash
-pnpm dev            # everything
+pnpm dev            # market server (20 stocks, always open) and web
+pnpm dev:scale      # the same with 5,000 stocks
 pnpm check          # format check + lint + typecheck + test (what CI runs)
 pnpm format         # prettier --write
+pnpm test:e2e       # Playwright against a production build of web
 ```
 
 ## Rules
@@ -37,6 +39,9 @@ pnpm format         # prettier --write
 - Conditional classes use the object form: `cn('base', { 'text-negative': isDown })`.
 - No explanatory comments in code. Names and types carry the meaning.
 - React Compiler is on in the web app: no manual `useMemo`/`useCallback` without a measured reason.
+- Server Components import query definitions from `@trading/core/queries`, never from `@trading/core/react`.
+- Every entry point to a list of stocks links to the one list screen (`listHref` on web, `listRoute` on mobile). Do not add a second list screen.
+- No debug logging or debug network calls left in a component.
 
 ## How we work
 
@@ -45,3 +50,6 @@ pnpm format         # prettier --write
 - Never commit with a failing `pnpm check`.
 - Every real decision gets an entry in `docs/decisions.md` (chose / why / rejected / likely question).
 - The `qa-guard` and `reviewer` agents are read-only. They report; they do not fix.
+- Change the contract in `packages/core` and the server first, with tests, then the apps. Restart the market server after a contract change.
+- One driver per simulator or browser at a time. Two agents on one simulator produce scrolls and taps nobody asked for.
+- When web and mobile are built in parallel, each builder stays inside its own app. Shared code changes go through the coordinating session.

@@ -22,12 +22,32 @@ Every slice goes through the same six steps:
 2. **Build.** That slice only, nothing ahead of it.
 3. **Gate.** `/slice-gate` runs format, lint, typecheck and tests, then the `qa-guard` agent tries to break the running app and the `reviewer` agent reads the diff cold.
 4. **Review.** I look at the result running, not only the diff, and reject what I would not ship. The first design was thrown out this way, and so was the first home screen.
-5. **Commit.** Small commits with a one-line message. In the first hour the server and core were built in one burst and split into commits afterwards, which is why several share a timestamp; from the web app onwards each commit follows its own gate, and the review and QA fixes are their own commits.
+5. **Commit.** Small commits with a one-line message. In the first hour the server and core were built in one burst and split into commits afterwards, which is why several share a timestamp; from the web app onwards each commit follows its own gate, and the review and QA fixes are their own commits. The scale round touched the server, core and both apps together, so its commits are larger.
 6. **Log.** Decisions go into `docs/decisions.md`.
 
-## Why no agent swarm
+## One session first, parallel agents later
 
-Parallel agents write code faster than one person can read it, and the slices depend on each other (server, then core, then web, then mobile). So the build is one session at a time, and agents are used where the work is independent: design research, QA, code review and a hiring-side review of the whole repo. There is one exception, logged in decision 006: the mobile half of the Arabic work was built by a second agent while the web half was built in the main session, because the two touch different apps and share only the translations package.
+The first slices were built by one session at a time, because they depended on each other: server, then core, then web, then mobile. Agents were used where the work was independent: design research, QA, code review and a hiring-side review of the whole repo. The first exception was the Arabic work, where a second agent built the mobile half while the main session built the web half.
+
+From the scale work onwards the build changed shape, and decision 006 records it:
+
+- **Contract first.** The server and core changes for a feature (pagination, the tick protocol, the session, the shared view logic) were built and tested before any screen used them.
+- **Two builders.** One agent built the web half and another the mobile half, in parallel, each inside its own app and against that contract.
+- **One coordinator.** A single session reviewed the builders' screenshots and reports, resolved conflicts, and made every change to shared code itself.
+- **Read-only everywhere else.** Design and research agents could not write. The `qa-guard` and `reviewer` agents still have no edit or write tools.
+
+### What went wrong with that
+
+- **Two agents drove one iOS simulator at the same time.** I was testing by hand and saw lists scroll by themselves. It took an investigation to trace it to another agent's automated swipes. The rule now is one driver per simulator.
+- **A contract change in core broke the running apps** until the mock server was restarted. Restarting it after a contract change is now a rule.
+- **An agent left debug logging in a list component.** It was found and removed, and "no debug network calls or logging left in components" is now a rule.
+- **Agents were cut off mid-task by a usage limit** and resumed later. Because each builder stayed inside its own app, a half-finished screen in one did not block the other.
+
+### What the review loop caught
+
+- **Two bases for one number.** The list showed +1.78% for a stock while its detail page showed −0.35%. The list measured from the previous close and the detail page from the first point of the 1D chart. Decision 035.
+- **Search ranked small tickers above Apple for "ap".** Decision 031.
+- **An empty watchlist that could only be reached by typing the URL** on web. Decision 030.
 
 ## Session notes
 
@@ -53,3 +73,13 @@ Parallel agents write code faster than one person can read it, and the slices de
 - I rejected the home screen a second time: "Most of the market is falling" read as amateur. Looking at shipped apps end to end, not screen by screen, showed two missing journeys: holdings under the balance and a position on a held stock (decisions 023 and 024).
 - A hiring-side review agent read the repo as a skeptical panel would. It found stale documents, a design spec for a design that never shipped, and no tests in the web app. Those were fixed or listed under known limits in the README.
 - What the agents missed: the cold code review did not catch that "previous close" in the mock is a rolling 24-hour point. The hiring-side review did.
+
+## Session notes: scale, discovery, Home
+
+- **Asked for:** the same app at 5,000 stocks, then a Markets screen and a Home that make sense at that size.
+- **Order of work:** server and core first (paged list, ranked search, batched ticks with sequence numbers, the session, micro-shares), with tests, then web and mobile in parallel.
+- **I changed:** Markets from a list into discovery after running it at 5,000 stocks (decision 030), and Home into balance and chart (decision 037).
+- **Left out on purpose:** buy and sell, a halal label, a "popular" list, an A to Z rail (decision 040).
+- **Measured, not assumed:** rows in the DOM, subscribed symbols, server timings and refetch requests after a reconnect. The numbers and how they were taken are in the README.
+- **Not done:** Android was not run, and a fast fling on mobile was not measured. Both are in the README's known limits.
+- **Rules added:** one line each in `CLAUDE.md` and `.claude/rules/`, for the failures listed above.
