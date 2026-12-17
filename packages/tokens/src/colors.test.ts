@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import type { ColorToken } from './colors';
+import { colors, contrastRatio, withAlpha } from './colors';
+import { cssVariable, themeStyleSheet } from './css';
+
+const TEXT_PAIRS: Array<[ColorToken, ColorToken]> = [
+    ['text', 'background'],
+    ['text', 'surface'],
+    ['textWeak', 'background'],
+    ['textWeak', 'surface'],
+    ['textWeak', 'surfaceSunken'],
+    ['primary', 'background'],
+    ['primaryForeground', 'primary'],
+    ['positive', 'surface'],
+    ['positive', 'positiveSubtle'],
+    ['negative', 'surface'],
+    ['negative', 'negativeSubtle'],
+    ['warning', 'warningSubtle'],
+    ['toastForeground', 'toastBackground']
+];
+
+const GRAPHIC_PAIRS: Array<[ColorToken, ColorToken]> = [
+    ['live', 'background'],
+    ['stale', 'background'],
+    ['starActive', 'surface']
+];
+
+describe.each(['light', 'dark'] as const)('%s theme', (name) => {
+    const theme = colors[name];
+
+    it.each(TEXT_PAIRS)('%s on %s meets AA for text', (foreground, background) => {
+        expect(contrastRatio(theme[foreground], theme[background])).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(GRAPHIC_PAIRS)('%s on %s meets AA for graphics', (foreground, background) => {
+        expect(contrastRatio(theme[foreground], theme[background])).toBeGreaterThanOrEqual(3);
+    });
+});
+
+describe('themes', () => {
+    it('define the same tokens', () => {
+        expect(Object.keys(colors.dark).sort()).toEqual(Object.keys(colors.light).sort());
+    });
+
+    it('emit one css variable per token for each theme', () => {
+        const sheet = themeStyleSheet();
+        expect(cssVariable('surfaceSunken')).toBe('--surface-sunken');
+        expect(sheet).toContain('--surface-sunken:#F2F2EE');
+        expect(sheet).toContain('--surface-sunken:#1E222A');
+        expect(sheet).toContain(':root[data-theme="dark"]');
+    });
+
+    it('converts hex to rgba for platforms without alpha hex support', () => {
+        expect(withAlpha('#2447D6', 0.1)).toBe('rgba(36, 71, 214, 0.1)');
+    });
+});
