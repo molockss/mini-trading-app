@@ -10,7 +10,7 @@
         "lint": "eslint . --max-warnings 0"
     },
     "dependencies": {
-        "@eslint/js": "^10.0.1",
+        "@eslint/js": "^9.39.5",
         "eslint-config-prettier": "^10.2.0",
         "typescript-eslint": "^8.76.0"
     },
@@ -19,6 +19,6 @@
         "typescript": "catalog:"
     },
     "peerDependencies": {
-        "eslint": "^10.0.0"
+        "eslint": "^9.0.0"
     }
 }

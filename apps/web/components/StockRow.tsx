@@ -1,0 +1,55 @@
+'use client';
+
+import type { StockSummary } from '@trading/core';
+import { describeChange, formatPrice, priceChange } from '@trading/core';
+import { useLivePrice } from '@trading/core/react';
+import Link from 'next/link';
+import { ChangePill } from './ChangePill';
+import { LogoTile } from './LogoTile';
+import { PriceText } from './PriceText';
+import { Sparkline } from './Sparkline';
+import { StarButton } from './StarButton';
+
+export const STOCK_ROW_COLUMNS =
+    'grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-3 px-4 lg:grid-cols-[minmax(0,1fr)_96px_120px_112px_44px] lg:gap-4';
+
+export function StockRow({ stock }: { stock: StockSummary }) {
+    const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
+    const price = quote?.price ?? stock.price;
+    const change = priceChange(price, stock.previousClose);
+
+    return (
+        <li
+            className={`${STOCK_ROW_COLUMNS} relative h-16 border-b border-border last:border-b-0 hover:bg-surface-sunken lg:h-14`}
+        >
+            <div className="flex min-w-0 items-center gap-3">
+                <LogoTile symbol={stock.symbol} />
+                <div className="min-w-0">
+                    <Link
+                        href={`/stocks/${stock.symbol}`}
+                        aria-label={`${stock.name}, ${stock.symbol}, ${formatPrice(price)}, ${describeChange(change)}`}
+                        className="block truncate text-[16px] leading-6 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring"
+                    >
+                        {stock.name}
+                    </Link>
+                    <span className="block text-[12px] leading-4 text-text-weak">
+                        {stock.symbol}
+                    </span>
+                </div>
+            </div>
+            <Sparkline
+                points={stock.sparkline}
+                className="max-[359px]:hidden lg:justify-self-end"
+            />
+            <div className="flex min-w-22 flex-col items-end lg:contents">
+                <PriceText
+                    price={price}
+                    className="text-[16px] leading-6 font-semibold lg:justify-self-end"
+                />
+                <ChangePill change={change} className="lg:hidden" />
+                <ChangePill change={change} tinted className="max-lg:hidden lg:justify-self-end" />
+            </div>
+            <StarButton symbol={stock.symbol} name={stock.name} className="-mr-2 lg:mr-0" />
+        </li>
+    );
+}

@@ -28,7 +28,7 @@ pnpm format         # prettier --write
 - `packages/core` and `packages/tokens` are platform-agnostic: no DOM, no `next/*`, no `react-native` imports. Platform code lives in the apps.
 - Apps never import from each other. Shared code goes in `packages/`.
 - One React version for the whole workspace, pinned in the `catalog:` in `pnpm-workspace.yaml`. Expo sets it; do not bump it per package.
-- TypeScript stays on 6.0.x until typescript-eslint supports 7.
+- TypeScript stays on 6.0.x until typescript-eslint supports 7. ESLint stays on 9.x until eslint-plugin-react (pulled in by eslint-config-next) supports 10.
 - Zero lint warnings (`--max-warnings 0`). Do not disable a rule inline to get past it.
 - Prettier: single quotes, 4 spaces, no trailing commas.
 - Conditional classes use the object form: `cn('base', { 'text-negative': isDown })`.

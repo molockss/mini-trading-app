@@ -1,0 +1,106 @@
+'use client';
+
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type { Period, StockDetail as Stock } from '@trading/core';
+import { describeChange, formatPrice, priceChange } from '@trading/core';
+import { historyQuery, useLivePrice, useMarketClient } from '@trading/core/react';
+import { useSearchParams } from 'next/navigation';
+import { DEFAULT_PERIOD, PERIOD_LABELS, parsePeriod } from '@/lib/periods';
+import { ChangePill } from './ChangePill';
+import { ErrorState } from './ErrorState';
+import { LogoTile } from './LogoTile';
+import { MarketStatus } from './PageHeader';
+import { PeriodSelector } from './PeriodSelector';
+import { PriceChart } from './PriceChart';
+import { PriceText } from './PriceText';
+import { ChartSkeleton } from './Skeleton';
+import { StarButton } from './StarButton';
+import { StatsGrid } from './StatsGrid';
+
+export function StockDetail({ stock }: { stock: Stock }) {
+    const params = useSearchParams();
+    const period = parsePeriod(params.get('period'));
+    const { api } = useMarketClient();
+    const history = useQuery({
+        ...historyQuery(api, stock.symbol, period),
+        placeholderData: keepPreviousData
+    });
+    const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
+    const price = quote?.price ?? stock.price;
+
+    const shownPeriod = history.data?.period ?? period;
+    const base = history.data?.points[0]?.p ?? stock.previousClose;
+    const change = priceChange(price, base);
+    const periodLabel = PERIOD_LABELS[shownPeriod].change;
+
+    const setPeriod = (next: Period) => {
+        const updated = new URLSearchParams(params);
+        if (next === DEFAULT_PERIOD) updated.delete('period');
+        else updated.set('period', next);
+        const search = updated.toString();
+        window.history.replaceState(null, '', search ? `?${search}` : window.location.pathname);
+    };
+
+    return (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <section className="-mx-4 border-y border-border bg-surface px-4 py-5 sm:mx-0 sm:rounded-lg sm:border sm:px-6">
+                <div className="flex items-center gap-3">
+                    <LogoTile symbol={stock.symbol} className="size-12" />
+                    <div className="min-w-0 flex-1">
+                        <h1 className="truncate text-[20px] leading-7 font-semibold">
+                            {stock.name}
+                        </h1>
+                        <p className="text-[12px] leading-4 text-text-weak">
+                            {stock.symbol} · {stock.exchange}
+                        </p>
+                    </div>
+                    <StarButton symbol={stock.symbol} name={stock.name} className="-mr-2" />
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <PriceText
+                        price={price}
+                        className="text-[30px] leading-9 font-semibold lg:text-[36px] lg:leading-10"
+                    />
+                    <ChangePill change={change} tinted showAmount suffix={periodLabel} />
+                </div>
+                <div className="mt-3">
+                    <MarketStatus />
+                </div>
+
+                <div className="mt-5">
+                    {history.isPending && <ChartSkeleton />}
+                    {history.isError && !history.data && (
+                        <ErrorState
+                            message="We couldn't load this chart."
+                            onRetry={() => void history.refetch()}
+                            retrying={history.isFetching}
+                            className="h-60 py-0 lg:h-80"
+                        />
+                    )}
+                    {history.data && (
+                        <PriceChart
+                            points={history.data.points}
+                            period={history.data.period}
+                            direction={change.direction}
+                            live={quote}
+                            label={`${stock.name} price, ${periodLabel}, now ${formatPrice(price)}, ${describeChange(change)}`}
+                        />
+                    )}
+                </div>
+                <PeriodSelector value={period} onChange={setPeriod} className="mt-3" />
+            </section>
+
+            <aside className="flex flex-col gap-6">
+                <section className="rounded-lg border border-border bg-surface px-4 pt-2 pb-1 sm:px-6">
+                    <h2 className="sr-only">Key statistics</h2>
+                    <StatsGrid stats={stock.stats} />
+                </section>
+                <section className="rounded-lg border border-border bg-surface px-4 py-4 sm:px-6">
+                    <h2 className="text-[14px] leading-5 font-medium">About</h2>
+                    <p className="mt-1 text-text-weak">{stock.about}</p>
+                </section>
+            </aside>
+        </div>
+    );
+}

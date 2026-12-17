@@ -2,5 +2,8 @@
     "singleQuote": true,
     "tabWidth": 4,
     "trailingComma": "none",
-    "printWidth": 100
+    "printWidth": 100,
+    "plugins": ["prettier-plugin-tailwindcss"],
+    "tailwindStylesheet": "./apps/web/app/globals.css",
+    "tailwindFunctions": ["cn"]
 }

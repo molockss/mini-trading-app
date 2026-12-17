@@ -9,3 +9,4 @@ coverage
 .DS_Store
 *.tsbuildinfo
 .claude/settings.local.json
+next-env.d.ts
