@@ -137,3 +137,10 @@ A read-only reviewer with no knowledge of the design found twelve bugs after the
 - **Watchlist (014):** rollback restored a snapshot, so two overlapping toggles could erase each other. Toggles now wait for hydration, writes are serialised, and a failed write reverses only its own change.
 - **Money (008):** the chart tooltip converted a float back to cents inline. The conversion now lives beside `toDecimal` in `money.ts`, so the chart boundary is still the only place floats exist.
 - **Known and left:** after 30 days of uptime the mock's long-range history has a gap, because live samples are kept for 30 days. It is a mock, and the fix (resampling live data into daily anchors) is not worth the code.
+
+## 020: The mobile app is plain React Native on the shared core
+
+- **Chose:** Expo Router, `StyleSheet` with the shared tokens, AsyncStorage for the watchlist, and a chart drawn with `react-native-svg`. No native modules outside Expo Go.
+- **Why:** a reviewer can scan a QR code and run it. Everything that is hard (socket, stores, money, contracts) is imported from `packages/core` unchanged; the mobile app is screens and a storage adapter.
+- **Rejected:** a native chart library and MMKV (both need a custom build); sharing UI components between web and mobile (the two platforms share logic and tokens, not markup).
+- **Likely question:** "What did sharing the core cost?" One real thing: React Native's JavaScript engine has no compact number formatting, so "96.9M" came out as "96,862,297". Compact formatting is now written by hand in `money.ts` so both platforms print the same string.

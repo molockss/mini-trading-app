@@ -16,16 +16,20 @@ const price = new Intl.NumberFormat(LOCALE, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
 });
-const compactCurrency = new Intl.NumberFormat(LOCALE, {
-    style: 'currency',
-    currency: CURRENCY,
-    notation: 'compact',
-    maximumFractionDigits: 2
-});
-const compactNumber = new Intl.NumberFormat(LOCALE, {
-    notation: 'compact',
-    maximumFractionDigits: 1
-});
+const UNITS = [
+    [1e12, 'T'],
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'K']
+] as const;
+
+function compact(value: number, digits: number): string {
+    const unit = UNITS.find(([size]) => Math.abs(value) >= size);
+    if (!unit) return String(Math.round(value));
+    const scaled = (value / unit[0]).toFixed(digits);
+    return `${scaled.includes('.') ? scaled.replace(/\.?0+$/, '') : scaled}${unit[1]}`;
+}
+
 const twoDecimals = new Intl.NumberFormat(LOCALE, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
@@ -44,11 +48,11 @@ export function formatPrice(minorUnits: number): string {
 }
 
 export function formatCompactCurrency(minorUnits: number): string {
-    return compactCurrency.format(toDecimal(minorUnits));
+    return `$${compact(toDecimal(minorUnits), 2)}`;
 }
 
 export function formatCompactNumber(value: number): string {
-    return compactNumber.format(value);
+    return compact(value, 1);
 }
 
 export function priceChange(current: number, base: number): PriceChange {
