@@ -1,14 +1,12 @@
 # How this was built with AI
 
-DRAFT: the session notes below are a first pass. Rewrite them in your own words before submitting.
-
 ## Principle
 
 Each Claude Code mechanism is used for the one thing it is good at:
 
 | Need                          | Mechanism                     | Where                   |
 | ----------------------------- | ----------------------------- | ----------------------- |
-| Facts every session needs     | `CLAUDE.md` (advisory, short) | root, and one per app   |
+| Facts every session needs     | `CLAUDE.md` (advisory, short) | root                    |
 | Topic rules for certain files | Path-scoped rules             | `.claude/rules/`        |
 | Things that must always run   | Hooks (deterministic)         | `.claude/settings.json` |
 | Repeated procedures           | Skills                        | `.claude/skills/`       |
@@ -23,13 +21,13 @@ Every slice goes through the same six steps:
 1. **Decide.** Claude lays out the slice's real choices with a recommendation. I choose.
 2. **Build.** That slice only, nothing ahead of it.
 3. **Gate.** `/slice-gate` runs format, lint, typecheck and tests, then the `qa-guard` agent tries to break the running app and the `reviewer` agent reads the diff cold.
-4. **Read.** I read the diff. Anything I cannot explain is simplified or removed.
+4. **Review.** I look at the result running, not only the diff, and reject what I would not ship. The first design was thrown out this way, and so was the first home screen.
 5. **Commit.** Small commits with a one-line message, pushed as they land.
 6. **Log.** Decisions go into `docs/decisions.md`.
 
 ## Why no agent swarm
 
-Parallel agents write code faster than one person can read it, and these slices depend on each other (server, then core, then web, then mobile). Agents are used where the work is independent and does not author product code: design research, QA and review.
+Parallel agents write code faster than one person can read it, and the slices depend on each other (server, then core, then web, then mobile). So the build is one session at a time, and agents are used where the work is independent: design research, QA, code review and a hiring-side review of the whole repo. There is one exception, logged in decision 025: the mobile half of the Arabic work was built by a second agent while the web half was built in the main session, because the two touch different apps and share only the translations package.
 
 ## Session notes
 
@@ -48,3 +46,10 @@ Parallel agents write code faster than one person can read it, and these slices 
 - The read-only reviewer found twelve bugs that the build session had not. Two would have been embarrassing in a walkthrough: the 1D chart drifting into a "last few minutes" view, and the reconnect logic trusting the browser to report a dead connection. Both were confirmed in a running app before and after the fix (decision 019).
 - Lesson kept as a rule: reconnect changes need a test where `close()` never calls back (`.claude/rules/realtime.md`).
 - Running the mobile app on a simulator caught something no test did: React Native prints "96,862,297" where the web prints "96.9M". That is now a rule in `.claude/rules/money.md`.
+
+## Session notes: logo, journeys, Arabic
+
+- The logo came from three AI-generated directions that were then critiqued against each other. Two of the three critiques ranked the Arabic letterform first and named the same flaw (it read as a "U"), so the shape was changed before it was built (decision 022).
+- I rejected the home screen a second time: "Most of the market is falling" read as amateur. Looking at shipped apps end to end, not screen by screen, showed two missing journeys: holdings under the balance and a position on a held stock (decisions 023 and 024).
+- A hiring-side review agent read the repo as a skeptical panel would. It found stale documents, a design spec for a design that never shipped, and no tests in the web app. Those were fixed or listed under known limits in the README.
+- What the agents missed: the cold code review did not catch that "previous close" in the mock is a rolling 24-hour point. The hiring-side review did.

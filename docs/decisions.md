@@ -42,6 +42,7 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 - **Chose:** one builder session working slice by slice; read-only agents for QA and review; a hook for the checks that must always run.
 - **Why:** I have to be able to explain every line. Parallel agents produce code faster than I can read it, and the slices depend on each other.
 - **Rejected:** a multi-agent swarm for the build.
+- **Later exceptions:** the logo directions and the mobile half of the Arabic work were built by agents, each on an isolated piece. See `docs/ai-workflow.md`.
 - **Likely question:** "Where did AI help most and least?" See `docs/ai-workflow.md`.
 
 ## 007: ESLint pinned to 9
@@ -56,6 +57,7 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 - **Chose:** every price in the contract, the socket and the stores is an integer number of cents. Conversion to a decimal happens in exactly two places: `Intl.NumberFormat` and the chart library.
 - **Why:** float arithmetic on money drifts, and change calculations (`price - previousClose`) must be exact. Percent change is carried as integer basis points.
 - **Rejected:** decimal strings (safe but every consumer has to parse); floats (wrong).
+- **Known limit:** the app is US dollars only. `money.ts` fixes the locale and currency, the contract's `currency` field is always `USD`, and holdings are whole shares. Other currencies need a minor-unit exponent per currency (fils are thousandths in some Gulf currencies), and fractional shares need a fixed-point quantity.
 - **Likely question:** "The simulator uses floats." It does, internally, because it is simulating a random walk. Everything it emits is rounded to an integer before it leaves the server.
 
 ## 009: Live prices live outside React
@@ -119,7 +121,7 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 - **Chose:** the app is Numo (نمّو, "growth"), with an evergreen and lime identity, a display typeface that covers Latin and Arabic, a hero that states what the market is doing and shows the biggest movers, and a stable colour per stock tile.
 - **Why:** the first version was a correct table with no point of view. I reviewed it, called it boring, and asked for a second pass. The hero answers "what is happening right now" before the user scans twenty rows, and it is driven by the same live store as the list.
 - **Rejected:** real company logos (licensing, and a network dependency for a mock); full Arabic localisation in this timebox. The wordmark is bilingual; the interface is English.
-- **Likely question:** "How does the hero stay live without re-rendering on every tick?" `useMarketBreadth` subscribes to the whole store but its snapshot is the string `rising:falling`, so React only re-renders when a stock crosses its previous close.
+- **Likely question:** "How does the hero stay live without re-rendering on every tick?" Superseded by 023: the hero is now a portfolio balance, and `usePortfolio` uses the same idea (a primitive snapshot, here one integer).
 
 ## 018: A live tick moves the last point of the chart; new bars come from the server
 
@@ -158,7 +160,7 @@ Left on purpose:
 ## 022: The mark is the letter ن, and the splash is one colour, one mark, one line
 
 - **Chose:** the first letter of نمّو drawn as a wide bowl whose right arm climbs higher than the left, with a lime diamond as its dot. The splash is flat evergreen with the mark and the line "Wealth grows here." (Arabic: "هنا تنمو الثروة", chosen by device language). The paths live in `packages/tokens/src/brand.ts`, so web, mobile and the icon files draw the same shape.
-- **Why:** three directions were designed against each other (Arabic letterform, Latin N monogram, abstract growth bars) and then each designer critiqued the other two. Two of three ranked the letterform first, including a rival: it is the only one that could not belong to another trading app. The same critics said it read as a "U", so the bowl was widened and the right arm raised, as the letter is actually written.
+- **Why:** three directions were generated with AI agents (Arabic letterform, Latin N monogram, abstract growth bars) and each was then critiqued against the other two. Two of three ranked the letterform first, including a rival: it is the only one that could not belong to another trading app. The same critics said it read as a "U", so the bowl was widened and the right arm raised, as the letter is actually written.
 - **Rejected:** the N monogram (a crowded genre, and Latin-only for a brand with an Arabic name); ascending bars (reads as a signal-strength icon at small sizes); gradients, glows or illustration on the splash. Shipped fintech apps (Chime, Zopa, Coinbase, Binance) use a flat field and a single mark, and so does this.
 - **Likely question:** "Did you check it against existing marks?" Only from memory. The closest silhouette named was Udemy's. A real launch would need a trademark search.
 
@@ -167,7 +169,7 @@ Left on purpose:
 - **Chose:** the header shows a portfolio value, today's change and the all-time return, then the top movers. Holdings come from `GET /api/portfolio` on the mock server (a fixed demo account of five positions). The value is recomputed from live prices in `usePortfolio`.
 - **Why:** the earlier header read "Most of the market is falling". It looked amateur, and no shipped investing app opens that way. Wealthsimple, Revolut, Fidelity and Quicken all lead with a quiet label, one large balance and a small coloured change line. This supersedes the header described in 017.
 - **Rejected:** hard-coding a balance in the client (it would not move with prices, and the brief asks for a backend that behaves like the real thing); a portfolio screen with buy and sell (outside the brief).
-- **Likely question:** "Does the balance re-render the page on every tick?" No. The hook subscribes only to the held symbols and its snapshot is one integer, the value in cents, so React re-renders the header only when that number changes.
+- **Likely question:** "Does the balance re-render the page on every tick?" No. The hook asks the socket only for the held symbols, and its snapshot is one integer, the value in cents, so React re-renders the header only when that number changes.
 
 ## 024: Home is "your money", Markets is the full list, and a held stock shows your position
 
@@ -175,3 +177,11 @@ Left on purpose:
 - **Why:** I had only used design references for single screens. Reviewing the journeys end to end (Revolut, N26, Lightyear, Questrade, Fidelity) showed two gaps: a balance with nothing under it to explain it, and a detail page that looked the same whether or not you held the stock.
 - **Rejected:** buy and sell (every reference has them, but the brief is list, detail and watchlist, and a fake order flow is surface without substance); a portfolio value chart (it would need invented account history).
 - **Likely question:** "Isn't the portfolio outside the brief?" Yes, and it is read-only for that reason. The three required features are unchanged; the portfolio is one endpoint, one pure module with tests, and one hook on top of the same live price store.
+
+## 025: One translations folder for both apps; the page mirrors, the numbers and charts do not
+
+- **Chose:** `packages/translations/messages/en.json` and `ar.json`, read by web and mobile through one typed `t(key, values)`. The key type is derived from the English file, so a missing or misspelt key fails typecheck, and a test checks both files have the same keys and placeholders. On web the language lives in a cookie and the server renders `<html lang dir>`, so there is no flash and it works without JavaScript. On mobile it follows the device language until the user picks one in Settings.
+- **What does not mirror:** prices, percentages, charts, sparklines and range bars stay left-to-right with Latin digits in Arabic, as Gulf trading apps show them. Values inserted into Arabic sentences are wrapped in Unicode isolates, otherwise "$211.55" renders as "211.55$".
+- **Rejected:** a translation library per app (two catalogues to keep in step for about a hundred strings); locale in the URL path on web (right for public, indexed pages, but this is an app behind a login, and it would double every route); `I18nManager.forceRTL` on mobile (needs an app restart and is unreliable in Expo Go; setting `direction` on the root view mirrors the tree at once).
+- **Not translated:** company names, tickers and the "About" text come from the API in English. A real backend would send localised names.
+- **Likely question:** "How do you handle Arabic plurals?" I avoid them: Arabic has six plural forms and neither engine guarantees `Intl.PluralRules`, so counts are written as "label: number" ("عدد الأسهم: 30").

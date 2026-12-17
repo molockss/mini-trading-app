@@ -1,6 +1,14 @@
 # Numo (نمّو)
 
-A mini trading app: a live stock list, a stock detail page with a historical chart, and a watchlist. It ships as a responsive web app and an Expo app, both on one shared core, with a mock market server that behaves like a real feed.
+A mini trading app: a live stock list, a stock detail page with a historical chart, and a watchlist. It ships as a responsive web app and an Expo app, both on one shared core, with a mock market server that behaves like a real feed. English and Arabic.
+
+| The brief asked for                                     | Web                                            | Mobile        |
+| ------------------------------------------------------- | ---------------------------------------------- | ------------- |
+| Stock list with name and live price                     | `/markets`                                     | Markets tab   |
+| Stock detail with live price and a chart across periods | `/stocks/AAPL`                                 | tap any stock |
+| Watchlist                                               | star any stock, then `/markets?view=watchlist` | Watchlist tab |
+
+![Home, stock detail and the Arabic layout](docs/screenshots/overview.png)
 
 Numo comes from نمو, "growth".
 
@@ -15,19 +23,37 @@ pnpm --filter @trading/mobile start       # Expo; press i, a, or scan the QR cod
 pnpm check                                # format, lint, typecheck, tests
 ```
 
-The mobile app finds the market server on the machine running Expo. To point either app somewhere else, set `NEXT_PUBLIC_MARKET_API_URL` and `NEXT_PUBLIC_MARKET_WS_URL` (web) or `EXPO_PUBLIC_MARKET_API_URL` and `EXPO_PUBLIC_MARKET_WS_URL` (mobile).
+The mobile app finds the market server on the machine running Expo, so the phone and that machine must be on the same network (Expo's tunnel mode will not reach it). To point either app somewhere else, set `NEXT_PUBLIC_MARKET_API_URL` and `NEXT_PUBLIC_MARKET_WS_URL` (web) or `EXPO_PUBLIC_MARKET_API_URL` and `EXPO_PUBLIC_MARKET_WS_URL` (mobile).
 
 ## What is in the repo
 
 | Path                              | What it is                                                                                      |
 | --------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `apps/web`                        | Next.js App Router. Server-rendered first paint, then the socket takes over.                    |
-| `apps/mobile`                     | Expo and Expo Router, runnable in Expo Go. Markets, Watchlist, stock detail.                    |
+| `apps/mobile`                     | Expo and Expo Router, runnable in Expo Go. Home, Markets, Watchlist, stock detail, Settings.    |
 | `apps/market-server`              | Mock market: REST for snapshots and history, a WebSocket for ticks.                             |
 | `packages/core`                   | Contracts, money maths, the socket client, stores and React hooks. Shared by both apps.         |
 | `packages/tokens`                 | Role-named colours, radii, type and motion. Web reads them as CSS variables, mobile as objects. |
+| `packages/translations`           | `messages/en.json` and `ar.json`, plus the typed translator both apps use.                      |
 | `docs/decisions.md`               | Every decision, what it was chosen over, and why.                                               |
 | `docs/ai-workflow.md`, `.claude/` | How AI was used: rules, hooks, read-only review agents, skills.                                 |
+
+## Beyond the brief, and why
+
+Three things here were not asked for. Each is small and read-only, and I would cut them in this order if time were short.
+
+- **A demo portfolio.** Home shows a balance, holdings and, on a held stock, your position. It is one mock endpoint, one tested module and one hook on the same live price store. I added it because a list of prices with no stake in them did not feel like a trading app (decisions 023 and 024). There is no buy or sell.
+- **Arabic and right-to-left.** The name is Arabic and the product is for the Gulf (decision 025).
+- **A brand mark and splash.** One SVG path shared by both apps (decision 022).
+
+## Known limits
+
+- **"Previous close" is a rolling 24-hour point in the mock**, and the web list receives it once with the server snapshot. A tab left open for hours shows a change measured against a stale base. A real feed sends the official close and the session date; the client would refetch on a session change.
+- **No sequence numbers on ticks.** After a reconnect the client resubscribes and gets the latest price, and history is refetched, but it cannot tell how many ticks it missed.
+- **US dollars, whole shares** (decision 008).
+- **Every row subscribes.** Fine for 20 stocks. Thousands would need a virtualised list that subscribes only to visible rows and a server that conflates ticks.
+- **Top movers are ranked once**, from the server snapshot, and do not re-rank while the page is open.
+- **No auth on the socket or the API.**
 
 ## The decisions that matter most
 
@@ -54,8 +80,9 @@ curl -X POST localhost:4000/api/chaos/drop
 
 ## What I would do next
 
-- Arabic and right-to-left layout. The wordmark is bilingual; the interface is English.
+- Deploy: web on Vercel, the market server on a host that keeps WebSockets open.
 - An end-to-end smoke test in CI for the web app.
+- Fix the known limits above, starting with the official close and tick sequence numbers.
 - Resample old live data in the mock so long-range history has no gap after 30 days of uptime.
 - Market hours. The mock trades around the clock.
 
