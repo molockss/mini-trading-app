@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import {
+    describeChange,
+    formatChangeAmount,
+    formatCompactCurrency,
+    formatPercent,
+    formatPrice,
+    priceChange
+} from './money';
+
+describe('formatPrice', () => {
+    it('formats minor units with two decimals', () => {
+        expect(formatPrice(25473)).toBe('$254.73');
+        expect(formatPrice(5)).toBe('$0.05');
+        expect(formatPrice(123456789)).toBe('$1,234,567.89');
+    });
+});
+
+describe('priceChange', () => {
+    it('returns integer amount and basis points', () => {
+        expect(priceChange(10124, 10000)).toEqual({
+            amount: 124,
+            basisPoints: 124,
+            direction: 'up'
+        });
+        expect(priceChange(9919, 10000)).toEqual({
+            amount: -81,
+            basisPoints: -81,
+            direction: 'down'
+        });
+    });
+
+    it('is flat when nothing moved and safe when the base is zero', () => {
+        expect(priceChange(10000, 10000).direction).toBe('flat');
+        expect(priceChange(100, 0).basisPoints).toBe(0);
+    });
+
+    it('does not accumulate float error', () => {
+        expect(priceChange(30, 10).amount + priceChange(10, 30).amount).toBe(0);
+    });
+});
+
+describe('change formatting', () => {
+    it('always carries a sign so direction never depends on colour', () => {
+        expect(formatPercent(124)).toBe('+1.24%');
+        expect(formatPercent(-81)).toBe('\u22120.81%');
+        expect(formatPercent(0)).toBe('0.00%');
+        expect(formatChangeAmount(138)).toBe('+1.38');
+        expect(formatChangeAmount(-138)).toBe('\u22121.38');
+    });
+
+    it('describes the change in words for assistive tech', () => {
+        expect(describeChange(priceChange(10124, 10000))).toBe('up 1.24 percent');
+        expect(describeChange(priceChange(9919, 10000))).toBe('down 0.81 percent');
+        expect(describeChange(priceChange(1, 1))).toBe('unchanged');
+    });
+});
+
+describe('formatCompactCurrency', () => {
+    it('shortens large values', () => {
+        expect(formatCompactCurrency(310_000_000_000_000)).toBe('$3.1T');
+    });
+});
