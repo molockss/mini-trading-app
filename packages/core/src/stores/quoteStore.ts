@@ -6,8 +6,11 @@ export interface LiveQuote {
 export type Schedule = (flush: () => void) => void;
 
 const defaultSchedule: Schedule = (flush) => {
-    if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(() => flush());
+    const { requestAnimationFrame: nextFrame } = globalThis as {
+        requestAnimationFrame?: (callback: () => void) => unknown;
+    };
+    if (nextFrame) {
+        nextFrame(() => flush());
         return;
     }
     setTimeout(flush, 16);
