@@ -13,6 +13,7 @@ import { MarketStatus } from './PageHeader';
 import { PeriodSelector } from './PeriodSelector';
 import { PriceChart } from './PriceChart';
 import { PriceText } from './PriceText';
+import { RangeBar } from './RangeBar';
 import { ChartSkeleton } from './Skeleton';
 import { StarButton } from './StarButton';
 import { StatsGrid } from './StatsGrid';
@@ -45,9 +46,9 @@ export function StockDetail({ stock }: { stock: Stock }) {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <section className="-mx-4 border-y border-border bg-surface px-4 py-5 sm:mx-0 sm:rounded-lg sm:border sm:px-6">
                 <div className="flex items-center gap-3">
-                    <LogoTile symbol={stock.symbol} className="size-12" />
+                    <LogoTile symbol={stock.symbol} className="size-12 text-[14px]" />
                     <div className="min-w-0 flex-1">
-                        <h1 className="truncate text-[20px] leading-7 font-semibold">
+                        <h1 className="truncate font-display text-[20px] leading-7 font-semibold">
                             {stock.name}
                         </h1>
                         <p className="text-[12px] leading-4 text-text-weak">
@@ -94,6 +95,18 @@ export function StockDetail({ stock }: { stock: Stock }) {
             <aside className="flex flex-col gap-6">
                 <section className="rounded-lg border border-border bg-surface px-4 pt-2 pb-1 sm:px-6">
                     <h2 className="sr-only">Key statistics</h2>
+                    <RangeBar
+                        label="Day range"
+                        low={stock.stats.dayLow}
+                        high={stock.stats.dayHigh}
+                        current={price}
+                    />
+                    <RangeBar
+                        label="52-week range"
+                        low={stock.stats.yearLow}
+                        high={stock.stats.yearHigh}
+                        current={price}
+                    />
                     <StatsGrid stats={stock.stats} />
                 </section>
                 <section className="rounded-lg border border-border bg-surface px-4 py-4 sm:px-6">

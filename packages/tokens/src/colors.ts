@@ -7,8 +7,13 @@ export const lightColors = {
     text: '#14161A',
     textWeak: '#5C616B',
     textDisabled: '#A3A7AE',
-    primary: '#2447D6',
+    primary: '#0F3D2E',
     primaryForeground: '#FFFFFF',
+    brand: '#0F3D2E',
+    brandRaised: '#1A4D3B',
+    brandForeground: '#F4F7EF',
+    brandWeak: '#B4CDBF',
+    brandAccent: '#C6F24E',
     positive: '#0B7A4B',
     positiveSubtle: '#E3F4EB',
     negative: '#C4281C',
@@ -17,7 +22,7 @@ export const lightColors = {
     warningSubtle: '#FFF3D6',
     live: '#12915A',
     stale: '#7A7F88',
-    focusRing: '#2447D6',
+    focusRing: '#0F3D2E',
     skeleton: '#ECECE8',
     starActive: '#B7791F',
     toastBackground: '#14161A',
@@ -36,8 +41,13 @@ export const darkColors: ThemeColors = {
     text: '#F2F3F5',
     textWeak: '#A0A6B1',
     textDisabled: '#5D636E',
-    primary: '#8FA8FF',
-    primaryForeground: '#0E1430',
+    primary: '#C6F24E',
+    primaryForeground: '#10261B',
+    brand: '#12382B',
+    brandRaised: '#1B4A39',
+    brandForeground: '#F4F7EF',
+    brandWeak: '#B4CDBF',
+    brandAccent: '#C6F24E',
     positive: '#3DD68C',
     positiveSubtle: '#10301F',
     negative: '#FF7B6E',
@@ -46,7 +56,7 @@ export const darkColors: ThemeColors = {
     warningSubtle: '#33270A',
     live: '#3DD68C',
     stale: '#8B919C',
-    focusRing: '#8FA8FF',
+    focusRing: '#C6F24E',
     skeleton: '#1E222A',
     starActive: '#F2B94A',
     toastBackground: '#F2F3F5',
@@ -55,6 +65,31 @@ export const darkColors: ThemeColors = {
 
 export const colors = { light: lightColors as ThemeColors, dark: darkColors } as const;
 export type ThemeName = keyof typeof colors;
+
+export function onBrandColors(theme: ThemeColors): ThemeColors {
+    return {
+        ...darkColors,
+        background: theme.brand,
+        surface: theme.brandRaised,
+        surfaceSunken: theme.brandRaised,
+        border: theme.brandRaised,
+        text: theme.brandForeground,
+        textWeak: theme.brandWeak,
+        primary: theme.brandAccent,
+        negative: '#FFB3AA',
+        focusRing: theme.brandAccent,
+        brand: theme.brand,
+        brandRaised: theme.brandRaised
+    };
+}
+
+export function tileHue(symbol: string): number {
+    let hash = 0;
+    for (let index = 0; index < symbol.length; index += 1) {
+        hash = (hash * 31 + symbol.charCodeAt(index)) % 360;
+    }
+    return hash;
+}
 
 export function withAlpha(hex: string, alpha: number): string {
     const value = Number.parseInt(hex.slice(1), 16);

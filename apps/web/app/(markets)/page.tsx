@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { MarketStatus } from '@/components/PageHeader';
+import { MarketHero } from '@/components/MarketHero';
 import { StockListSkeleton } from '@/components/Skeleton';
 import { StockList } from '@/components/StockList';
 import { serverApi } from '@/lib/serverApi';
@@ -9,10 +9,8 @@ export default async function MarketsPage() {
 
     return (
         <>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-[30px] leading-9 font-semibold">Markets</h1>
-                <MarketStatus />
-            </div>
+            <MarketHero stocks={stocks} />
+            <h2 className="mb-3 font-display text-[20px] leading-7 font-semibold">All stocks</h2>
             <Suspense fallback={<StockListSkeleton />}>
                 <StockList stocks={stocks} />
             </Suspense>

@@ -20,6 +20,7 @@ export function createQuoteStore(schedule: Schedule = defaultSchedule) {
     const quotes = new Map<string, LiveQuote>();
     const pending = new Map<string, LiveQuote>();
     const listeners = new Map<string, Set<() => void>>();
+    const anyListeners = new Set<() => void>();
     let flushScheduled = false;
 
     function commit(symbol: string, quote: LiveQuote): boolean {
@@ -38,9 +39,13 @@ export function createQuoteStore(schedule: Schedule = defaultSchedule) {
         flushScheduled = false;
         const batch = [...pending];
         pending.clear();
+        let changed = false;
         for (const [symbol, quote] of batch) {
-            if (commit(symbol, quote)) notify(symbol);
+            if (!commit(symbol, quote)) continue;
+            changed = true;
+            notify(symbol);
         }
+        if (changed) anyListeners.forEach((listener) => listener());
     }
 
     return {
@@ -52,6 +57,12 @@ export function createQuoteStore(schedule: Schedule = defaultSchedule) {
             if (flushScheduled) return;
             flushScheduled = true;
             schedule(flush);
+        },
+        subscribeAny(listener: () => void): () => void {
+            anyListeners.add(listener);
+            return () => {
+                anyListeners.delete(listener);
+            };
         },
         subscribe(symbol: string, listener: () => void): () => void {
             let set = listeners.get(symbol);

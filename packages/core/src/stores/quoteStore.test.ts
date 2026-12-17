@@ -69,6 +69,20 @@ describe('quote store', () => {
         expect(listener).not.toHaveBeenCalled();
     });
 
+    it('notifies whole-market listeners once per frame, however many symbols moved', () => {
+        const frame = manualSchedule();
+        const store = createQuoteStore(frame.schedule);
+        const listener = vi.fn();
+        store.subscribeAny(listener);
+
+        store.push('AAPL', { price: 100, ts: 1 });
+        store.push('MSFT', { price: 200, ts: 1 });
+        store.push('NVDA', { price: 300, ts: 1 });
+        frame.runFrame();
+
+        expect(listener).toHaveBeenCalledTimes(1);
+    });
+
     it('stops notifying after unsubscribe', () => {
         const frame = manualSchedule();
         const store = createQuoteStore(frame.schedule);
