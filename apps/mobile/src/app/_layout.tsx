@@ -1,7 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { MarketProvider } from '@trading/core/react';
 import * as SplashScreen from 'expo-splash-screen';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { AppRoot } from '@/components/AppRoot';
 import { marketClient } from '@/lib/client';
 import { AppLocaleProvider } from '@/lib/locale';
@@ -10,6 +11,13 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
     const [queryClient] = useState(() => new QueryClient());
+
+    useEffect(() => {
+        const subscription = AppState.addEventListener('change', (state) =>
+            focusManager.setFocused(state === 'active')
+        );
+        return () => subscription.remove();
+    }, []);
 
     return (
         <QueryClientProvider client={queryClient}>
