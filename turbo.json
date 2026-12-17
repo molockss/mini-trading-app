@@ -9,6 +9,7 @@
         "typecheck": {},
         "test": {},
         "dev": {
+            "passThroughEnv": ["MARKET_SIZE"],
             "cache": false,
             "persistent": true
         }

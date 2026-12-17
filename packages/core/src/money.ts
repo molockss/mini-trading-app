@@ -94,3 +94,19 @@ export function formatPercent(basisPoints: number): string {
 export function describeChange(change: PriceChange, t: Translate): string {
     return t(`change.${change.direction}`, { percent: absolutePercent(change.basisPoints) });
 }
+
+const AED_PER_USD_SCALED = 36_725;
+const AED_RATE_SCALE = 10_000;
+
+const aedFormat = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+});
+
+export function usdToAed(usdMinorUnits: number): number {
+    return Math.round((usdMinorUnits * AED_PER_USD_SCALED) / AED_RATE_SCALE);
+}
+
+export function formatAed(usdMinorUnits: number): string {
+    return `AED ${aedFormat.format(toDecimal(usdToAed(usdMinorUnits)))}`;
+}

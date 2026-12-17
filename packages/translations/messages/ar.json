@@ -25,20 +25,34 @@
         "allTime": "العائد الإجمالي",
         "holdings": "عدد الشركات",
         "count": "{count}",
-        "movers": "الأكثر تحركاً"
+        "movers": "الأكثر تحركاً",
+        "putIn": "ما استثمرته",
+        "previousClose": "الإغلاق السابق",
+        "chartLabel": "قيمة المحفظة خلال {period}",
+        "chartFailed": "تعذّر تحميل الرسم البياني.",
+        "firstStepTitle": "تابع شركة تعرفها",
+        "firstStepBody": "اضغط على النجمة وسيتابع نمّو سعرها لك. لن يُخصم أي مبلغ.",
+        "firstStepAction": "تصفّح الشركات",
+        "nothingInvested": "لم تستثمر بعد",
+        "youFollow": "الشركات التي تتابعها",
+        "starHint": "اضغط على النجمة لمتابعة أي شركة. لن يُخصم أي مبلغ."
     },
     "holdings": {
         "title": "أسهمك",
         "browse": "تصفّح الأسواق",
         "shares": "عدد الأسهم: {count}",
         "empty": "لا توجد أسهم مملوكة بعد",
-        "rowLabel": "{name}، {shares}، {value}"
+        "rowLabel": "{name}، {shares}، {value}",
+        "share": "عدد الأسهم: {count}",
+        "heading": "ممتلكاتك",
+        "companies": "عدد الشركات: {count}"
     },
     "position": {
         "title": "مركزك",
         "summary": "عدد الأسهم: {count} بمتوسط سعر {price}",
         "today": "عائد اليوم",
-        "total": "العائد الإجمالي"
+        "total": "العائد الإجمالي",
+        "summaryOne": "عدد الأسهم: {count} بمتوسط سعر {price}"
     },
     "status": {
         "simulated": "سوق تجريبية",
@@ -62,7 +76,11 @@
         "noMatchesFor": "لا شيء يطابق \"{query}\".",
         "clearSearch": "امسح البحث",
         "none": "لا توجد أسهم للعرض",
-        "rowLabel": "{name}، {symbol}، {price}، {change}"
+        "rowLabel": "{name}، {symbol}، {price}، {change}",
+        "count": "عدد الأسهم: {count}",
+        "countFiltered": "{shown} من {total}",
+        "end": "تم عرض جميع الأسهم: {count}",
+        "loadingMore": "جارٍ تحميل المزيد"
     },
     "watchlist": {
         "emptyTitle": "قائمة المتابعة فارغة",
@@ -149,6 +167,76 @@
         "failures": "إفشال نصف الطلبات",
         "pauseFeed": "إيقاف تدفّق الأسعار",
         "drop": "قطع كل الاتصالات",
-        "chaosOff": "عناصر التحكم بالأعطال معطّلة على هذا الخادم."
+        "chaosOff": "عناصر التحكم بالأعطال معطّلة على هذا الخادم.",
+        "preview": "معاينة",
+        "newInvestor": "عرض الرئيسية كمستثمر جديد",
+        "newInvestorHint": "يُخفي الممتلكات التجريبية لترى الرئيسية قبل أي استثمار."
+    },
+    "market": {
+        "open": "السوق مفتوحة",
+        "closed": "السوق مغلقة",
+        "opensIn": "تفتح بعد {time}",
+        "closesIn": "تغلق بعد {time}",
+        "hoursMinutes": "{hours} س {minutes} د",
+        "minutesOnly": "{minutes} د",
+        "atClose": "عند الإغلاق",
+        "hoursTitle": "ساعات السوق الأمريكية",
+        "hoursBody": "التداول الاعتيادي من {open} إلى {close} بتوقيتك، من الإثنين إلى الجمعة. عند إغلاق السوق تكون الأسعار من آخر إغلاق.",
+        "simulatedOpen": "جلسة تجريبية: السوق الفعلية مغلقة الآن.",
+        "hoursClose": "إغلاق",
+        "daysHours": "{days} ي {hours} س"
+    },
+    "currency": {
+        "approx": "≈ {amount}",
+        "rate": "1 دولار = 3.6725 درهم، سعر ربط ثابت"
+    },
+    "disclaimer": {
+        "text": "أسعار تجريبية ومحفظة للعرض. ليست نصيحة استثمارية."
+    },
+    "sector": {
+        "technology": "التقنية",
+        "communication": "الاتصالات",
+        "consumerDiscretionary": "السلع الكمالية",
+        "consumerStaples": "السلع الأساسية",
+        "financials": "المالية",
+        "healthcare": "الرعاية الصحية",
+        "industrials": "الصناعة",
+        "energy": "الطاقة",
+        "materials": "المواد الأساسية",
+        "utilities": "المرافق",
+        "realEstate": "العقارات"
+    },
+    "discover": {
+        "topMovers": "الأكثر تحركاً",
+        "gainers": "الرابحة",
+        "losers": "الخاسرة",
+        "mostActive": "الأكثر تداولاً",
+        "sectors": "القطاعات",
+        "allStocks": "كل الأسهم",
+        "seeAll": "عرض الكل",
+        "recent": "عمليات البحث الأخيرة",
+        "clearRecent": "مسح",
+        "showAllResults": "عرض كل النتائج: {count}",
+        "searchFailed": "تعذّر البحث. حاول مجدداً.",
+        "sort": "الترتيب",
+        "sortMarketCap": "القيمة السوقية",
+        "sortGain": "الأكثر ارتفاعاً",
+        "sortDrop": "الأكثر انخفاضاً",
+        "sortActive": "الأكثر تداولاً",
+        "sortName": "الاسم (A–Z)",
+        "suggested": "الأكثر تداولاً اليوم، للبدء بها",
+        "tryTicker": "تحقّق من الكتابة أو جرّب رمز السهم.",
+        "noGainers": "لا يوجد سهم مرتفع الآن.",
+        "noLosers": "لا يوجد سهم منخفض الآن.",
+        "cancel": "إلغاء"
+    },
+    "explain": {
+        "previousClose": "السعر عند نهاية آخر يوم تداول. يُقاس تغيّر اليوم انطلاقاً منه.",
+        "marketCap": "قيمة الشركة كاملة: سعر السهم مضروباً في عدد الأسهم.",
+        "dayRange": "أدنى وأعلى سعر تداول للسهم اليوم.",
+        "yearRange": "أدنى وأعلى سعر خلال آخر 52 أسبوعاً.",
+        "volume": "عدد الأسهم التي تم تداولها اليوم.",
+        "gotIt": "فهمت",
+        "about": "ما المقصود بـ {term}؟"
     }
 }

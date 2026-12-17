@@ -6,15 +6,19 @@ export const INTRADAY_STEPS = 256;
 
 const DAILY_DRIFT = 0.0003;
 
-export function dailyAnchors(seed: string, latestPrice: number, volatility: number): number[] {
+export type Anchors = (day: number) => number;
+
+export function createAnchors(seed: string, latestPrice: number, volatility: number): Anchors {
     const random = createRandom(`${seed}:daily`);
-    const anchors = new Array<number>(HISTORY_DAYS + 1);
-    anchors[HISTORY_DAYS] = latestPrice;
-    for (let day = HISTORY_DAYS; day > 0; day -= 1) {
-        const step = DAILY_DRIFT + volatility * gaussian(random);
-        anchors[day - 1] = anchors[day]! / Math.exp(step);
-    }
-    return anchors;
+    const newestFirst = [latestPrice];
+    return (day) => {
+        const age = HISTORY_DAYS - day;
+        while (newestFirst.length <= age) {
+            const step = DAILY_DRIFT + volatility * gaussian(random);
+            newestFirst.push(newestFirst.at(-1)! / Math.exp(step));
+        }
+        return newestFirst[age]!;
+    };
 }
 
 export function intradayPath(

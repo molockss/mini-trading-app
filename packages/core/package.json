@@ -5,7 +5,8 @@
     "type": "module",
     "exports": {
         ".": "./src/index.ts",
-        "./react": "./src/react/index.ts"
+        "./react": "./src/react/index.ts",
+        "./queries": "./src/react/queries.ts"
     },
     "scripts": {
         "lint": "eslint . --max-warnings 0",

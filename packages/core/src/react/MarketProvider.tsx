@@ -13,6 +13,7 @@ export function MarketProvider({
 }) {
     useEffect(() => {
         void client.watchlist.hydrate();
+        void client.recentSearches.hydrate();
     }, [client]);
 
     return <MarketContext.Provider value={client}>{children}</MarketContext.Provider>;

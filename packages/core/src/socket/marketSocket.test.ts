@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Tick } from '../contracts';
+import type { Quote, ServerError } from '../contracts';
 import type { SocketLike } from './marketSocket';
 import { createMarketSocket } from './marketSocket';
 
@@ -31,10 +31,12 @@ class FakeSocket implements SocketLike {
 
 function setup() {
     const sockets: FakeSocket[] = [];
-    const ticks: Tick[] = [];
+    const quotes: Quote[] = [];
+    const serverErrors: ServerError[] = [];
     const market = createMarketSocket({
         url: 'ws://test',
-        onTick: (tick) => ticks.push(tick),
+        onQuotes: (batch) => quotes.push(...batch),
+        onServerError: (error) => serverErrors.push(error),
         createSocket: () => {
             const socket = new FakeSocket();
             sockets.push(socket);
@@ -45,8 +47,21 @@ function setup() {
         backoffMaxMs: 800,
         random: () => 1
     });
-    return { market, sockets, ticks, latest: () => sockets.at(-1)! };
+    const resyncs = vi.fn();
+    market.onResync(resyncs);
+    return { market, sockets, quotes, resyncs, serverErrors, latest: () => sockets.at(-1)! };
 }
+
+const aapl = (price: number): Quote => ({ symbol: 'AAPL', price, ts: 1 });
+const msft = (price: number): Quote => ({ symbol: 'MSFT', price, ts: 1 });
+const ticks = (seq: number, ...quotes: Quote[]) => ({ type: 'ticks', seq, quotes });
+const heartbeat = (seq: number) => ({ type: 'heartbeat', seq, ts: 1 });
+const unknownSymbol = (symbol: string) => ({
+    type: 'error',
+    code: 'unknown_symbol',
+    message: `Unknown symbol ${symbol}`,
+    symbol
+});
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -101,17 +116,18 @@ describe('market socket', () => {
         expect(latest().sent).toEqual([]);
     });
 
-    it('forwards valid ticks and drops anything that does not match the contract', () => {
-        const { market, latest, ticks } = setup();
+    it('forwards every quote in a frame and drops frames that do not match the contract', () => {
+        const { market, latest, quotes } = setup();
         market.subscribe('AAPL');
+        market.subscribe('MSFT');
         latest().open();
 
-        latest().receive({ type: 'tick', symbol: 'AAPL', price: 25473, ts: 1 });
-        latest().receive({ type: 'tick', symbol: 'AAPL', price: 254.73, ts: 2 });
+        latest().receive(ticks(1, { symbol: 'AAPL', price: 25473, ts: 1 }, msft(46820)));
+        latest().receive(ticks(2, { symbol: 'AAPL', price: 254.73, ts: 2 }));
         latest().receive('not json');
-        latest().receive({ type: 'heartbeat', ts: 3 });
+        latest().receive({ type: 'heartbeat', seq: 1, ts: 3 });
 
-        expect(ticks).toEqual([{ type: 'tick', symbol: 'AAPL', price: 25473, ts: 1 }]);
+        expect(quotes).toEqual([{ symbol: 'AAPL', price: 25473, ts: 1 }, msft(46820)]);
     });
 
     it('reconnects with exponential backoff and resubscribes on its own', () => {
@@ -156,7 +172,7 @@ describe('market socket', () => {
         latest().open();
 
         vi.advanceTimersByTime(900);
-        latest().receive({ type: 'heartbeat', ts: 1 });
+        latest().receive({ type: 'heartbeat', seq: 0, ts: 1 });
         vi.advanceTimersByTime(900);
         expect(market.getStatus()).toBe('live');
 
@@ -216,10 +232,10 @@ describe('market socket', () => {
         vi.advanceTimersByTime(100);
 
         latest().open();
-        latest().receive({ type: 'tick', symbol: 'AAPL', price: 100, ts: 1 });
+        latest().receive(ticks(1, aapl(100)));
         expect(market.getStatus()).toBe('reconnecting');
 
-        latest().receive({ type: 'heartbeat', ts: 2 });
+        latest().receive({ type: 'heartbeat', seq: 1, ts: 2 });
         expect(market.getStatus()).toBe('live');
     });
 
@@ -280,5 +296,257 @@ describe('market socket', () => {
         latest().close();
 
         expect(statuses).toEqual(['connecting', 'live', 'reconnecting']);
+    });
+
+    it('coalesces a burst of scrolling into one subscribe and one unsubscribe frame', async () => {
+        const { market, latest } = setup();
+        const rows = ['AA', 'AB', 'AC', 'AD', 'AE', 'AF'];
+        const releases = new Map(rows.slice(0, 4).map((row) => [row, market.subscribe(row)]));
+        latest().open();
+        latest().sent.length = 0;
+
+        for (let pass = 0; pass < 50; pass += 1) {
+            releases.get('AA')!();
+            releases.set('AA', market.subscribe('AA'));
+        }
+        releases.get('AA')!();
+        releases.get('AB')!();
+        market.subscribe('AE');
+        market.subscribe('AF');
+        await Promise.resolve();
+
+        expect(latest().sent).toEqual([
+            { type: 'subscribe', symbols: ['AE', 'AF'] },
+            { type: 'unsubscribe', symbols: ['AA', 'AB'] }
+        ]);
+    });
+
+    it('fires no resync on a clean stream', () => {
+        const { market, latest, resyncs } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+
+        latest().receive(heartbeat(0));
+        latest().receive(ticks(1, aapl(100)));
+        latest().receive(ticks(2, aapl(101)));
+        latest().receive(heartbeat(2));
+        latest().receive(ticks(3, aapl(102)));
+        vi.advanceTimersByTime(500);
+
+        expect(resyncs).not.toHaveBeenCalled();
+    });
+
+    it('detects a missing frame mid-stream, resubscribes and fires one resync', () => {
+        const { market, latest, quotes, resyncs } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        latest().receive(ticks(1, aapl(100)));
+        latest().sent.length = 0;
+
+        latest().receive(ticks(3, aapl(102)));
+
+        expect(resyncs).toHaveBeenCalledTimes(1);
+        expect(latest().sent).toEqual([{ type: 'subscribe', symbols: ['AAPL'] }]);
+        expect(quotes.at(-1)).toEqual(aapl(102));
+
+        latest().receive(ticks(4, aapl(103)));
+        latest().receive(heartbeat(4));
+        expect(resyncs).toHaveBeenCalledTimes(1);
+    });
+
+    it('detects a gap that only the heartbeat reveals', () => {
+        const { market, latest, resyncs } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        latest().receive(ticks(1, aapl(100)));
+
+        latest().receive(heartbeat(2));
+        expect(resyncs).toHaveBeenCalledTimes(1);
+
+        latest().receive(ticks(3, aapl(101)));
+        expect(resyncs).toHaveBeenCalledTimes(1);
+    });
+
+    it('fires one resync after a reconnect and none on the first connection', () => {
+        const { market, latest, resyncs } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        latest().receive(ticks(1, aapl(100)));
+        latest().receive(ticks(2, aapl(101)));
+        expect(resyncs).not.toHaveBeenCalled();
+
+        latest().close();
+        vi.advanceTimersByTime(100);
+        latest().open();
+        latest().receive(ticks(1, aapl(102)));
+        latest().receive(heartbeat(1));
+
+        expect(resyncs).toHaveBeenCalledTimes(1);
+    });
+
+    it('fires one resync when a dead peer never acknowledges the close', () => {
+        const { market, sockets, latest, resyncs } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        latest().receive(ticks(1, aapl(100)));
+        latest().hangsOnClose = true;
+
+        vi.advanceTimersByTime(1_000);
+        vi.advanceTimersByTime(100);
+        expect(sockets).toHaveLength(2);
+        sockets[0]!.receive(ticks(5, aapl(999)));
+        expect(resyncs).not.toHaveBeenCalled();
+
+        latest().open();
+        latest().receive(ticks(1, aapl(101)));
+        expect(resyncs).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops telling a listener about resyncs once it unsubscribes', () => {
+        const { market, latest } = setup();
+        const listener = vi.fn();
+        const stop = market.onResync(listener);
+        market.subscribe('AAPL');
+        latest().open();
+
+        stop();
+        latest().receive(ticks(2, aapl(100)));
+
+        expect(listener).not.toHaveBeenCalled();
+    });
+
+    it('coalesces a burst of gaps into one resync now and one when the window ends', () => {
+        const { market, latest, resyncs } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+
+        for (let seq = 2; seq <= 20; seq += 2) {
+            latest().receive(ticks(seq, aapl(seq)));
+            vi.advanceTimersByTime(100);
+        }
+        expect(resyncs).toHaveBeenCalledTimes(1);
+
+        vi.advanceTimersByTime(999);
+        expect(resyncs).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(1);
+        expect(resyncs).toHaveBeenCalledTimes(2);
+
+        vi.advanceTimersByTime(10_000);
+        expect(resyncs).toHaveBeenCalledTimes(2);
+    });
+
+    it('never loses the last gap of a burst', () => {
+        const { market, latest, resyncs } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        latest().receive(ticks(2, aapl(100)));
+        vi.advanceTimersByTime(1_900);
+
+        latest().receive(ticks(4, aapl(101)));
+        expect(resyncs).toHaveBeenCalledTimes(1);
+
+        vi.advanceTimersByTime(100);
+        expect(resyncs).toHaveBeenCalledTimes(2);
+    });
+
+    it('fires a resync straight away once the window has passed', () => {
+        const { market, latest, resyncs } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        latest().receive(ticks(2, aapl(100)));
+        vi.advanceTimersByTime(900);
+        latest().receive(heartbeat(2));
+        vi.advanceTimersByTime(900);
+        latest().receive(heartbeat(2));
+        vi.advanceTimersByTime(200);
+
+        latest().receive(ticks(4, aapl(101)));
+
+        expect(resyncs).toHaveBeenCalledTimes(2);
+    });
+
+    it('holds a reconnect resync that lands inside the window of an earlier gap', () => {
+        const { market, latest, resyncs } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        latest().receive(ticks(2, aapl(100)));
+        expect(resyncs).toHaveBeenCalledTimes(1);
+
+        latest().close();
+        vi.advanceTimersByTime(100);
+        latest().open();
+        expect(resyncs).toHaveBeenCalledTimes(1);
+
+        vi.advanceTimersByTime(1_900);
+        expect(resyncs).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports server errors to the option and to listeners until they unsubscribe', () => {
+        const { market, latest, serverErrors } = setup();
+        const listener = vi.fn();
+        const stop = market.onServerError(listener);
+        market.subscribe('AAPL');
+        latest().open();
+
+        const error = { type: 'error', code: 'too_many_symbols', message: 'At most 500' };
+        latest().receive(error);
+        expect(serverErrors).toEqual([error]);
+        expect(listener).toHaveBeenCalledWith(error);
+
+        stop();
+        latest().receive(error);
+        expect(serverErrors).toHaveLength(2);
+        expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not treat an error frame as a gap or as proof of life', () => {
+        const { market, latest, resyncs } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        latest().receive(ticks(1, aapl(100)));
+
+        latest().receive(unknownSymbol('NOPE'));
+        latest().receive(ticks(2, aapl(101)));
+
+        expect(resyncs).not.toHaveBeenCalled();
+    });
+
+    it('stops assuming a symbol is subscribed once the server rejects it', async () => {
+        const { market, latest, serverErrors } = setup();
+        const release = market.subscribe('NOPE');
+        market.subscribe('AAPL');
+        latest().open();
+        latest().receive(unknownSymbol('NOPE'));
+        expect(serverErrors).toHaveLength(1);
+        latest().sent.length = 0;
+
+        market.subscribe('MSFT');
+        await Promise.resolve();
+        expect(latest().sent).toEqual([{ type: 'subscribe', symbols: ['MSFT'] }]);
+
+        latest().receive(ticks(2, aapl(100)));
+        expect(latest().sent.at(-1)).toEqual({ type: 'subscribe', symbols: ['AAPL', 'MSFT'] });
+        latest().sent.length = 0;
+
+        release();
+        await Promise.resolve();
+        expect(latest().sent).toEqual([]);
+
+        market.subscribe('NOPE');
+        await Promise.resolve();
+        expect(latest().sent).toEqual([{ type: 'subscribe', symbols: ['NOPE'] }]);
+    });
+
+    it('asks again for a rejected symbol on a new connection', () => {
+        const { market, latest } = setup();
+        market.subscribe('NOPE');
+        latest().open();
+        latest().receive(unknownSymbol('NOPE'));
+
+        latest().close();
+        vi.advanceTimersByTime(100);
+        latest().open();
+
+        expect(latest().sent).toEqual([{ type: 'subscribe', symbols: ['NOPE'] }]);
     });
 });

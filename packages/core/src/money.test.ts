@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
     describeChange,
+    formatAed,
+    usdToAed,
     formatChangeAmount,
     formatCompactCurrency,
     formatCompactNumber,
@@ -79,5 +81,16 @@ describe('compact rounding', () => {
 describe('formatCompactCurrency', () => {
     it('shortens large values', () => {
         expect(formatCompactCurrency(310_000_000_000_000)).toBe('$3.1T');
+    });
+});
+
+describe('dirham equivalent', () => {
+    it('converts at the fixed peg using integers', () => {
+        expect(usdToAed(100)).toBe(367);
+        expect(usdToAed(2_803_625)).toBe(10_296_313);
+    });
+
+    it('formats with the currency code', () => {
+        expect(formatAed(2_803_625)).toBe('AED 102,963.13');
     });
 });

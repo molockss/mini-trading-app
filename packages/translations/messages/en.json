@@ -25,20 +25,34 @@
         "allTime": "All-time return",
         "holdings": "Holdings",
         "count": "{count} stocks",
-        "movers": "Top movers"
+        "movers": "Top movers",
+        "putIn": "You put in",
+        "previousClose": "Previous close",
+        "chartLabel": "Portfolio value over the {period}",
+        "chartFailed": "Couldn't load the chart.",
+        "firstStepTitle": "Follow one company you already know",
+        "firstStepBody": "Tap the star and Numo keeps an eye on its price for you. No money moves.",
+        "firstStepAction": "Browse companies",
+        "nothingInvested": "Nothing invested yet",
+        "youFollow": "You follow",
+        "starHint": "Tap a star to follow a company. No money moves."
     },
     "holdings": {
         "title": "Your holdings",
         "browse": "Browse markets",
         "shares": "{count} shares",
         "empty": "No holdings yet",
-        "rowLabel": "{name}, {shares}, {value}"
+        "rowLabel": "{name}, {shares}, {value}",
+        "share": "{count} share",
+        "heading": "Holdings",
+        "companies": "{count} companies"
     },
     "position": {
         "title": "Your position",
         "summary": "{count} shares at an average of {price}",
         "today": "Today's return",
-        "total": "Total return"
+        "total": "Total return",
+        "summaryOne": "{count} share at an average of {price}"
     },
     "status": {
         "simulated": "Simulated market",
@@ -62,7 +76,11 @@
         "noMatchesFor": "Nothing matches \"{query}\".",
         "clearSearch": "Clear search",
         "none": "No stocks to show",
-        "rowLabel": "{name}, {symbol}, {price}, {change}"
+        "rowLabel": "{name}, {symbol}, {price}, {change}",
+        "count": "{count} stocks",
+        "countFiltered": "{shown} of {total} stocks",
+        "end": "All {count} stocks shown",
+        "loadingMore": "Loading more stocks"
     },
     "watchlist": {
         "emptyTitle": "Your watchlist is empty",
@@ -149,6 +167,76 @@
         "failures": "Fail half of requests",
         "pauseFeed": "Pause the price feed",
         "drop": "Drop all connections",
-        "chaosOff": "Failure controls are switched off on this server."
+        "chaosOff": "Failure controls are switched off on this server.",
+        "preview": "Preview",
+        "newInvestor": "Show Home as a new investor",
+        "newInvestorHint": "Hides the demo holdings so you can see Home before anything is invested."
+    },
+    "market": {
+        "open": "Market open",
+        "closed": "Market closed",
+        "opensIn": "opens in {time}",
+        "closesIn": "closes in {time}",
+        "hoursMinutes": "{hours}h {minutes}m",
+        "minutesOnly": "{minutes}m",
+        "atClose": "at close",
+        "hoursTitle": "US market hours",
+        "hoursBody": "Regular trading runs {open} to {close} your time, Monday to Friday. When the market is closed, prices are from the last close.",
+        "simulatedOpen": "Simulated session: the real market is closed now.",
+        "hoursClose": "Close",
+        "daysHours": "{days}d {hours}h"
+    },
+    "currency": {
+        "approx": "≈ {amount}",
+        "rate": "1 USD = 3.6725 AED, fixed peg"
+    },
+    "disclaimer": {
+        "text": "Simulated prices and a demo portfolio. Not investment advice."
+    },
+    "sector": {
+        "technology": "Technology",
+        "communication": "Communication",
+        "consumerDiscretionary": "Consumer discretionary",
+        "consumerStaples": "Consumer staples",
+        "financials": "Financials",
+        "healthcare": "Healthcare",
+        "industrials": "Industrials",
+        "energy": "Energy",
+        "materials": "Materials",
+        "utilities": "Utilities",
+        "realEstate": "Real estate"
+    },
+    "discover": {
+        "topMovers": "Top movers",
+        "gainers": "Gainers",
+        "losers": "Losers",
+        "mostActive": "Most active",
+        "sectors": "Sectors",
+        "allStocks": "All stocks",
+        "seeAll": "See all",
+        "recent": "Recent",
+        "clearRecent": "Clear",
+        "showAllResults": "Show all {count} results",
+        "searchFailed": "Couldn't search. Try again.",
+        "sort": "Sort",
+        "sortMarketCap": "Market cap",
+        "sortGain": "Biggest gain",
+        "sortDrop": "Biggest drop",
+        "sortActive": "Most active",
+        "sortName": "Name A–Z",
+        "suggested": "Most active today, to start with",
+        "tryTicker": "Check the spelling or try the ticker.",
+        "noGainers": "No stock is up right now.",
+        "noLosers": "No stock is down right now.",
+        "cancel": "Cancel"
+    },
+    "explain": {
+        "previousClose": "The price at the end of the last trading day. Today's change is measured from it.",
+        "marketCap": "What the whole company is worth: the share price times the number of shares.",
+        "dayRange": "The lowest and highest price the stock has traded at today.",
+        "yearRange": "The lowest and highest price over the past 52 weeks.",
+        "volume": "How many shares changed hands today.",
+        "gotIt": "Got it",
+        "about": "What is {term}?"
     }
 }

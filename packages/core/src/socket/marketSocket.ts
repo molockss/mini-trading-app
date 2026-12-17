@@ -1,4 +1,4 @@
-import type { ClientMessage, Tick } from '../contracts';
+import type { ClientMessage, Quote, ServerError } from '../contracts';
 import { HEARTBEAT_INTERVAL_MS, MAX_SYMBOLS_PER_MESSAGE, serverMessageSchema } from '../contracts';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'live' | 'reconnecting';
@@ -15,11 +15,13 @@ export interface SocketLike {
 
 export interface MarketSocketOptions {
     url: string;
-    onTick(tick: Tick): void;
+    onQuotes(quotes: Quote[]): void;
+    onServerError?: (error: ServerError) => void;
     createSocket?: (url: string) => SocketLike;
     silenceTimeoutMs?: number;
     backoffBaseMs?: number;
     backoffMaxMs?: number;
+    resyncThrottleMs?: number;
     random?: () => number;
 }
 
@@ -36,25 +38,34 @@ function chunk<T>(items: T[], size: number): T[][] {
 export function createMarketSocket(options: MarketSocketOptions) {
     const {
         url,
-        onTick,
+        onQuotes,
         createSocket = (target) => new WebSocket(target) as unknown as SocketLike,
         silenceTimeoutMs = HEARTBEAT_INTERVAL_MS * 2.5,
         backoffBaseMs = 500,
         backoffMaxMs = 15_000,
+        resyncThrottleMs = 2_000,
         random = Math.random
     } = options;
 
     const counts = new Map<string, number>();
     const sent = new Set<string>();
+    const rejected = new Set<string>();
     const statusListeners = new Set<() => void>();
+    const resyncListeners = new Set<() => void>();
+    const errorListeners = new Set<(error: ServerError) => void>();
+    if (options.onServerError) errorListeners.add(options.onServerError);
 
     let socket: SocketLike | null = null;
+    let lastSeq = 0;
+    let hasBeenOpen = false;
     let status: ConnectionStatus = 'idle';
     let attempt = 0;
     let syncQueued = false;
     let awaitingHeartbeat = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let silenceTimer: ReturnType<typeof setTimeout> | undefined;
+    let resyncTimer: ReturnType<typeof setTimeout> | undefined;
+    let lastResyncAt = -Infinity;
 
     function setStatus(next: ConnectionStatus) {
         if (status === next) return;
@@ -71,7 +82,9 @@ export function createMarketSocket(options: MarketSocketOptions) {
     function sync() {
         syncQueued = false;
         if (!socket || socket.readyState !== OPEN) return;
-        const added = [...counts.keys()].filter((symbol) => !sent.has(symbol));
+        const added = [...counts.keys()].filter(
+            (symbol) => !sent.has(symbol) && !rejected.has(symbol)
+        );
         const removed = [...sent].filter((symbol) => !counts.has(symbol));
         send('subscribe', added);
         send('unsubscribe', removed);
@@ -83,6 +96,32 @@ export function createMarketSocket(options: MarketSocketOptions) {
         if (syncQueued) return;
         syncQueued = true;
         queueMicrotask(sync);
+    }
+
+    function resubscribe() {
+        sent.clear();
+        sync();
+    }
+
+    function fireResync() {
+        resyncTimer = undefined;
+        lastResyncAt = Date.now();
+        resyncListeners.forEach((listener) => listener());
+    }
+
+    function announceResync() {
+        if (resyncTimer !== undefined) return;
+        const wait = lastResyncAt + resyncThrottleMs - Date.now();
+        if (wait > 0) resyncTimer = setTimeout(fireResync, wait);
+        else fireResync();
+    }
+
+    function handleServerError(error: ServerError) {
+        if (error.code === 'unknown_symbol' && error.symbol !== undefined) {
+            sent.delete(error.symbol);
+            rejected.add(error.symbol);
+        }
+        errorListeners.forEach((listener) => listener(error));
     }
 
     function abandon(current: SocketLike) {
@@ -120,10 +159,13 @@ export function createMarketSocket(options: MarketSocketOptions) {
         expectActivity(current);
 
         current.onopen = () => {
-            sent.clear();
+            lastSeq = 0;
             if (!awaitingHeartbeat) setStatus('live');
             expectActivity(current);
-            sync();
+            rejected.clear();
+            resubscribe();
+            if (hasBeenOpen) announceResync();
+            hasBeenOpen = true;
         };
 
         current.onmessage = (event) => {
@@ -137,12 +179,20 @@ export function createMarketSocket(options: MarketSocketOptions) {
             }
             const parsed = serverMessageSchema.safeParse(payload);
             if (!parsed.success) return;
-            if (parsed.data.type === 'heartbeat') {
+            const message = parsed.data;
+            if (message.type === 'error') return handleServerError(message);
+            if (message.type === 'heartbeat') {
                 attempt = 0;
                 awaitingHeartbeat = false;
                 setStatus('live');
             }
-            if (parsed.data.type === 'tick') onTick(parsed.data);
+            const expected = message.type === 'ticks' ? lastSeq + 1 : lastSeq;
+            const gap = message.seq !== expected;
+            lastSeq = message.seq;
+            if (message.type === 'ticks') onQuotes(message.quotes);
+            if (!gap) return;
+            resubscribe();
+            announceResync();
         };
 
         current.onerror = () => abandon(current);
@@ -161,7 +211,10 @@ export function createMarketSocket(options: MarketSocketOptions) {
                 active = false;
                 const remaining = (counts.get(symbol) ?? 1) - 1;
                 if (remaining > 0) counts.set(symbol, remaining);
-                else counts.delete(symbol);
+                else {
+                    counts.delete(symbol);
+                    rejected.delete(symbol);
+                }
                 queueSync();
             };
         },
@@ -170,6 +223,18 @@ export function createMarketSocket(options: MarketSocketOptions) {
             if (socket) abandon(socket);
             attempt = 0;
             connect();
+        },
+        onResync(listener: () => void): () => void {
+            resyncListeners.add(listener);
+            return () => {
+                resyncListeners.delete(listener);
+            };
+        },
+        onServerError(listener: (error: ServerError) => void): () => void {
+            errorListeners.add(listener);
+            return () => {
+                errorListeners.delete(listener);
+            };
         },
         getStatus: () => status,
         subscribeStatus(listener: () => void): () => void {

@@ -1,4 +1,5 @@
 import type { Holding, StockSummary } from './contracts';
+import { MICRO_SHARES } from './contracts';
 import type { PriceChange } from './money';
 import { priceChange } from './money';
 
@@ -10,13 +11,32 @@ export interface PortfolioSummary {
     allTime: PriceChange;
 }
 
+function divideRounded(numerator: number, denominator: number): number {
+    const remainder = numerator % denominator;
+    return (numerator - remainder) / denominator + (remainder * 2 >= denominator ? 1 : 0);
+}
+
+export function positionValue(quantity: number, price: number): number {
+    const whole = Math.trunc(quantity / MICRO_SHARES);
+    const fraction = quantity % MICRO_SHARES;
+    return whole * price + divideRounded(fraction * price, MICRO_SHARES);
+}
+
+export function formatQuantity(quantity: number): string {
+    const whole = Math.trunc(quantity / MICRO_SHARES).toLocaleString('en-US');
+    const fraction = String(quantity % MICRO_SHARES)
+        .padStart(6, '0')
+        .replace(/0+$/, '');
+    return fraction ? `${whole}.${fraction}` : whole;
+}
+
 export function holdingsValue(
     holdings: readonly Holding[],
     priceOf: (symbol: string) => number | undefined
 ): number {
     return holdings.reduce((total, holding) => {
         const price = priceOf(holding.symbol);
-        return price === undefined ? total : total + holding.shares * price;
+        return price === undefined ? total : total + positionValue(holding.quantity, price);
     }, 0);
 }
 
@@ -33,7 +53,7 @@ export function summarisePortfolio(
     const closes = new Map(stocks.map((stock) => [stock.symbol, stock.previousClose]));
     const atPreviousClose = holdingsValue(holdings, (symbol) => closes.get(symbol));
     const cost = listedHoldings(holdings, stocks).reduce(
-        (total, holding) => total + holding.shares * holding.averageCost,
+        (total, holding) => total + positionValue(holding.quantity, holding.averageCost),
         0
     );
     return {
@@ -44,7 +64,7 @@ export function summarisePortfolio(
 }
 
 export interface Position {
-    shares: number;
+    quantity: number;
     averageCost: number;
     value: number;
     today: PriceChange;
@@ -52,12 +72,12 @@ export interface Position {
 }
 
 export function positionOf(holding: Holding, price: number, previousClose: number): Position {
-    const value = holding.shares * price;
+    const value = positionValue(holding.quantity, price);
     return {
-        shares: holding.shares,
+        quantity: holding.quantity,
         averageCost: holding.averageCost,
         value,
-        today: priceChange(value, holding.shares * previousClose),
-        total: priceChange(value, holding.shares * holding.averageCost)
+        today: priceChange(value, positionValue(holding.quantity, previousClose)),
+        total: priceChange(value, positionValue(holding.quantity, holding.averageCost))
     };
 }
