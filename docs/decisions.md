@@ -161,3 +161,10 @@ Left on purpose:
 - **Why:** three directions were designed against each other (Arabic letterform, Latin N monogram, abstract growth bars) and then each designer critiqued the other two. Two of three ranked the letterform first, including a rival: it is the only one that could not belong to another trading app. The same critics said it read as a "U", so the bowl was widened and the right arm raised, as the letter is actually written.
 - **Rejected:** the N monogram (a crowded genre, and Latin-only for a brand with an Arabic name); ascending bars (reads as a signal-strength icon at small sizes); gradients, glows or illustration on the splash. Shipped fintech apps (Chime, Zopa, Coinbase, Binance) use a flat field and a single mark, and so does this.
 - **Likely question:** "Did you check it against existing marks?" Only from memory. The closest silhouette named was Udemy's. A real launch would need a trademark search.
+
+## 023: The home header is a portfolio balance, not a sentence about the market
+
+- **Chose:** the header shows a portfolio value, today's change and the all-time return, then the top movers. Holdings come from `GET /api/portfolio` on the mock server (a fixed demo account of five positions). The value is recomputed from live prices in `usePortfolio`.
+- **Why:** the earlier header read "Most of the market is falling". It looked amateur, and no shipped investing app opens that way. Wealthsimple, Revolut, Fidelity and Quicken all lead with a quiet label, one large balance and a small coloured change line. This supersedes the header described in 017.
+- **Rejected:** hard-coding a balance in the client (it would not move with prices, and the brief asks for a backend that behaves like the real thing); a portfolio screen with buy and sell (outside the brief).
+- **Likely question:** "Does the balance re-render the page on every tick?" No. The hook subscribes only to the held symbols and its snapshot is one integer, the value in cents, so React re-renders the header only when that number changes.

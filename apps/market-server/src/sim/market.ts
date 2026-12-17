@@ -1,4 +1,12 @@
-import type { History, Period, PricePoint, StockDetail, StockSummary, Tick } from '@trading/core';
+import type {
+    History,
+    Period,
+    Portfolio,
+    PricePoint,
+    StockDetail,
+    StockSummary,
+    Tick
+} from '@trading/core';
 import type { StockSeed } from '../stocks';
 import type { Random } from './prng';
 import { createRandom, gaussian } from './prng';
@@ -18,6 +26,13 @@ const SPARKLINE_POINTS = 32;
 const TICK_VOLATILITY = 0.00012;
 const MEAN_REVERSION = 0.0005;
 const MOVE_PROBABILITY = 0.35;
+const DEMO_POSITIONS = [
+    { symbol: 'AAPL', shares: 30, costRatio: 0.82 },
+    { symbol: 'MSFT', shares: 15, costRatio: 0.9 },
+    { symbol: 'NVDA', shares: 40, costRatio: 0.7 },
+    { symbol: 'KO', shares: 50, costRatio: 1.04 },
+    { symbol: 'UBER', shares: 30, costRatio: 0.88 }
+] as const;
 
 const WINDOWS: Record<Period, { days: number; stride: number }> = {
     '1D': { days: 1, stride: 1 },
@@ -120,6 +135,17 @@ export class Market {
                 volume: Math.round(instrument.stock.sharesOutstanding * (0.002 + random() * 0.01)),
                 marketCap: Math.round(instrument.stock.sharesOutstanding * summary.price)
             }
+        };
+    }
+
+    portfolio(): Portfolio {
+        return {
+            holdings: DEMO_POSITIONS.flatMap(({ symbol, shares, costRatio }) => {
+                const instrument = this.instruments.get(symbol);
+                if (!instrument) return [];
+                const { previousClose } = this.summary(instrument);
+                return [{ symbol, shares, averageCost: Math.round(previousClose * costRatio) }];
+            })
         };
     }
 

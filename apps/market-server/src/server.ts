@@ -57,15 +57,19 @@ export function createMarketServer(options: MarketServerOptions) {
         return json(response, 200, chaos);
     }
 
+    async function injectChaos(response: ServerResponse): Promise<boolean> {
+        if (chaos.latencyMs > 0) await new Promise((done) => setTimeout(done, chaos.latencyMs));
+        if (Math.random() >= chaos.failureRate) return false;
+        json(response, 503, { error: 'Injected failure' });
+        return true;
+    }
+
     async function handleMarket(
         response: ServerResponse,
         segments: string[],
         query: URLSearchParams
     ) {
-        if (chaos.latencyMs > 0) await new Promise((done) => setTimeout(done, chaos.latencyMs));
-        if (Math.random() < chaos.failureRate) {
-            return json(response, 503, { error: 'Injected failure' });
-        }
+        if (await injectChaos(response)) return;
 
         const [symbol, resource, ...rest] = segments;
         if (symbol === undefined) return json(response, 200, market.summaries());
@@ -92,6 +96,10 @@ export function createMarketServer(options: MarketServerOptions) {
             if (path === '/api/chaos' || path.startsWith('/api/chaos/')) {
                 if (!chaos.enabled) return json(response, 404, { error: 'Not found' });
                 return handleChaos(request, response, path);
+            }
+            if (request.method === 'GET' && path === '/api/portfolio') {
+                if (await injectChaos(response)) return;
+                return json(response, 200, market.portfolio());
             }
             if (
                 request.method === 'GET' &&

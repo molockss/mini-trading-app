@@ -38,6 +38,16 @@ export const stockDetailSchema = stockSummarySchema.omit({ sparkline: true }).ex
 });
 export type StockDetail = z.infer<typeof stockDetailSchema>;
 
+export const holdingSchema = z.object({
+    symbol: symbolSchema,
+    shares: z.number().int().positive(),
+    averageCost: minorUnitsSchema
+});
+export type Holding = z.infer<typeof holdingSchema>;
+
+export const portfolioSchema = z.object({ holdings: z.array(holdingSchema) });
+export type Portfolio = z.infer<typeof portfolioSchema>;
+
 export const pricePointSchema = z.object({
     t: timestampSchema,
     p: minorUnitsSchema

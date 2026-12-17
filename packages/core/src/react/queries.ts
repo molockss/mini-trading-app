@@ -12,6 +12,14 @@ export function stocksQuery(api: MarketApi) {
     });
 }
 
+export function portfolioQuery(api: MarketApi) {
+    return queryOptions({
+        queryKey: ['portfolio'] as const,
+        queryFn: ({ signal }) => api.portfolio(signal),
+        staleTime: 5 * MINUTE
+    });
+}
+
 export function stockQuery(api: MarketApi, symbol: string) {
     return queryOptions({
         queryKey: ['stocks', symbol] as const,

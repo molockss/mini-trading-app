@@ -1,5 +1,5 @@
 import type { ServerMessage } from '@trading/core';
-import { serverMessageSchema, stockListSchema } from '@trading/core';
+import { portfolioSchema, serverMessageSchema, stockListSchema } from '@trading/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { createMarketServer } from './server';
@@ -47,6 +47,14 @@ describe('REST', () => {
         const response = await http('/api/stocks');
         expect(response.status).toBe(200);
         expect(stockListSchema.parse(await response.json())).toHaveLength(STOCKS.length);
+    });
+
+    it('serves a portfolio whose holdings are all listed stocks', async () => {
+        const response = await http('/api/portfolio');
+        const { holdings } = portfolioSchema.parse(await response.json());
+        const listed = new Set(STOCKS.map((stock) => stock.symbol));
+        expect(holdings.length).toBeGreaterThan(0);
+        expect(holdings.every((holding) => listed.has(holding.symbol))).toBe(true);
     });
 
     it('returns 404 for an unknown symbol and 400 for an unknown period', async () => {

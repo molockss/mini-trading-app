@@ -1,5 +1,5 @@
-import type { History, Period, StockDetail, StockSummary } from './contracts';
-import { historySchema, stockDetailSchema, stockListSchema } from './contracts';
+import type { History, Period, Portfolio, StockDetail, StockSummary } from './contracts';
+import { historySchema, portfolioSchema, stockDetailSchema, stockListSchema } from './contracts';
 
 export class ApiError extends Error {
     constructor(
@@ -29,6 +29,8 @@ export function createMarketApi(baseUrl: string, fetchImpl: Fetch = fetch) {
     return {
         stocks: (signal?: AbortSignal): Promise<StockSummary[]> =>
             get('/api/stocks', stockListSchema, signal),
+        portfolio: (signal?: AbortSignal): Promise<Portfolio> =>
+            get('/api/portfolio', portfolioSchema, signal),
         stock: (symbol: string, signal?: AbortSignal): Promise<StockDetail> =>
             get(`/api/stocks/${encodeURIComponent(symbol)}`, stockDetailSchema, signal),
         history: (symbol: string, period: Period, signal?: AbortSignal): Promise<History> =>

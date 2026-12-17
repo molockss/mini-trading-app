@@ -1,8 +1,8 @@
 'use client';
 
-import type { StockSummary } from '@trading/core';
-import { priceChange } from '@trading/core';
-import { useLivePrice, useMarketBreadth } from '@trading/core/react';
+import type { Holding, StockSummary } from '@trading/core';
+import { formatPrice, priceChange } from '@trading/core';
+import { useLivePrice, usePortfolio } from '@trading/core/react';
 import Link from 'next/link';
 import { ChangePill } from './ChangePill';
 import { MarketStatus } from './MarketStatus';
@@ -50,59 +50,46 @@ function MoverCard({ stock }: { stock: StockSummary }) {
     );
 }
 
-export function MarketHero({ stocks }: { stocks: StockSummary[] }) {
-    const { rising, falling } = useMarketBreadth(stocks);
-    const total = stocks.length;
-    const mood =
-        rising > falling
-            ? 'Most of the market is rising'
-            : rising < falling
-              ? 'Most of the market is falling'
-              : 'The market is evenly split';
+export function MarketHero({ stocks, holdings }: { stocks: StockSummary[]; holdings: Holding[] }) {
+    const { value, today, allTime } = usePortfolio(holdings, stocks);
 
     return (
         <section
-            aria-label="Market overview"
+            aria-labelledby="portfolio-title"
             className="on-brand mb-6 rounded-xl bg-background p-5 sm:p-6 lg:p-8"
         >
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <p className="text-[14px] leading-5 font-medium text-primary">Today</p>
-                    <h1 className="mt-1 font-display text-[28px] leading-9 font-semibold text-balance sm:text-[34px] sm:leading-10">
-                        {mood}
+                    <h1
+                        id="portfolio-title"
+                        className="text-[14px] leading-5 font-medium text-text-weak"
+                    >
+                        Portfolio value
                     </h1>
+                    <p className="mt-1 font-display text-[36px] leading-11 font-semibold tabular-nums sm:text-[44px] sm:leading-13">
+                        {formatPrice(value)}
+                    </p>
+                    <ChangePill change={today} showAmount suffix="today" className="mt-1" />
                 </div>
                 <MarketStatus />
             </div>
 
-            <div className="mt-5 max-w-md">
-                <div
-                    role="img"
-                    aria-label={`${rising} of ${total} stocks rising, ${falling} falling`}
-                    className="flex h-2 gap-1"
-                >
-                    <span
-                        style={{ flexGrow: rising }}
-                        className="rounded-full bg-positive transition-[flex-grow] duration-500"
-                    />
-                    <span
-                        style={{ flexGrow: total - rising - falling }}
-                        className="rounded-full bg-stale transition-[flex-grow] duration-500"
-                    />
-                    <span
-                        style={{ flexGrow: falling }}
-                        className="rounded-full bg-negative transition-[flex-grow] duration-500"
-                    />
+            <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3 border-t border-border pt-4">
+                <div>
+                    <dt className="text-[12px] leading-4 text-text-weak">All-time return</dt>
+                    <dd className="mt-1">
+                        <ChangePill change={allTime} showAmount />
+                    </dd>
                 </div>
-                <div className="mt-2 flex justify-between text-[14px] leading-5 tabular-nums">
-                    <span className="text-positive">{rising} rising</span>
-                    <span className="text-negative">{falling} falling</span>
+                <div>
+                    <dt className="text-[12px] leading-4 text-text-weak">Holdings</dt>
+                    <dd className="mt-1 text-[14px] leading-5 font-medium tabular-nums">
+                        {holdings.length} stocks
+                    </dd>
                 </div>
-            </div>
+            </dl>
 
-            <h2 className="mt-6 text-[14px] leading-5 font-medium text-text-weak">
-                Biggest movers
-            </h2>
+            <h2 className="mt-6 text-[14px] leading-5 font-medium text-text-weak">Top movers</h2>
             <ul className="-mx-5 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
                 {topMovers(stocks).map((stock) => (
                     <MoverCard key={stock.symbol} stock={stock} />

@@ -1,6 +1,7 @@
-import type { StockSummary } from '@trading/core';
-import { priceChange } from '@trading/core';
-import { useLivePrice, useMarketBreadth } from '@trading/core/react';
+import { useQuery } from '@tanstack/react-query';
+import type { Holding, StockSummary } from '@trading/core';
+import { formatPrice, priceChange } from '@trading/core';
+import { portfolioQuery, useLivePrice, useMarketClient, usePortfolio } from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -54,62 +55,55 @@ function MoverCard({ stock }: { stock: StockSummary }) {
     );
 }
 
+const NO_HOLDINGS: Holding[] = [];
+
 export function MarketHero({ stocks }: { stocks: StockSummary[] }) {
     const palette = useBrandTheme();
-    const { rising, falling, unchanged } = useMarketBreadth(stocks);
-    const mood =
-        rising > falling
-            ? 'Most of the market is rising'
-            : rising < falling
-              ? 'Most of the market is falling'
-              : 'The market is evenly split';
+    const { api } = useMarketClient();
+    const portfolio = useQuery(portfolioQuery(api));
+    const holdings = portfolio.data?.holdings ?? NO_HOLDINGS;
+    const { value, today, allTime } = usePortfolio(holdings, stocks);
 
     return (
         <View style={[styles.hero, { backgroundColor: palette.background }]}>
             <View style={styles.top}>
-                <Text style={[type('label'), { color: palette.primary }]}>Today</Text>
+                <Text
+                    accessibilityRole="header"
+                    style={[type('label'), { color: palette.textWeak }]}
+                >
+                    Portfolio value
+                </Text>
                 <ConnectionChip palette={palette} />
             </View>
-            <Text accessibilityRole="header" style={[styles.mood, { color: palette.text }]}>
-                {mood}
-            </Text>
-
-            <View
-                accessible
-                accessibilityLabel={`${rising} of ${stocks.length} stocks rising, ${falling} falling`}
-            >
-                <View style={styles.bar}>
-                    <View
-                        style={[
-                            styles.segment,
-                            { flex: rising, backgroundColor: palette.positive }
-                        ]}
-                    />
-                    <View
-                        style={[
-                            styles.segment,
-                            { flex: unchanged, backgroundColor: palette.stale }
-                        ]}
-                    />
-                    <View
-                        style={[
-                            styles.segment,
-                            { flex: falling, backgroundColor: palette.negative }
-                        ]}
-                    />
-                </View>
-                <View style={styles.counts}>
-                    <Text style={[type('label'), tabular, { color: palette.positive }]}>
-                        {rising} rising
+            {portfolio.data ? (
+                <>
+                    <Text style={[styles.value, tabular, { color: palette.text }]}>
+                        {formatPrice(value)}
                     </Text>
-                    <Text style={[type('label'), tabular, { color: palette.negative }]}>
-                        {falling} falling
-                    </Text>
-                </View>
-            </View>
+                    <ChangeText change={today} palette={palette} showAmount suffix="today" />
+                    <View style={[styles.stats, { borderTopColor: palette.border }]}>
+                        <View style={styles.stat}>
+                            <Text style={[type('caption'), { color: palette.textWeak }]}>
+                                All-time return
+                            </Text>
+                            <ChangeText change={allTime} palette={palette} showAmount />
+                        </View>
+                        <View style={styles.stat}>
+                            <Text style={[type('caption'), { color: palette.textWeak }]}>
+                                Holdings
+                            </Text>
+                            <Text style={[type('label'), tabular, { color: palette.text }]}>
+                                {holdings.length} stocks
+                            </Text>
+                        </View>
+                    </View>
+                </>
+            ) : (
+                <View style={styles.valuePlaceholder} />
+            )}
 
             <Text style={[type('label'), styles.moversTitle, { color: palette.textWeak }]}>
-                Biggest movers · simulated market
+                Top movers · simulated market
             </Text>
             <ScrollView
                 horizontal
@@ -128,16 +122,22 @@ export function MarketHero({ stocks }: { stocks: StockSummary[] }) {
 const styles = StyleSheet.create({
     hero: { margin: 16, padding: 20, borderRadius: radii.xl },
     top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    mood: {
+    value: {
         fontFamily: fonts.display,
-        fontSize: 28,
-        lineHeight: 36,
+        fontSize: 36,
+        lineHeight: 44,
         marginTop: 4,
-        marginBottom: 16
+        marginBottom: 2
     },
-    bar: { flexDirection: 'row', height: 8, gap: 4 },
-    segment: { borderRadius: radii.full },
-    counts: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+    valuePlaceholder: { height: 126 },
+    stats: {
+        flexDirection: 'row',
+        gap: 32,
+        marginTop: 16,
+        paddingTop: 12,
+        borderTopWidth: StyleSheet.hairlineWidth
+    },
+    stat: { gap: 4 },
     moversTitle: { marginTop: 20 },
     movers: { marginHorizontal: -20, marginTop: 12 },
     moversContent: { paddingHorizontal: 20, gap: 12 },
