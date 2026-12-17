@@ -41,3 +41,10 @@ Parallel agents write code faster than one person can read it, and these slices 
 - **Claude pushed back on:** copying our existing Tailwind token plugin as-is (colour-named tokens, no dark theme), using Unistyles/MMKV on mobile (not Expo Go runnable), and building with a swarm.
 - **Caught before it cost time:** TypeScript 7 is outside the supported range of typescript-eslint; Expo pins an exact React version that the web app has to share.
 - **Research used:** the Claude Code docs on memory, hooks, skills and subagents, and published notes from the Claude Code team on verification and keeping `CLAUDE.md` short.
+
+## Session notes: review round and redesign
+
+- I looked at the first web build and rejected the design as basic. The second pass (the Numo brand, the market hero, movers) is decision 017. The AI's first design brief was "calm"; that was the wrong call and I overruled it.
+- The read-only reviewer found twelve bugs that the build session had not. Two would have been embarrassing in a walkthrough: the 1D chart drifting into a "last few minutes" view, and the reconnect logic trusting the browser to report a dead connection. Both were confirmed in a running app before and after the fix (decision 019).
+- Lesson kept as a rule: reconnect changes need a test where `close()` never calls back (`.claude/rules/realtime.md`).
+- Running the mobile app on a simulator caught something no test did: React Native prints "96,862,297" where the web prints "96.9M". That is now a rule in `.claude/rules/money.md`.
