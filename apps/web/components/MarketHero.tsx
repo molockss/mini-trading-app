@@ -6,6 +6,7 @@ import { useLivePrice, useMarketBreadth } from '@trading/core/react';
 import Link from 'next/link';
 import { ChangePill } from './ChangePill';
 import { MarketStatus } from './MarketStatus';
+import { LinkPending } from './LinkPending';
 import { LogoTile } from './LogoTile';
 import { PriceText } from './PriceText';
 import { Sparkline } from './Sparkline';
@@ -37,6 +38,7 @@ function MoverCard({ stock }: { stock: StockSummary }) {
                     <span className="block truncate text-[12px] leading-4 text-text-weak">
                         {stock.name}
                     </span>
+                    <LinkPending />
                 </Link>
             </div>
             <Sparkline points={stock.sparkline} width={144} height={44} area className="w-full" />

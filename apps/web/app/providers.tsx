@@ -6,6 +6,7 @@ import { MarketProvider } from '@trading/core/react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { publicApiUrl, publicWsUrl } from '@/lib/env';
+import { applyStoredTheme } from '@/lib/theme';
 import { localWatchlistStorage } from '@/lib/watchlistStorage';
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -22,6 +23,8 @@ export function Providers({ children }: { children: ReactNode }) {
             storage: localWatchlistStorage
         })
     );
+
+    useEffect(applyStoredTheme, []);
 
     useEffect(() => {
         const retry = () => {

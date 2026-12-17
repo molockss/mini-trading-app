@@ -208,6 +208,21 @@ describe('market socket', () => {
         expect(sockets).toHaveLength(2);
     });
 
+    it('does not claim to be live again after silence until a heartbeat arrives', () => {
+        const { market, latest } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        vi.advanceTimersByTime(1_000);
+        vi.advanceTimersByTime(100);
+
+        latest().open();
+        latest().receive({ type: 'tick', symbol: 'AAPL', price: 100, ts: 1 });
+        expect(market.getStatus()).toBe('reconnecting');
+
+        latest().receive({ type: 'heartbeat', ts: 2 });
+        expect(market.getStatus()).toBe('live');
+    });
+
     it('gives up on a connection attempt that never opens', () => {
         const { market, sockets, latest } = setup();
         market.subscribe('AAPL');

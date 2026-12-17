@@ -28,7 +28,7 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 - [ ] First paint shows real prices from the server-rendered snapshot, with no layout shift when the socket takes over.
 - [ ] No hydration warnings in the console.
 - [ ] Only the row whose price changed re-renders.
-- [ ] Each row shows name, ticker, price in tabular numerals, change with an arrow or sign, sparkline and star.
+- [ ] Each row shows name, ticker, price in tabular numerals, change with an arrow or sign, sparkline (from 340px wide) and star. Long names may truncate on phones; the ticker and a title carry the full identity.
 - [ ] Up and down are distinguishable without colour.
 - [ ] Loading shows skeletons; a failed snapshot shows an error with a working retry.
 - [ ] The connection indicator shows live and reconnecting, each reachable by killing or pausing the server; prices dim while not live.

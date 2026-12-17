@@ -72,7 +72,8 @@ export function PriceChart({ points, period, direction, live, label }: PriceChar
             layout: {
                 background: { type: ColorType.Solid, color: 'transparent' },
                 fontFamily: 'ui-sans-serif, system-ui, sans-serif',
-                fontSize: 12
+                fontSize: 12,
+                attributionLogo: false
             },
             grid: { vertLines: { visible: false }, horzLines: { visible: false } },
             rightPriceScale: { borderVisible: false },

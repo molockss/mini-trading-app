@@ -80,6 +80,12 @@ describe('watchlist store', () => {
         expect(storage.saved).toEqual(['NVDA', 'AAPL', 'MSFT']);
     });
 
+    it('drops duplicates from stored data', async () => {
+        const store = createWatchlistStore(memoryStorage(['AAPL', 'AAPL', 'MSFT', 'AAPL']));
+        await store.hydrate();
+        expect(store.getSnapshot()).toEqual(['AAPL', 'MSFT']);
+    });
+
     it('follows changes made elsewhere, such as another tab', async () => {
         let emit: (symbols: string[]) => void = () => {};
         const storage: WatchlistStorage = {

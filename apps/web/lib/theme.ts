@@ -28,6 +28,17 @@ export function useResolvedTheme(): ThemeName {
     return useSyncExternalStore(subscribe, resolve, () => 'light');
 }
 
+export function applyStoredTheme() {
+    try {
+        const stored = localStorage.getItem(KEY);
+        if (stored === 'light' || stored === 'dark') {
+            document.documentElement.dataset.theme = stored;
+        }
+    } catch {
+        return;
+    }
+}
+
 export function setTheme(theme: ThemeName) {
     document.documentElement.dataset.theme = theme;
     try {

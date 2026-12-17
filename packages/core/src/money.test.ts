@@ -3,6 +3,7 @@ import {
     describeChange,
     formatChangeAmount,
     formatCompactCurrency,
+    formatCompactNumber,
     formatPercent,
     formatPrice,
     priceChange
@@ -55,6 +56,16 @@ describe('change formatting', () => {
         expect(describeChange(priceChange(10124, 10000))).toBe('up 1.24 percent');
         expect(describeChange(priceChange(9919, 10000))).toBe('down 0.81 percent');
         expect(describeChange(priceChange(1, 1))).toBe('unchanged');
+    });
+});
+
+describe('compact rounding', () => {
+    it('moves to the next unit instead of printing 1000 of the smaller one', () => {
+        expect(formatCompactNumber(999_950)).toBe('1M');
+        expect(formatCompactNumber(999_949)).toBe('999.9K');
+        expect(formatCompactCurrency(99_999_900)).toBe('$1M');
+        expect(formatCompactNumber(950)).toBe('950');
+        expect(formatCompactNumber(1_500)).toBe('1.5K');
     });
 });
 

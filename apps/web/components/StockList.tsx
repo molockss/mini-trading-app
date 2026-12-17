@@ -49,7 +49,11 @@ export function StockList({ stocks }: { stocks: StockSummary[] }) {
                     onChange={setView}
                     options={[
                         { value: 'all', label: 'All' },
-                        { value: 'watchlist', label: 'Watchlist', count: symbols.length }
+                        {
+                            value: 'watchlist',
+                            label: 'Watchlist',
+                            count: symbols.filter((symbol) => bySymbol.has(symbol)).length
+                        }
                     ]}
                     className="sm:w-70"
                 />

@@ -5,6 +5,7 @@ import type { Period, StockDetail as Stock } from '@trading/core';
 import { describeChange, formatPrice, priceChange } from '@trading/core';
 import { historyQuery, useLivePrice, useMarketClient } from '@trading/core/react';
 import { useSearchParams } from 'next/navigation';
+import { cn } from '@/lib/cn';
 import { DEFAULT_PERIOD, PERIOD_LABELS, parsePeriod } from '@/lib/periods';
 import { ChangePill } from './ChangePill';
 import { ErrorState } from './ErrorState';
@@ -80,16 +81,34 @@ export function StockDetail({ stock }: { stock: Stock }) {
                         />
                     )}
                     {history.data && (
-                        <PriceChart
-                            points={history.data.points}
-                            period={history.data.period}
-                            direction={change.direction}
-                            live={quote}
-                            label={`${stock.name} price, ${periodLabel}, now ${formatPrice(price)}, ${describeChange(change)}`}
-                        />
+                        <div
+                            aria-busy={history.isPlaceholderData}
+                            className={cn('transition-opacity duration-150', {
+                                'opacity-50': history.isPlaceholderData
+                            })}
+                        >
+                            <PriceChart
+                                points={history.data.points}
+                                period={history.data.period}
+                                direction={change.direction}
+                                live={quote}
+                                label={`${stock.name} price, ${periodLabel}, now ${formatPrice(price)}, ${describeChange(change)}`}
+                            />
+                        </div>
                     )}
                 </div>
                 <PeriodSelector value={period} onChange={setPeriod} className="mt-3" />
+                <p className="mt-3 text-[12px] leading-4 text-text-weak">
+                    Charts by{' '}
+                    <a
+                        href="https://www.tradingview.com/"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline underline-offset-2"
+                    >
+                        TradingView
+                    </a>
+                </p>
             </section>
 
             <aside className="flex flex-col gap-6">

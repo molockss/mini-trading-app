@@ -5,6 +5,7 @@ import { describeChange, formatPrice, priceChange } from '@trading/core';
 import { useLivePrice } from '@trading/core/react';
 import Link from 'next/link';
 import { ChangePill } from './ChangePill';
+import { LinkPending } from './LinkPending';
 import { LogoTile } from './LogoTile';
 import { PriceText } from './PriceText';
 import { Sparkline } from './Sparkline';
@@ -27,10 +28,12 @@ export function StockRow({ stock }: { stock: StockSummary }) {
                 <div className="min-w-0">
                     <Link
                         href={`/stocks/${stock.symbol}`}
+                        title={stock.name}
                         aria-label={`${stock.name}, ${stock.symbol}, ${formatPrice(price)}, ${describeChange(change)}`}
                         className="block truncate text-[16px] leading-6 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring"
                     >
                         {stock.name}
+                        <LinkPending />
                     </Link>
                     <span className="block text-[12px] leading-4 text-text-weak">
                         {stock.symbol}
@@ -39,7 +42,7 @@ export function StockRow({ stock }: { stock: StockSummary }) {
             </div>
             <Sparkline
                 points={stock.sparkline}
-                className="w-12 max-[419px]:hidden sm:w-16 lg:justify-self-end"
+                className="w-10 max-[339px]:hidden min-[420px]:w-12 sm:w-16 lg:justify-self-end"
             />
             <div className="flex min-w-22 flex-col items-end lg:contents">
                 <PriceText

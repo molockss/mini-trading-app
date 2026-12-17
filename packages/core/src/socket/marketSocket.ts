@@ -52,6 +52,7 @@ export function createMarketSocket(options: MarketSocketOptions) {
     let status: ConnectionStatus = 'idle';
     let attempt = 0;
     let syncQueued = false;
+    let awaitingHeartbeat = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let silenceTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -102,7 +103,10 @@ export function createMarketSocket(options: MarketSocketOptions) {
 
     function expectActivity(current: SocketLike) {
         clearTimeout(silenceTimer);
-        silenceTimer = setTimeout(() => abandon(current), silenceTimeoutMs);
+        silenceTimer = setTimeout(() => {
+            awaitingHeartbeat = true;
+            abandon(current);
+        }, silenceTimeoutMs);
     }
 
     function connect() {
@@ -117,7 +121,7 @@ export function createMarketSocket(options: MarketSocketOptions) {
 
         current.onopen = () => {
             sent.clear();
-            setStatus('live');
+            if (!awaitingHeartbeat) setStatus('live');
             expectActivity(current);
             sync();
         };
@@ -133,7 +137,11 @@ export function createMarketSocket(options: MarketSocketOptions) {
             }
             const parsed = serverMessageSchema.safeParse(payload);
             if (!parsed.success) return;
-            if (parsed.data.type === 'heartbeat') attempt = 0;
+            if (parsed.data.type === 'heartbeat') {
+                attempt = 0;
+                awaitingHeartbeat = false;
+                setStatus('live');
+            }
             if (parsed.data.type === 'tick') onTick(parsed.data);
         };
 

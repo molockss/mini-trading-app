@@ -14,7 +14,7 @@ export function createWatchlistStore(storage: WatchlistStorage) {
     const listeners = new Set<() => void>();
 
     function set(next: readonly string[]) {
-        symbols = next;
+        symbols = [...new Set(next)];
         listeners.forEach((listener) => listener());
     }
 

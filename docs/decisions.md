@@ -144,3 +144,13 @@ A read-only reviewer with no knowledge of the design found twelve bugs after the
 - **Why:** a reviewer can scan a QR code and run it. Everything that is hard (socket, stores, money, contracts) is imported from `packages/core` unchanged; the mobile app is screens and a storage adapter.
 - **Rejected:** a native chart library and MMKV (both need a custom build); sharing UI components between web and mobile (the two platforms share logic and tokens, not markup).
 - **Likely question:** "What did sharing the core cost?" One real thing: React Native's JavaScript engine has no compact number formatting, so "96.9M" came out as "96,862,297". Compact formatting is now written by hand in `money.ts` so both platforms print the same string.
+
+## 021: What the QA pass changed, and what it did not
+
+The QA agent drove the running app and failed the gate with two blockers and eight smaller findings. Fixed: the stored theme is re-applied on the client (it was lost on the 404 page), sparklines stay on phone widths, the status chip no longer says Live after a silent drop until a heartbeat proves it, duplicate and unknown watchlist entries are ignored, compact numbers no longer print "1000K", links and period switches show a pending cue, and the chart library's logo link is replaced by a text credit that is not a hidden tab stop.
+
+Left on purpose:
+
+- **Keyboard undo.** The Undo button in the toast is far down the tab order. Pressing the star again is the keyboard undo and it is one key away, so the toast stays a pointer convenience.
+- **No skeleton on the detail route.** Decision 013 trades it for a real 404. A pending bar on the link that was pressed covers the wait.
+- **Long company names truncate on phones.** The alternative was dropping the sparkline, which QA rightly rejected.

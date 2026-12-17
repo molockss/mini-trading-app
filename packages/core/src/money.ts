@@ -24,10 +24,16 @@ const UNITS = [
 ] as const;
 
 function compact(value: number, digits: number): string {
-    const unit = UNITS.find(([size]) => Math.abs(value) >= size);
-    if (!unit) return String(Math.round(value));
-    const scaled = (value / unit[0]).toFixed(digits);
-    return `${scaled.includes('.') ? scaled.replace(/\.?0+$/, '') : scaled}${unit[1]}`;
+    const trim = (text: string) => (text.includes('.') ? text.replace(/\.?0+$/, '') : text);
+    const index = UNITS.findIndex(([size]) => Math.abs(value) >= size);
+    if (index === -1) return String(Math.round(value));
+    const [size, suffix] = UNITS[index]!;
+    const scaled = (value / size).toFixed(digits);
+    const larger = UNITS[index - 1];
+    if (larger && Math.abs(Number(scaled)) >= 1000) {
+        return `${trim((value / larger[0]).toFixed(digits))}${larger[1]}`;
+    }
+    return `${trim(scaled)}${suffix}`;
 }
 
 const twoDecimals = new Intl.NumberFormat(LOCALE, {
