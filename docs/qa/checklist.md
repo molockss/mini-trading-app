@@ -1,6 +1,6 @@
 # QA acceptance checklist
 
-The `qa-guard` agent checks every item whose slice has landed. An item passes only when it was observed in the running app.
+The `qa-guard` agent checks every item whose slice has landed. An item passes only when it was observed in the running app. The boxes stay empty here on purpose: the agent reports each run against a commit in the session, and anything it fails becomes a fix commit or a line under known limits in the README.
 
 ## Slice 1: market server
 

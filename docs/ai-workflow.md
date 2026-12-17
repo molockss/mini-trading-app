@@ -22,7 +22,7 @@ Every slice goes through the same six steps:
 2. **Build.** That slice only, nothing ahead of it.
 3. **Gate.** `/slice-gate` runs format, lint, typecheck and tests, then the `qa-guard` agent tries to break the running app and the `reviewer` agent reads the diff cold.
 4. **Review.** I look at the result running, not only the diff, and reject what I would not ship. The first design was thrown out this way, and so was the first home screen.
-5. **Commit.** Small commits with a one-line message, pushed as they land.
+5. **Commit.** Small commits with a one-line message. In the first hour the server and core were built in one burst and split into commits afterwards, which is why several share a timestamp; from the web app onwards each commit follows its own gate, and the review and QA fixes are their own commits.
 6. **Log.** Decisions go into `docs/decisions.md`.
 
 ## Why no agent swarm
