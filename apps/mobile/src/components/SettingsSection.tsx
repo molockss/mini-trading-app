@@ -4,7 +4,13 @@ import { Children, Fragment } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { type, useTextStart, useTheme } from '@/lib/theme';
 
-export function SettingsSection({ label, children }: { label: string; children: ReactNode }) {
+interface SettingsSectionProps {
+    label: string;
+    hint?: string;
+    children: ReactNode;
+}
+
+export function SettingsSection({ label, hint, children }: SettingsSectionProps) {
     const palette = useTheme();
     const textStart = useTextStart();
 
@@ -31,6 +37,13 @@ export function SettingsSection({ label, children }: { label: string; children: 
                     </Fragment>
                 ))}
             </View>
+            {hint !== undefined && (
+                <Text
+                    style={[type('caption'), styles.label, textStart, { color: palette.textWeak }]}
+                >
+                    {hint}
+                </Text>
+            )}
         </View>
     );
 }

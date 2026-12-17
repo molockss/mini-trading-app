@@ -1,6 +1,6 @@
-import { useLocale } from '@trading/core/react';
+import { useConnectionStatus, useLocale } from '@trading/core/react';
 import type { ThemeColors } from '@trading/tokens';
-import { colors, onBrandColors, typography } from '@trading/tokens';
+import { colors, typography } from '@trading/tokens';
 import { directionOf } from '@trading/translations';
 import type { TextStyle } from 'react-native';
 import { Platform, useColorScheme } from 'react-native';
@@ -14,8 +14,8 @@ export function useTheme(): ThemeColors {
     return colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
 }
 
-export function useBrandTheme(): ThemeColors {
-    return onBrandColors(useTheme());
+export function usePriceColor(palette: ThemeColors): string {
+    return useConnectionStatus() === 'reconnecting' ? palette.textWeak : palette.text;
 }
 
 export function type(name: keyof typeof typography): TextStyle {

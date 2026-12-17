@@ -38,12 +38,19 @@ export function Message({ title, description, actionLabel, onAction, icon }: Mes
     );
 }
 
-export function SkeletonRows({ rows = 8 }: { rows?: number }) {
+export function Note({ children }: { children: string }) {
+    const palette = useTheme();
+    return (
+        <Text style={[type('caption'), styles.note, { color: palette.textWeak }]}>{children}</Text>
+    );
+}
+
+export function SkeletonRows({ rows = 8, label }: { rows?: number; label?: string }) {
     const palette = useTheme();
     const t = useTranslate();
     const block = { backgroundColor: palette.skeleton };
     return (
-        <View accessibilityLabel={t('list.loading')}>
+        <View accessible accessibilityLabel={label ?? t('list.loading')}>
             {Array.from({ length: rows }, (_, index) => (
                 <View key={index} style={styles.skeletonRow}>
                     <View style={[styles.tile, block]} />
@@ -71,5 +78,6 @@ const styles = StyleSheet.create({
     },
     tile: { width: 40, height: 40, borderRadius: radii.md },
     lines: { flex: 1, gap: 8 },
-    line: { height: 16, borderRadius: radii.sm }
+    line: { height: 16, borderRadius: radii.sm },
+    note: { textAlign: 'center', paddingVertical: 20, paddingHorizontal: 24 }
 });

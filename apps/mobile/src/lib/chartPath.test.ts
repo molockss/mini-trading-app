@@ -9,6 +9,13 @@ describe('chartPath', () => {
         expect(path.lastY).toBe(0);
     });
 
+    it('makes room for a baseline outside the series and reports where it sits', () => {
+        const path = chartPath([100, 200], 100, 50, 0, 0)!;
+        expect(path.baselineY).toBe(50);
+        expect(path.firstY).toBe(25);
+        expect(chartPath([100, 200], 100, 50, 0)!.baselineY).toBe(50);
+    });
+
     it('closes the area along the bottom edge', () => {
         expect(chartPath([1, 2, 3], 10, 10)!.area.endsWith('L10 10 L0 10 Z')).toBe(true);
     });

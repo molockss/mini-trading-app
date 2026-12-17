@@ -3,15 +3,16 @@ import { useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import { StyleSheet, Text, View } from 'react-native';
 import { tabular, type, useTheme } from '@/lib/theme';
+import { ExplainLabel } from './ExplainLabel';
 
 interface RangeBarProps {
-    label: string;
+    term: 'dayRange' | 'yearRange';
     low: number;
     high: number;
     current: number;
 }
 
-export function RangeBar({ label, low, high, current }: RangeBarProps) {
+export function RangeBar({ term, low, high, current }: RangeBarProps) {
     const palette = useTheme();
     const t = useTranslate();
     const floor = Math.min(low, current);
@@ -20,20 +21,24 @@ export function RangeBar({ label, low, high, current }: RangeBarProps) {
     const caption = [type('caption'), tabular, { color: palette.textWeak }];
 
     return (
-        <View
-            accessible
-            accessibilityLabel={t('detail.rangeLabel', {
-                label,
-                low: formatPrice(floor),
-                high: formatPrice(ceiling),
-                now: formatPrice(current)
-            })}
-            style={styles.range}
-        >
+        <View style={styles.range}>
             <View style={styles.labels}>
-                <Text style={caption}>{formatPrice(floor)}</Text>
-                <Text style={caption}>{label}</Text>
-                <Text style={caption}>{formatPrice(ceiling)}</Text>
+                <Text accessibilityElementsHidden importantForAccessibility="no" style={caption}>
+                    {formatPrice(floor)}
+                </Text>
+                <ExplainLabel
+                    term={term}
+                    variant="caption"
+                    accessibilityLabel={t('detail.rangeLabel', {
+                        label: t(`detail.${term}`),
+                        low: formatPrice(floor),
+                        high: formatPrice(ceiling),
+                        now: formatPrice(current)
+                    })}
+                />
+                <Text accessibilityElementsHidden importantForAccessibility="no" style={caption}>
+                    {formatPrice(ceiling)}
+                </Text>
             </View>
             <View style={[styles.track, { backgroundColor: palette.surfaceSunken }]}>
                 <View
@@ -53,7 +58,7 @@ export function RangeBar({ label, low, high, current }: RangeBarProps) {
 
 const styles = StyleSheet.create({
     range: { paddingVertical: 12, direction: 'ltr' },
-    labels: { flexDirection: 'row', justifyContent: 'space-between' },
+    labels: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     track: { height: 6, borderRadius: radii.full, marginTop: 10, marginHorizontal: 7 },
     marker: {
         position: 'absolute',

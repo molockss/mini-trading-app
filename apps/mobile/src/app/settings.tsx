@@ -6,8 +6,10 @@ import { DeveloperSettings } from '@/components/DeveloperSettings';
 import { SettingsRow } from '@/components/SettingsRow';
 import { SettingsSection } from '@/components/SettingsSection';
 import { StackHeader } from '@/components/StackHeader';
+import { Note } from '@/components/States';
 import { setAppearance, useAppearance } from '@/lib/appearance';
 import { useSetLocale } from '@/lib/locale';
+import { setNewInvestor, useNewInvestor } from '@/lib/newInvestor';
 import { APPEARANCES } from '@/lib/preferences';
 
 export default function SettingsScreen() {
@@ -15,6 +17,7 @@ export default function SettingsScreen() {
     const locale = useLocale();
     const setLocale = useSetLocale();
     const appearance = useAppearance();
+    const newInvestor = useNewInvestor();
     const insets = useSafeAreaInsets();
 
     return (
@@ -43,7 +46,15 @@ export default function SettingsScreen() {
                         />
                     ))}
                 </SettingsSection>
+                <SettingsSection label={t('settings.preview')} hint={t('settings.newInvestorHint')}>
+                    <SettingsRow
+                        label={t('settings.newInvestor')}
+                        toggled={newInvestor}
+                        onToggle={setNewInvestor}
+                    />
+                </SettingsSection>
                 {__DEV__ && <DeveloperSettings />}
+                <Note>{t('disclaimer.text')}</Note>
             </ScrollView>
         </View>
     );

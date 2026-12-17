@@ -1,10 +1,10 @@
 import type { Holding, StockSummary } from '@trading/core';
-import { formatPrice, positionOf } from '@trading/core';
+import { MICRO_SHARES, formatPrice, formatQuantity, positionOf } from '@trading/core';
 import { useLivePrice, useTranslate } from '@trading/core/react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { isolate } from '@/lib/bidi';
-import { numeric, tabular, type, useTextStart, useTheme } from '@/lib/theme';
+import { numeric, tabular, type, usePriceColor, useTextStart, useTheme } from '@/lib/theme';
 import { ChangeText } from './ChangeText';
 import { LogoTile } from './LogoTile';
 
@@ -12,10 +12,13 @@ export function HoldingRow({ holding, stock }: { holding: Holding; stock: StockS
     const palette = useTheme();
     const t = useTranslate();
     const textStart = useTextStart();
+    const priceColor = usePriceColor(palette);
     const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
     const price = quote?.price ?? stock.price;
     const position = positionOf(holding, price, stock.previousClose);
-    const shares = t('holdings.shares', { count: holding.shares });
+    const shares = t(holding.quantity === MICRO_SHARES ? 'holdings.share' : 'holdings.shares', {
+        count: formatQuantity(holding.quantity)
+    });
 
     return (
         <Pressable
@@ -43,7 +46,7 @@ export function HoldingRow({ holding, stock }: { holding: Holding; stock: StockS
                 </Text>
             </View>
             <View style={styles.value}>
-                <Text style={[type('bodyStrong'), numeric, { color: palette.text }]}>
+                <Text style={[type('bodyStrong'), numeric, { color: priceColor }]}>
                     {formatPrice(position.value)}
                 </Text>
                 <ChangeText change={position.today} palette={palette} showAmount />

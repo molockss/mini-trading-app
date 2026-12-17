@@ -14,9 +14,15 @@ interface LineChartProps {
     period: Period;
     direction: Direction;
     label: string;
+    height?: number;
+    flatFill?: boolean;
+    baseline?: number | undefined;
+    baselineLabel?: string | undefined;
 }
 
-const HEIGHT = 220;
+const DEFAULT_HEIGHT = 220;
+const FLAT_FILL_OPACITY = 0.1;
+const BASELINE_LABEL_HEIGHT = 16;
 const LABEL_WIDTH = 150;
 
 const TIME: Record<Period, Intl.DateTimeFormatOptions> = {
@@ -28,7 +34,16 @@ const TIME: Record<Period, Intl.DateTimeFormatOptions> = {
     ALL: { month: 'short', year: 'numeric' }
 };
 
-export function LineChart({ points, period, direction, label }: LineChartProps) {
+export function LineChart({
+    points,
+    period,
+    direction,
+    label,
+    height = DEFAULT_HEIGHT,
+    flatFill,
+    baseline,
+    baselineLabel
+}: LineChartProps) {
     const palette = useTheme();
     const locale = useLocale();
     const t = useTranslate();
@@ -66,8 +81,9 @@ export function LineChart({ points, period, direction, label }: LineChartProps) 
     const path = chartPath(
         points.map((point) => point.p),
         width,
-        HEIGHT,
-        12
+        height,
+        12,
+        baseline
     );
     const color = { up: palette.positive, down: palette.negative, flat: palette.textWeak }[
         direction
@@ -83,24 +99,28 @@ export function LineChart({ points, period, direction, label }: LineChartProps) 
             accessibilityLabel={label}
             accessibilityHint={t('detail.scrubHint')}
             onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-            style={styles.chart}
+            style={[styles.chart, { height }]}
             {...scrub.panHandlers}
         >
             {path && (
-                <Svg width={width} height={HEIGHT} pointerEvents="none">
+                <Svg width={width} height={height} pointerEvents="none">
                     <Defs>
                         <LinearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
                             <Stop offset="0" stopColor={color} stopOpacity={0.2} />
                             <Stop offset="1" stopColor={color} stopOpacity={0} />
                         </LinearGradient>
                     </Defs>
-                    <Path d={path.area} fill="url(#chartFill)" />
+                    <Path
+                        d={path.area}
+                        fill={flatFill ? color : 'url(#chartFill)'}
+                        fillOpacity={flatFill ? FLAT_FILL_OPACITY : 1}
+                    />
                     {period === '1D' && (
                         <Line
                             x1={0}
                             x2={width}
-                            y1={path.firstY}
-                            y2={path.firstY}
+                            y1={path.baselineY}
+                            y2={path.baselineY}
                             stroke={palette.textDisabled}
                             strokeDasharray="2 4"
                         />
@@ -119,7 +139,7 @@ export function LineChart({ points, period, direction, label }: LineChartProps) 
                                 x1={focus[0]}
                                 x2={focus[0]}
                                 y1={0}
-                                y2={HEIGHT}
+                                y2={height}
                                 stroke={palette.border}
                             />
                             <Circle
@@ -135,6 +155,24 @@ export function LineChart({ points, period, direction, label }: LineChartProps) 
                         <Circle cx={width - 4} cy={path.lastY} r={4} fill={color} />
                     )}
                 </Svg>
+            )}
+            {path && baselineLabel && !focus && (
+                <Text
+                    style={[
+                        type('caption'),
+                        styles.baseline,
+                        {
+                            top:
+                                path.baselineY > BASELINE_LABEL_HEIGHT + 2
+                                    ? path.baselineY - BASELINE_LABEL_HEIGHT - 2
+                                    : path.baselineY + 2,
+                            color: palette.textWeak,
+                            backgroundColor: palette.background
+                        }
+                    ]}
+                >
+                    {baselineLabel}
+                </Text>
             )}
             {focus && focusPoint && (
                 <View
@@ -166,7 +204,14 @@ export function LineChart({ points, period, direction, label }: LineChartProps) 
 }
 
 const styles = StyleSheet.create({
-    chart: { height: HEIGHT, direction: 'ltr' },
+    chart: { direction: 'ltr' },
+    baseline: {
+        position: 'absolute',
+        right: 12,
+        paddingHorizontal: 4,
+        borderRadius: radii.sm,
+        overflow: 'hidden'
+    },
     label: {
         position: 'absolute',
         top: 0,

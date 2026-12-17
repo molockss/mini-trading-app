@@ -3,6 +3,7 @@ export interface ChartPath {
     area: string;
     coords: ReadonlyArray<readonly [number, number]>;
     firstY: number;
+    baselineY: number;
     lastY: number;
 }
 
@@ -10,13 +11,15 @@ export function chartPath(
     values: readonly number[],
     width: number,
     height: number,
-    padding = 4
+    padding = 4,
+    baseline?: number
 ): ChartPath | null {
     const first = values[0];
     if (first === undefined || values.length < 2 || width <= 0 || height <= 0) return null;
 
-    const low = Math.min(...values);
-    const range = Math.max(...values) - low || 1;
+    const scaled = baseline === undefined ? values : [...values, baseline];
+    const low = Math.min(...scaled);
+    const range = Math.max(...scaled) - low || 1;
     const x = (index: number) => (index / (values.length - 1)) * width;
     const y = (value: number) =>
         height - padding - ((value - low) / range) * (height - padding * 2);
@@ -31,6 +34,7 @@ export function chartPath(
         area: `${line} L${width} ${height} L0 ${height} Z`,
         coords,
         firstY: y(first),
+        baselineY: y(baseline ?? first),
         lastY: y(values.at(-1)!)
     };
 }

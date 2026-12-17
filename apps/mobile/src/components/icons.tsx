@@ -116,3 +116,52 @@ export function CheckIcon({ color, size = 20 }: IconProps) {
         </Svg>
     );
 }
+
+export function CloseIcon({ color, size = 24 }: IconProps) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+            <Path d="m6 6 12 12M18 6 6 18" stroke={color} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+    );
+}
+
+export function ForwardIcon({
+    color,
+    size = 20,
+    direction
+}: IconProps & { direction: 'ltr' | 'rtl' }) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+            <Path
+                d={direction === 'rtl' ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7'}
+                stroke={color}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </Svg>
+    );
+}
+
+export function ChevronDownIcon({ color, size = 16 }: IconProps) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+            <Path
+                d="m5 9 7 7 7-7"
+                stroke={color}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </Svg>
+    );
+}
+
+export function InfoIcon({ color, size = 14 }: IconProps) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+            <Path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" stroke={color} strokeWidth={2} />
+            <Path d="M12 11v5.5M12 7.5v.01" stroke={color} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+    );
+}

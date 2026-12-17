@@ -2,18 +2,9 @@ import { radii, tileHue } from '@trading/tokens';
 import { StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { fonts } from '@/lib/theme';
 
-export function LogoTile({
-    symbol,
-    size = 40,
-    dark
-}: {
-    symbol: string;
-    size?: number;
-    dark?: boolean;
-}) {
-    const scheme = useColorScheme();
+export function LogoTile({ symbol, size = 40 }: { symbol: string; size?: number }) {
     const hue = tileHue(symbol);
-    const onDark = dark ?? scheme === 'dark';
+    const onDark = useColorScheme() === 'dark';
 
     return (
         <View

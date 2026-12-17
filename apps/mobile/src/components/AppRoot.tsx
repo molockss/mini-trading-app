@@ -3,6 +3,7 @@ import {
     ReadexPro_600SemiBold,
     useFonts
 } from '@expo-google-fonts/readex-pro';
+import { useRefetchOnResync } from '@trading/core/react';
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +12,7 @@ import { AppState } from 'react-native';
 import { restoreAppearance } from '@/lib/appearance';
 import { marketClient } from '@/lib/client';
 import { useLocaleReady } from '@/lib/locale';
+import { restoreNewInvestor } from '@/lib/newInvestor';
 import { useTheme } from '@/lib/theme';
 import { DirectionView } from './DirectionView';
 import { SplashIntro } from './SplashIntro';
@@ -19,12 +21,15 @@ export function AppRoot() {
     const palette = useTheme();
     const [fontsLoaded, fontError] = useFonts({ ReadexPro_500Medium, ReadexPro_600SemiBold });
     const localeReady = useLocaleReady();
-    const [appearanceReady, setAppearanceReady] = useState(false);
+    const [preferencesReady, setPreferencesReady] = useState(false);
     const [introDone, setIntroDone] = useState(false);
-    const ready = (fontsLoaded || fontError !== null) && localeReady && appearanceReady;
+    useRefetchOnResync();
+    const ready = (fontsLoaded || fontError !== null) && localeReady && preferencesReady;
 
     useEffect(() => {
-        void restoreAppearance().finally(() => setAppearanceReady(true));
+        void Promise.all([restoreAppearance(), restoreNewInvestor()]).finally(() =>
+            setPreferencesReady(true)
+        );
     }, []);
 
     useEffect(() => {

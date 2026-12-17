@@ -7,13 +7,17 @@ import { type, useTheme } from '@/lib/theme';
 
 export function PeriodSelector({
     value,
-    onChange
+    onChange,
+    emphasis
 }: {
     value: Period;
     onChange(next: Period): void;
+    emphasis?: boolean;
 }) {
     const palette = useTheme();
     const t = useTranslate();
+    const selectedFill = emphasis ? palette.brand : palette.surfaceSunken;
+    const selectedText = emphasis ? palette.brandForeground : palette.text;
     return (
         <View
             accessibilityRole="radiogroup"
@@ -31,13 +35,13 @@ export function PeriodSelector({
                         onPress={() => onChange(period)}
                         style={[
                             styles.option,
-                            { backgroundColor: selected ? palette.surfaceSunken : 'transparent' }
+                            { backgroundColor: selected ? selectedFill : 'transparent' }
                         ]}
                     >
                         <Text
                             style={[
                                 type('label'),
-                                { color: selected ? palette.text : palette.textWeak }
+                                { color: selected ? selectedText : palette.textWeak }
                             ]}
                         >
                             {t(`period.${period}.short`)}

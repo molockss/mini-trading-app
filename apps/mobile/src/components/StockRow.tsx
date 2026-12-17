@@ -2,7 +2,9 @@ import type { StockSummary } from '@trading/core';
 import { describeChange, formatPrice, priceChange } from '@trading/core';
 import { useLivePrice, useTranslate } from '@trading/core/react';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { stockRowHeight } from '@/lib/listLabels';
 import { type, useTextStart, useTheme } from '@/lib/theme';
 import { ChangeText } from './ChangeText';
 import { LogoTile } from './LogoTile';
@@ -10,16 +12,22 @@ import { PriceText } from './PriceText';
 import { Sparkline } from './Sparkline';
 import { StarButton } from './StarButton';
 
-export function StockRow({ stock }: { stock: StockSummary }) {
+export const StockRow = memo(function StockRow({ stock }: { stock: StockSummary }) {
     const palette = useTheme();
     const t = useTranslate();
     const textStart = useTextStart();
+    const { fontScale } = useWindowDimensions();
     const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
     const price = quote?.price ?? stock.price;
     const change = priceChange(price, stock.previousClose);
 
     return (
-        <View style={[styles.row, { borderBottomColor: palette.border }]}>
+        <View
+            style={[
+                styles.row,
+                { height: stockRowHeight(fontScale), borderBottomColor: palette.border }
+            ]}
+        >
             <Pressable
                 accessibilityRole="link"
                 accessibilityLabel={t('list.rowLabel', {
@@ -54,7 +62,7 @@ export function StockRow({ stock }: { stock: StockSummary }) {
             <StarButton symbol={stock.symbol} name={stock.name} />
         </View>
     );
-}
+});
 
 const styles = StyleSheet.create({
     row: {
@@ -64,7 +72,7 @@ const styles = StyleSheet.create({
         paddingEnd: 4,
         borderBottomWidth: StyleSheet.hairlineWidth
     },
-    main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+    main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch' },
     name: { flex: 1, minWidth: 0 },
     price: { alignItems: 'flex-end', minWidth: 84 }
 });
