@@ -39,7 +39,7 @@ export function StockRow({ stock }: { stock: StockSummary }) {
             </div>
             <Sparkline
                 points={stock.sparkline}
-                className="max-[359px]:hidden lg:justify-self-end"
+                className="w-12 max-[419px]:hidden sm:w-16 lg:justify-self-end"
             />
             <div className="flex min-w-22 flex-col items-end lg:contents">
                 <PriceText

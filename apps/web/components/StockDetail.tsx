@@ -43,8 +43,8 @@ export function StockDetail({ stock }: { stock: Stock }) {
     };
 
     return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <section className="-mx-4 border-y border-border bg-surface px-4 py-5 sm:mx-0 sm:rounded-lg sm:border sm:px-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <section className="-mx-4 min-w-0 border-y border-border bg-surface px-4 py-5 sm:mx-0 sm:rounded-lg sm:border sm:px-6">
                 <div className="flex items-center gap-3">
                     <LogoTile symbol={stock.symbol} className="size-12 text-[14px]" />
                     <div className="min-w-0 flex-1">
