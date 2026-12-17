@@ -2,7 +2,8 @@
 
 import type { Holding, StockSummary } from '@trading/core';
 import { formatPrice, priceChange } from '@trading/core';
-import { useLivePrice, usePortfolio } from '@trading/core/react';
+import { useConnectionStatus, useLivePrice, usePortfolio, useTranslate } from '@trading/core/react';
+import { cn } from '@/lib/cn';
 import Link from 'next/link';
 import { ChangePill } from './ChangePill';
 import { MarketStatus } from './MarketStatus';
@@ -35,7 +36,10 @@ function MoverCard({ stock }: { stock: StockSummary }) {
                     <span className="block font-display text-[14px] leading-5 font-semibold">
                         {stock.symbol}
                     </span>
-                    <span className="block truncate text-[12px] leading-4 text-text-weak">
+                    <span
+                        dir="ltr"
+                        className="block truncate text-[12px] leading-4 text-text-weak rtl:text-right"
+                    >
                         {stock.name}
                     </span>
                     <LinkPending />
@@ -52,6 +56,8 @@ function MoverCard({ stock }: { stock: StockSummary }) {
 
 export function MarketHero({ stocks, holdings }: { stocks: StockSummary[]; holdings: Holding[] }) {
     const { value, today, allTime } = usePortfolio(holdings, stocks);
+    const stale = useConnectionStatus() === 'reconnecting';
+    const t = useTranslate();
 
     return (
         <section
@@ -64,32 +70,49 @@ export function MarketHero({ stocks, holdings }: { stocks: StockSummary[]; holdi
                         id="portfolio-title"
                         className="text-[14px] leading-5 font-medium text-text-weak"
                     >
-                        Portfolio value
+                        {t('portfolio.value')}
                     </h1>
-                    <p className="mt-1 font-display text-[36px] leading-11 font-semibold tabular-nums sm:text-[44px] sm:leading-13">
+                    <p
+                        dir="ltr"
+                        className={cn(
+                            'mt-1 w-fit font-display text-[36px] leading-11 font-semibold tabular-nums sm:text-[44px] sm:leading-13',
+                            { 'text-text-weak': stale }
+                        )}
+                    >
                         {formatPrice(value)}
                     </p>
-                    <ChangePill change={today} showAmount suffix="today" className="mt-1" />
+                    <ChangePill
+                        change={today}
+                        showAmount
+                        suffix={t('portfolio.today')}
+                        className="mt-1"
+                    />
                 </div>
                 <MarketStatus />
             </div>
 
             <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3 border-t border-border pt-4">
                 <div>
-                    <dt className="text-[12px] leading-4 text-text-weak">All-time return</dt>
+                    <dt className="text-[12px] leading-4 text-text-weak">
+                        {t('portfolio.allTime')}
+                    </dt>
                     <dd className="mt-1">
                         <ChangePill change={allTime} showAmount />
                     </dd>
                 </div>
                 <div>
-                    <dt className="text-[12px] leading-4 text-text-weak">Holdings</dt>
+                    <dt className="text-[12px] leading-4 text-text-weak">
+                        {t('portfolio.holdings')}
+                    </dt>
                     <dd className="mt-1 text-[14px] leading-5 font-medium tabular-nums">
-                        {holdings.length} stocks
+                        {t('portfolio.count', { count: holdings.length })}
                     </dd>
                 </div>
             </dl>
 
-            <h2 className="mt-6 text-[14px] leading-5 font-medium text-text-weak">Top movers</h2>
+            <h2 className="mt-6 text-[14px] leading-5 font-medium text-text-weak">
+                {t('portfolio.movers')}
+            </h2>
             <ul className="-mx-5 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
                 {topMovers(stocks).map((stock) => (
                     <MoverCard key={stock.symbol} stock={stock} />

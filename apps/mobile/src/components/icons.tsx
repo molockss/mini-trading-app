@@ -66,3 +66,53 @@ export function SearchIcon({ color, size = 20 }: IconProps) {
         </Svg>
     );
 }
+
+export function GearIcon({ color, size = 24 }: IconProps) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+            <Path
+                d="M10.99 3.46h2.02l.53 2.33 1.76.73 2.02-1.27 1.43 1.43-1.27 2.02.73 1.76 2.33.53v2.02l-2.33.53-.73 1.76 1.27 2.02-1.43 1.43-2.02-1.27-1.76.73-.53 2.33h-2.02l-.53-2.33-1.76-.73-2.02 1.27-1.43-1.43 1.27-2.02-.73-1.76-2.33-.53v-2.02l2.33-.53.73-1.76-1.27-2.02 1.43-1.43 2.02 1.27 1.76-.73.53-2.33Z"
+                stroke={color}
+                strokeWidth={1.75}
+                strokeLinejoin="round"
+            />
+            <Path
+                d="M12 14.75a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5Z"
+                stroke={color}
+                strokeWidth={1.75}
+            />
+        </Svg>
+    );
+}
+
+export function BackIcon({
+    color,
+    size = 24,
+    direction
+}: IconProps & { direction: 'ltr' | 'rtl' }) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+            <Path
+                d={direction === 'rtl' ? 'm9 5 7 7-7 7' : 'm15 5-7 7 7 7'}
+                stroke={color}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </Svg>
+    );
+}
+
+export function CheckIcon({ color, size = 20 }: IconProps) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+            <Path
+                d="m5 12.5 4.5 4.5L19 7.5"
+                stroke={color}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </Svg>
+    );
+}

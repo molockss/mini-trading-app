@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
 import { AlertIcon } from './icons';
 
@@ -11,6 +12,8 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({ message, onRetry, retrying, className }: ErrorStateProps) {
+    const t = useTranslate();
+
     return (
         <div
             role="alert"
@@ -27,7 +30,7 @@ export function ErrorState({ message, onRetry, retrying, className }: ErrorState
                 disabled={retrying}
                 className="min-h-11 rounded-md px-3 text-[14px] leading-5 font-medium text-primary disabled:text-text-disabled"
             >
-                {retrying ? 'Trying again' : 'Try again'}
+                {t(retrying ? 'error.retrying' : 'error.retry')}
             </button>
         </div>
     );

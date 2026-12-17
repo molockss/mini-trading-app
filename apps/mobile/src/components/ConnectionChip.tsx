@@ -1,17 +1,19 @@
 import type { ConnectionStatus } from '@trading/core';
-import { useConnectionStatus } from '@trading/core/react';
+import { useConnectionStatus, useTranslate } from '@trading/core/react';
 import type { ThemeColors } from '@trading/tokens';
+import type { MessageKey } from '@trading/translations';
 import { StyleSheet, Text, View } from 'react-native';
 import { type } from '@/lib/theme';
 
-const LABELS: Record<ConnectionStatus, string> = {
-    idle: 'Offline',
-    connecting: 'Connecting',
-    live: 'Live',
-    reconnecting: 'Reconnecting'
+export const STATUS_LABELS: Record<ConnectionStatus, MessageKey> = {
+    idle: 'status.offline',
+    connecting: 'status.connecting',
+    live: 'status.live',
+    reconnecting: 'status.reconnecting'
 };
 
 export function ConnectionChip({ palette }: { palette: ThemeColors }) {
+    const t = useTranslate();
     const status = useConnectionStatus();
     const color = {
         idle: palette.stale,
@@ -23,7 +25,9 @@ export function ConnectionChip({ palette }: { palette: ThemeColors }) {
     return (
         <View accessibilityRole="text" accessibilityLiveRegion="polite" style={styles.chip}>
             <View style={[styles.dot, { backgroundColor: color }]} />
-            <Text style={[type('label'), { color: palette.textWeak }]}>{LABELS[status]}</Text>
+            <Text style={[type('label'), { color: palette.textWeak }]}>
+                {t(STATUS_LABELS[status])}
+            </Text>
         </View>
     );
 }

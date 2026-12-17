@@ -1,3 +1,4 @@
+import { useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
@@ -6,32 +7,37 @@ import { SearchIcon } from '@/components/icons';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Message } from '@/components/States';
 import { StockList } from '@/components/StockList';
-import { fonts, type, useTheme } from '@/lib/theme';
+import { fonts, type, useTextStart, useTheme } from '@/lib/theme';
 
 export default function MarketsScreen() {
     const palette = useTheme();
+    const t = useTranslate();
+    const textStart = useTextStart();
     const [query, setQuery] = useState('');
     const term = query.trim().toLowerCase();
 
     return (
         <SafeAreaView edges={['top']} style={styles.screen}>
             <ScreenHeader />
-            <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>
-                Markets
+            <Text
+                accessibilityRole="header"
+                style={[styles.title, textStart, { color: palette.text }]}
+            >
+                {t('nav.markets')}
             </Text>
             <View style={[styles.search, { backgroundColor: palette.surfaceSunken }]}>
                 <SearchIcon color={palette.textWeak} />
                 <TextInput
                     value={query}
                     onChangeText={setQuery}
-                    placeholder="Search name or ticker"
+                    placeholder={t('list.searchPlaceholder')}
                     placeholderTextColor={palette.textWeak}
-                    accessibilityLabel="Search stocks"
+                    accessibilityLabel={t('list.search')}
                     autoCapitalize="none"
                     autoCorrect={false}
                     clearButtonMode="while-editing"
                     returnKeyType="search"
-                    style={[type('body'), styles.input, { color: palette.text }]}
+                    style={[type('body'), styles.input, textStart, { color: palette.text }]}
                 />
             </View>
             <StockList
@@ -47,13 +53,13 @@ export default function MarketsScreen() {
                 empty={
                     term ? (
                         <Message
-                            title="No matches"
-                            description={`Nothing matches "${query.trim()}".`}
-                            actionLabel="Clear search"
+                            title={t('list.noMatches')}
+                            description={t('list.noMatchesFor', { query: query.trim() })}
+                            actionLabel={t('list.clearSearch')}
                             onAction={() => setQuery('')}
                         />
                     ) : (
-                        <Message title="No stocks to show" />
+                        <Message title={t('list.none')} />
                     )
                 }
             />

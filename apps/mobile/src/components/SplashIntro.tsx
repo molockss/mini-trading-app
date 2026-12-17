@@ -1,3 +1,4 @@
+import { useLocale } from '@trading/core/react';
 import { brand, colors } from '@trading/tokens';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
@@ -7,12 +8,8 @@ import { BrandMark } from './BrandMark';
 const MARK_SIZE = 96;
 const palette = colors.light;
 
-function tagline(): string {
-    const locale = Intl.DateTimeFormat().resolvedOptions().locale;
-    return locale.startsWith('ar') ? brand.tagline.ar : brand.tagline.en;
-}
-
 export function SplashIntro({ onDone }: { onDone(): void }) {
+    const tagline = brand.tagline[useLocale()];
     const bowl = useRef(new Animated.Value(0)).current;
     const dot = useRef(new Animated.Value(0)).current;
     const line = useRef(new Animated.Value(0)).current;
@@ -54,7 +51,7 @@ export function SplashIntro({ onDone }: { onDone(): void }) {
     return (
         <Animated.View
             accessible
-            accessibilityLabel={`${brand.name}. ${tagline()}`}
+            accessibilityLabel={`${brand.name}. ${tagline}`}
             style={[StyleSheet.absoluteFill, styles.screen, { opacity: screen }]}
         >
             <View style={styles.mark}>
@@ -92,7 +89,7 @@ export function SplashIntro({ onDone }: { onDone(): void }) {
                     <BrandMark size={MARK_SIZE} dot={palette.brandAccent} />
                 </Animated.View>
             </View>
-            <Animated.Text style={[styles.tagline, { opacity: line }]}>{tagline()}</Animated.Text>
+            <Animated.Text style={[styles.tagline, { opacity: line }]}>{tagline}</Animated.Text>
         </Animated.View>
     );
 }

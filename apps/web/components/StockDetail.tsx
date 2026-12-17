@@ -3,10 +3,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { Holding, Period, StockDetail as Stock } from '@trading/core';
 import { describeChange, formatPrice, priceChange } from '@trading/core';
-import { historyQuery, useLivePrice, useMarketClient } from '@trading/core/react';
+import { historyQuery, useLivePrice, useMarketClient, useTranslate } from '@trading/core/react';
 import { useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/cn';
-import { DEFAULT_PERIOD, PERIOD_LABELS, parsePeriod } from '@/lib/periods';
+import { DEFAULT_PERIOD, parsePeriod } from '@/lib/periods';
 import { ChangePill } from './ChangePill';
 import { ErrorState } from './ErrorState';
 import { LogoTile } from './LogoTile';
@@ -34,7 +34,8 @@ export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holdin
     const shownPeriod = history.data?.period ?? DEFAULT_PERIOD;
     const base = history.data?.points[0]?.p ?? stock.previousClose;
     const change = priceChange(price, base);
-    const periodLabel = PERIOD_LABELS[shownPeriod].change;
+    const t = useTranslate();
+    const periodLabel = t(`period.${shownPeriod}.change`);
 
     const setPeriod = (next: Period) => {
         const updated = new URLSearchParams(params);
@@ -50,14 +51,17 @@ export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holdin
                 <div className="flex items-center gap-3">
                     <LogoTile symbol={stock.symbol} className="size-12 text-[14px]" />
                     <div className="min-w-0 flex-1">
-                        <h1 className="truncate font-display text-[20px] leading-7 font-semibold">
+                        <h1
+                            dir="ltr"
+                            className="truncate font-display text-[20px] leading-7 font-semibold rtl:text-right"
+                        >
                             {stock.name}
                         </h1>
                         <p className="text-[12px] leading-4 text-text-weak">
                             {stock.symbol} · {stock.exchange}
                         </p>
                     </div>
-                    <StarButton symbol={stock.symbol} name={stock.name} className="-mr-2" />
+                    <StarButton symbol={stock.symbol} name={stock.name} className="-me-2" />
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -75,7 +79,7 @@ export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holdin
                     {history.isPending && <ChartSkeleton />}
                     {history.isError && !history.data && (
                         <ErrorState
-                            message="We couldn't load this chart."
+                            message={t('detail.chartFailed')}
                             onRetry={() => void history.refetch()}
                             retrying={history.isFetching}
                             className="h-60 py-0 lg:h-80"
@@ -93,14 +97,19 @@ export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holdin
                                 period={history.data.period}
                                 direction={change.direction}
                                 live={quote}
-                                label={`${stock.name} price, ${periodLabel}, now ${formatPrice(price)}, ${describeChange(change)}`}
+                                label={t('detail.chartLabel', {
+                                    name: stock.name,
+                                    period: periodLabel,
+                                    price: formatPrice(price),
+                                    change: describeChange(change, t)
+                                })}
                             />
                         </div>
                     )}
                 </div>
                 <PeriodSelector value={period} onChange={setPeriod} className="mt-3" />
                 <p className="mt-3 text-[12px] leading-4 text-text-weak">
-                    Charts by{' '}
+                    {t('detail.chartsBy')}{' '}
                     <a
                         href="https://www.tradingview.com/"
                         target="_blank"
@@ -121,15 +130,15 @@ export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holdin
                     />
                 )}
                 <section className="rounded-lg border border-border bg-surface px-4 pt-2 pb-1 sm:px-6">
-                    <h2 className="sr-only">Key statistics</h2>
+                    <h2 className="sr-only">{t('detail.keyStats')}</h2>
                     <RangeBar
-                        label="Day range"
+                        label={t('detail.dayRange')}
                         low={stock.stats.dayLow}
                         high={stock.stats.dayHigh}
                         current={price}
                     />
                     <RangeBar
-                        label="52-week range"
+                        label={t('detail.yearRange')}
                         low={stock.stats.yearLow}
                         high={stock.stats.yearHigh}
                         current={price}
@@ -137,8 +146,10 @@ export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holdin
                     <StatsGrid stats={stock.stats} previousClose={stock.previousClose} />
                 </section>
                 <section className="rounded-lg border border-border bg-surface px-4 py-4 sm:px-6">
-                    <h2 className="text-[14px] leading-5 font-medium">About</h2>
-                    <p className="mt-1 text-text-weak">{stock.about}</p>
+                    <h2 className="text-[14px] leading-5 font-medium">{t('detail.about')}</h2>
+                    <p dir="ltr" className="mt-1 text-text-weak rtl:text-right">
+                        {stock.about}
+                    </p>
                 </section>
             </aside>
         </div>

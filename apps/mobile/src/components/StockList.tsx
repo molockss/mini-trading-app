@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { StockSummary } from '@trading/core';
-import { stocksQuery, useMarketClient } from '@trading/core/react';
+import { stocksQuery, useMarketClient, useTranslate } from '@trading/core/react';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { useTheme } from '@/lib/theme';
@@ -17,6 +17,7 @@ interface StockListProps {
 
 export function StockList({ select, waiting, header, renderRow, empty }: StockListProps) {
     const palette = useTheme();
+    const t = useTranslate();
     const { api } = useMarketClient();
     const stocks = useQuery(stocksQuery(api));
 
@@ -24,9 +25,9 @@ export function StockList({ select, waiting, header, renderRow, empty }: StockLi
     if (stocks.isError) {
         return (
             <Message
-                title="We couldn't load prices."
-                description="Check that the market server is running and reachable from this device."
-                actionLabel="Try again"
+                title={t('error.prices')}
+                description={t('error.serverHint')}
+                actionLabel={t('error.retry')}
                 onAction={() => void stocks.refetch()}
             />
         );

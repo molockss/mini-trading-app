@@ -1,4 +1,7 @@
+'use client';
+
 import { formatPrice } from '@trading/core';
+import { useTranslate } from '@trading/core/react';
 
 interface RangeBarProps {
     label: string;
@@ -10,12 +13,19 @@ interface RangeBarProps {
 export function RangeBar({ label, low, high, current }: RangeBarProps) {
     const floor = Math.min(low, current);
     const ceiling = Math.max(high, current);
+    const t = useTranslate();
     const position = ceiling === floor ? 50 : ((current - floor) / (ceiling - floor)) * 100;
 
     return (
         <div
             role="img"
-            aria-label={`${label}: low ${formatPrice(floor)}, high ${formatPrice(ceiling)}, now ${formatPrice(current)}`}
+            aria-label={t('detail.rangeLabel', {
+                label,
+                low: formatPrice(floor),
+                high: formatPrice(ceiling),
+                now: formatPrice(current)
+            })}
+            dir="ltr"
             className="py-3"
         >
             <div className="flex items-baseline justify-between text-[12px] leading-4 text-text-weak">

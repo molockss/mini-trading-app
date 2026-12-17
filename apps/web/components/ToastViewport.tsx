@@ -13,7 +13,7 @@ export function ToastViewport() {
             {toast && (
                 <div
                     key={toast.id}
-                    className="pointer-events-auto flex min-h-11 animate-toast-in items-center gap-4 rounded-full bg-toast-background py-2 pr-2 pl-5 text-[14px] leading-5 font-medium text-toast-foreground shadow-raised"
+                    className="pointer-events-auto flex min-h-11 animate-toast-in items-center gap-4 rounded-full bg-toast-background py-2 ps-5 pe-2 text-[14px] leading-5 font-medium text-toast-foreground shadow-raised"
                 >
                     {toast.message}
                     {toast.action ? (

@@ -1,5 +1,9 @@
 import { brand, brandMark } from '@trading/tokens';
+import type { Locale } from '@trading/translations';
+import { createTranslator } from '@trading/translations';
 import Link from 'next/link';
+import { cn } from '@/lib/cn';
+import { LanguageToggle } from './LanguageToggle';
 import { NavLinks } from './NavLinks';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -15,27 +19,42 @@ function Mark() {
     );
 }
 
-export function TopBar() {
+export function TopBar({ locale }: { locale: Locale }) {
+    const t = createTranslator(locale);
+    const arabic = locale === 'ar';
+
     return (
         <header className="sticky top-0 z-30 border-b border-border bg-surface">
             <div className="mx-auto flex h-14 w-full max-w-[1120px] items-center justify-between px-4 sm:px-6 lg:h-16 lg:px-8">
                 <Link
                     href="/"
-                    aria-label="Numo, home"
+                    aria-label={t('nav.brand')}
                     className="flex items-center gap-2.5 rounded-md font-display"
                 >
                     <Mark />
-                    <span className="text-[20px] leading-7 font-semibold tracking-wide">NUMO</span>
                     <span
-                        lang="ar"
-                        dir="rtl"
-                        className="text-[20px] leading-7 font-medium text-text-weak max-sm:hidden"
+                        lang={arabic ? 'ar' : 'en'}
+                        className={cn('text-[20px] leading-7 font-semibold max-[359px]:hidden', {
+                            'tracking-wide': !arabic
+                        })}
                     >
-                        {brand.arabicName}
+                        {arabic ? brand.arabicName : 'NUMO'}
+                    </span>
+                    <span
+                        lang={arabic ? 'en' : 'ar'}
+                        className={cn(
+                            'text-[20px] leading-7 font-medium text-text-weak max-sm:hidden',
+                            {
+                                'text-[16px] tracking-wide': arabic
+                            }
+                        )}
+                    >
+                        {arabic ? 'NUMO' : brand.arabicName}
                     </span>
                 </Link>
-                <div className="flex items-center gap-1 sm:gap-3">
+                <div className="flex items-center sm:gap-2">
                     <NavLinks />
+                    <LanguageToggle locale={locale} />
                     <ThemeToggle />
                 </div>
             </div>

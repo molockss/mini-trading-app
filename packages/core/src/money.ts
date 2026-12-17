@@ -1,3 +1,5 @@
+import type { Translate } from '@trading/translations';
+
 export type Direction = 'up' | 'down' | 'flat';
 
 export interface PriceChange {
@@ -89,7 +91,6 @@ export function formatPercent(basisPoints: number): string {
     return `${sign(basisPoints)}${absolutePercent(basisPoints)}%`;
 }
 
-export function describeChange(change: PriceChange): string {
-    if (change.direction === 'flat') return 'unchanged';
-    return `${change.direction} ${absolutePercent(change.basisPoints)} percent`;
+export function describeChange(change: PriceChange, t: Translate): string {
+    return t(`change.${change.direction}`, { percent: absolutePercent(change.basisPoints) });
 }

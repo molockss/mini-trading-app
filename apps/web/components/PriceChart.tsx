@@ -5,6 +5,9 @@ import { PERIODS, formatPrice, toDecimal, toMinorUnits } from '@trading/core';
 import { colors, withAlpha } from '@trading/tokens';
 import type { IChartApi, IPriceLine, ISeriesApi, Time, UTCTimestamp } from 'lightweight-charts';
 import { AreaSeries, ColorType, LineStyle, createChart } from 'lightweight-charts';
+import { useLocale } from '@trading/core/react';
+import type { Locale } from '@trading/translations';
+import { dateLocale } from '@trading/translations';
 import { useEffect, useRef, useState } from 'react';
 import { useResolvedTheme } from '@/lib/theme';
 
@@ -24,13 +27,25 @@ interface Tooltip {
 
 type Formatters = Record<Period, Intl.DateTimeFormat>;
 
-function formatters(options: Record<Period, Intl.DateTimeFormatOptions>): Formatters {
-    return Object.fromEntries(
-        PERIODS.map((period) => [period, new Intl.DateTimeFormat('en-US', options[period])])
-    ) as Formatters;
+type FormatterOptions = Record<Period, Intl.DateTimeFormatOptions>;
+
+function formatters(options: FormatterOptions): (locale: Locale) => Formatters {
+    const cache = new Map<Locale, Formatters>();
+    return (locale) => {
+        const cached = cache.get(locale);
+        if (cached) return cached;
+        const built = Object.fromEntries(
+            PERIODS.map((period) => [
+                period,
+                new Intl.DateTimeFormat(dateLocale(locale), options[period])
+            ])
+        ) as Formatters;
+        cache.set(locale, built);
+        return built;
+    };
 }
 
-const TOOLTIP_TIME = formatters({
+const tooltipTime = formatters({
     '1D': { hour: 'numeric', minute: '2-digit' },
     '1W': { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' },
     '1M': { weekday: 'short', day: 'numeric', month: 'short' },
@@ -39,7 +54,7 @@ const TOOLTIP_TIME = formatters({
     ALL: { day: 'numeric', month: 'short', year: 'numeric' }
 });
 
-const AXIS_TIME = formatters({
+const axisTime = formatters({
     '1D': { hour: 'numeric' },
     '1W': { weekday: 'short' },
     '1M': { day: 'numeric', month: 'short' },
@@ -55,6 +70,7 @@ function toSeconds(ms: number): UTCTimestamp {
 }
 
 export function PriceChart({ points, period, direction, live, label }: PriceChartProps) {
+    const locale = useLocale();
     const container = useRef<HTMLDivElement>(null);
     const chart = useRef<IChartApi | null>(null);
     const series = useRef<ISeriesApi<'Area'> | null>(null);
@@ -149,11 +165,11 @@ export function PriceChart({ points, period, direction, live, label }: PriceChar
         chart.current.applyOptions({
             timeScale: {
                 tickMarkFormatter: (time: Time) =>
-                    typeof time === 'number' ? AXIS_TIME[period].format(time * 1000) : ''
+                    typeof time === 'number' ? axisTime(locale)[period].format(time * 1000) : ''
             }
         });
         chart.current.timeScale().fitContent();
-    }, [points, period]);
+    }, [points, period, locale]);
 
     useEffect(() => {
         const first = points[0];
@@ -179,7 +195,7 @@ export function PriceChart({ points, period, direction, live, label }: PriceChar
     }, [live, points]);
 
     return (
-        <figure role="img" aria-label={label} className="relative h-60 w-full lg:h-80">
+        <figure role="img" aria-label={label} dir="ltr" className="relative h-60 w-full lg:h-80">
             <div ref={container} className="absolute inset-0" />
             {tooltip && (
                 <div
@@ -191,7 +207,7 @@ export function PriceChart({ points, period, direction, live, label }: PriceChar
                         {formatPrice(tooltip.price)}
                     </div>
                     <div className="text-[12px] leading-4 text-text-weak">
-                        {TOOLTIP_TIME[period].format(tooltip.time * 1000)}
+                        {tooltipTime(locale)[period].format(tooltip.time * 1000)}
                     </div>
                 </div>
             )}

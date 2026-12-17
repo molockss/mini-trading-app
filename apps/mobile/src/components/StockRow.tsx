@@ -1,9 +1,9 @@
 import type { StockSummary } from '@trading/core';
-import { priceChange } from '@trading/core';
-import { useLivePrice } from '@trading/core/react';
+import { describeChange, formatPrice, priceChange } from '@trading/core';
+import { useLivePrice, useTranslate } from '@trading/core/react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { type, useTheme } from '@/lib/theme';
+import { type, useTextStart, useTheme } from '@/lib/theme';
 import { ChangeText } from './ChangeText';
 import { LogoTile } from './LogoTile';
 import { PriceText } from './PriceText';
@@ -12,14 +12,22 @@ import { StarButton } from './StarButton';
 
 export function StockRow({ stock }: { stock: StockSummary }) {
     const palette = useTheme();
+    const t = useTranslate();
+    const textStart = useTextStart();
     const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
     const price = quote?.price ?? stock.price;
+    const change = priceChange(price, stock.previousClose);
 
     return (
         <View style={[styles.row, { borderBottomColor: palette.border }]}>
             <Pressable
                 accessibilityRole="link"
-                accessibilityLabel={`${stock.name}, ${stock.symbol}`}
+                accessibilityLabel={t('list.rowLabel', {
+                    name: stock.name,
+                    symbol: stock.symbol,
+                    price: formatPrice(price),
+                    change: describeChange(change, t)
+                })}
                 onPress={() =>
                     router.push({ pathname: '/stocks/[symbol]', params: { symbol: stock.symbol } })
                 }
@@ -27,20 +35,20 @@ export function StockRow({ stock }: { stock: StockSummary }) {
             >
                 <LogoTile symbol={stock.symbol} />
                 <View style={styles.name}>
-                    <Text numberOfLines={1} style={[type('body'), { color: palette.text }]}>
+                    <Text
+                        numberOfLines={1}
+                        style={[type('body'), textStart, { color: palette.text }]}
+                    >
                         {stock.name}
                     </Text>
-                    <Text style={[type('caption'), { color: palette.textWeak }]}>
+                    <Text style={[type('caption'), textStart, { color: palette.textWeak }]}>
                         {stock.symbol}
                     </Text>
                 </View>
                 <Sparkline points={stock.sparkline} palette={palette} width={56} height={24} />
                 <View style={styles.price}>
                     <PriceText price={price} palette={palette} style={type('bodyStrong')} />
-                    <ChangeText
-                        change={priceChange(price, stock.previousClose)}
-                        palette={palette}
-                    />
+                    <ChangeText change={change} palette={palette} />
                 </View>
             </Pressable>
             <StarButton symbol={stock.symbol} name={stock.name} />
@@ -52,8 +60,8 @@ const styles = StyleSheet.create({
     row: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingLeft: 16,
-        paddingRight: 4,
+        paddingStart: 16,
+        paddingEnd: 4,
         borderBottomWidth: StyleSheet.hairlineWidth
     },
     main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },

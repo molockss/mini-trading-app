@@ -2,7 +2,7 @@
 
 import type { StockSummary } from '@trading/core';
 import { describeChange, formatPrice, priceChange } from '@trading/core';
-import { useLivePrice } from '@trading/core/react';
+import { useLivePrice, useTranslate } from '@trading/core/react';
 import Link from 'next/link';
 import { ChangePill } from './ChangePill';
 import { LinkPending } from './LinkPending';
@@ -18,6 +18,7 @@ export function StockRow({ stock }: { stock: StockSummary }) {
     const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
     const price = quote?.price ?? stock.price;
     const change = priceChange(price, stock.previousClose);
+    const t = useTranslate();
 
     return (
         <li
@@ -29,8 +30,14 @@ export function StockRow({ stock }: { stock: StockSummary }) {
                     <Link
                         href={`/stocks/${stock.symbol}`}
                         title={stock.name}
-                        aria-label={`${stock.name}, ${stock.symbol}, ${formatPrice(price)}, ${describeChange(change)}`}
-                        className="block truncate text-[16px] leading-6 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring"
+                        aria-label={t('list.rowLabel', {
+                            name: stock.name,
+                            symbol: stock.symbol,
+                            price: formatPrice(price),
+                            change: describeChange(change, t)
+                        })}
+                        dir="ltr"
+                        className="block truncate text-[16px] leading-6 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring rtl:text-right"
                     >
                         {stock.name}
                         <LinkPending />
@@ -52,7 +59,7 @@ export function StockRow({ stock }: { stock: StockSummary }) {
                 <ChangePill change={change} className="lg:hidden" />
                 <ChangePill change={change} tinted className="max-lg:hidden lg:justify-self-end" />
             </div>
-            <StarButton symbol={stock.symbol} name={stock.name} className="-mr-2 lg:mr-0" />
+            <StarButton symbol={stock.symbol} name={stock.name} className="-me-2 lg:me-0" />
         </li>
     );
 }

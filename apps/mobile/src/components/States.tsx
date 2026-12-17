@@ -1,3 +1,4 @@
+import { useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -39,9 +40,10 @@ export function Message({ title, description, actionLabel, onAction, icon }: Mes
 
 export function SkeletonRows({ rows = 8 }: { rows?: number }) {
     const palette = useTheme();
+    const t = useTranslate();
     const block = { backgroundColor: palette.skeleton };
     return (
-        <View accessibilityLabel="Loading stocks">
+        <View accessibilityLabel={t('list.loading')}>
             {Array.from({ length: rows }, (_, index) => (
                 <View key={index} style={styles.skeletonRow}>
                     <View style={[styles.tile, block]} />

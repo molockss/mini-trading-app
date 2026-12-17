@@ -1,17 +1,18 @@
 'use client';
 
-import { useConnectionStatus } from '@trading/core/react';
+import { useConnectionStatus, useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
 
 const LABELS = {
-    idle: 'Connecting',
-    connecting: 'Connecting',
-    live: 'Live',
-    reconnecting: 'Reconnecting'
+    idle: 'status.connecting',
+    connecting: 'status.connecting',
+    live: 'status.live',
+    reconnecting: 'status.reconnecting'
 } as const;
 
 export function ConnectionStatus() {
     const status = useConnectionStatus();
+    const t = useTranslate();
     const live = status === 'live';
     const reconnecting = status === 'reconnecting';
 
@@ -30,7 +31,7 @@ export function ConnectionStatus() {
                     'bg-warning': reconnecting
                 })}
             />
-            {LABELS[status]}
+            {t(LABELS[status])}
         </span>
     );
 }

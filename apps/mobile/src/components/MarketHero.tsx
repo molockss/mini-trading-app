@@ -1,11 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Holding, StockSummary } from '@trading/core';
 import { formatPrice, priceChange } from '@trading/core';
-import { portfolioQuery, useLivePrice, useMarketClient, usePortfolio } from '@trading/core/react';
+import {
+    portfolioQuery,
+    useLivePrice,
+    useMarketClient,
+    usePortfolio,
+    useTranslate
+} from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { fonts, tabular, type, useBrandTheme } from '@/lib/theme';
+import { fonts, numeric, tabular, type, useBrandTheme, useTextStart } from '@/lib/theme';
 import { ChangeText } from './ChangeText';
 import { ConnectionChip } from './ConnectionChip';
 import { LogoTile } from './LogoTile';
@@ -22,6 +28,7 @@ function topMovers(stocks: readonly StockSummary[]): StockSummary[] {
 
 function MoverCard({ stock }: { stock: StockSummary }) {
     const palette = useBrandTheme();
+    const textStart = useTextStart();
     const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
     const price = quote?.price ?? stock.price;
 
@@ -40,8 +47,13 @@ function MoverCard({ stock }: { stock: StockSummary }) {
             <View style={styles.cardHead}>
                 <LogoTile symbol={stock.symbol} size={36} dark />
                 <View style={styles.cardName}>
-                    <Text style={[styles.symbol, { color: palette.text }]}>{stock.symbol}</Text>
-                    <Text numberOfLines={1} style={[type('caption'), { color: palette.textWeak }]}>
+                    <Text style={[styles.symbol, textStart, { color: palette.text }]}>
+                        {stock.symbol}
+                    </Text>
+                    <Text
+                        numberOfLines={1}
+                        style={[type('caption'), textStart, { color: palette.textWeak }]}
+                    >
                         {stock.name}
                     </Text>
                 </View>
@@ -59,6 +71,8 @@ const NO_HOLDINGS: Holding[] = [];
 
 export function MarketHero({ stocks }: { stocks: StockSummary[] }) {
     const palette = useBrandTheme();
+    const t = useTranslate();
+    const textStart = useTextStart();
     const { api } = useMarketClient();
     const portfolio = useQuery(portfolioQuery(api));
     const holdings = portfolio.data?.holdings ?? NO_HOLDINGS;
@@ -71,29 +85,36 @@ export function MarketHero({ stocks }: { stocks: StockSummary[] }) {
                     accessibilityRole="header"
                     style={[type('label'), { color: palette.textWeak }]}
                 >
-                    Portfolio value
+                    {t('portfolio.value')}
                 </Text>
                 <ConnectionChip palette={palette} />
             </View>
             {portfolio.data ? (
                 <>
-                    <Text style={[styles.value, tabular, { color: palette.text }]}>
+                    <Text style={[styles.value, numeric, textStart, { color: palette.text }]}>
                         {formatPrice(value)}
                     </Text>
-                    <ChangeText change={today} palette={palette} showAmount suffix="today" />
+                    <ChangeText
+                        change={today}
+                        palette={palette}
+                        showAmount
+                        suffix={t('portfolio.today')}
+                    />
                     <View style={[styles.stats, { borderTopColor: palette.border }]}>
                         <View style={styles.stat}>
-                            <Text style={[type('caption'), { color: palette.textWeak }]}>
-                                All-time return
+                            <Text style={[type('caption'), textStart, { color: palette.textWeak }]}>
+                                {t('portfolio.allTime')}
                             </Text>
                             <ChangeText change={allTime} palette={palette} showAmount />
                         </View>
                         <View style={styles.stat}>
-                            <Text style={[type('caption'), { color: palette.textWeak }]}>
-                                Holdings
+                            <Text style={[type('caption'), textStart, { color: palette.textWeak }]}>
+                                {t('portfolio.holdings')}
                             </Text>
-                            <Text style={[type('label'), tabular, { color: palette.text }]}>
-                                {holdings.length} stocks
+                            <Text
+                                style={[type('label'), tabular, textStart, { color: palette.text }]}
+                            >
+                                {t('portfolio.count', { count: holdings.length })}
                             </Text>
                         </View>
                     </View>
@@ -102,8 +123,10 @@ export function MarketHero({ stocks }: { stocks: StockSummary[] }) {
                 <View style={styles.valuePlaceholder} />
             )}
 
-            <Text style={[type('label'), styles.moversTitle, { color: palette.textWeak }]}>
-                Top movers · simulated market
+            <Text
+                style={[type('label'), styles.moversTitle, textStart, { color: palette.textWeak }]}
+            >
+                {t('portfolio.movers')} · {t('status.simulated')}
             </Text>
             <ScrollView
                 horizontal

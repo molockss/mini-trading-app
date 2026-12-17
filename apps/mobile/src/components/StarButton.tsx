@@ -1,10 +1,11 @@
-import { useIsWatched, useToggleWatched } from '@trading/core/react';
+import { useIsWatched, useToggleWatched, useTranslate } from '@trading/core/react';
 import { Alert, Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '@/lib/theme';
 import { StarIcon } from './icons';
 
 export function StarButton({ symbol, name }: { symbol: string; name: string }) {
     const palette = useTheme();
+    const t = useTranslate();
     const watched = useIsWatched(symbol);
     const toggle = useToggleWatched();
 
@@ -12,11 +13,9 @@ export function StarButton({ symbol, name }: { symbol: string; name: string }) {
         <Pressable
             accessibilityRole="button"
             accessibilityState={{ selected: watched }}
-            accessibilityLabel={
-                watched ? `Remove ${name} from watchlist` : `Add ${name} to watchlist`
-            }
+            accessibilityLabel={t(watched ? 'watchlist.remove' : 'watchlist.add', { name })}
             onPress={() => {
-                toggle(symbol).catch(() => Alert.alert('Could not update your watchlist'));
+                toggle(symbol).catch(() => Alert.alert(t('watchlist.failed')));
             }}
             style={({ pressed }) => [styles.button, { opacity: pressed ? 0.6 : 1 }]}
         >

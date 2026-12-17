@@ -2,14 +2,15 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMarketClient } from '@trading/core';
-import { MarketProvider } from '@trading/core/react';
+import { LocaleProvider, MarketProvider } from '@trading/core/react';
+import type { Locale } from '@trading/translations';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { publicApiUrl, publicWsUrl } from '@/lib/env';
 import { applyStoredTheme } from '@/lib/theme';
 import { localWatchlistStorage } from '@/lib/watchlistStorage';
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ children, locale }: { children: ReactNode; locale: Locale }) {
     const [queryClient] = useState(
         () =>
             new QueryClient({
@@ -40,7 +41,9 @@ export function Providers({ children }: { children: ReactNode }) {
 
     return (
         <QueryClientProvider client={queryClient}>
-            <MarketProvider client={market}>{children}</MarketProvider>
+            <LocaleProvider locale={locale}>
+                <MarketProvider client={market}>{children}</MarketProvider>
+            </LocaleProvider>
         </QueryClientProvider>
     );
 }

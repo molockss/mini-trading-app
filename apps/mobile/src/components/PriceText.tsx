@@ -4,7 +4,7 @@ import { motion, radii } from '@trading/tokens';
 import { useEffect, useRef, useState } from 'react';
 import type { TextStyle } from 'react-native';
 import { Animated, StyleSheet, Text, View } from 'react-native';
-import { tabular } from '@/lib/theme';
+import { numeric, useTextStart } from '@/lib/theme';
 
 interface PriceTextProps {
     price: number;
@@ -13,6 +13,7 @@ interface PriceTextProps {
 }
 
 export function PriceText({ price, palette, style }: PriceTextProps) {
+    const textStart = useTextStart();
     const flash = useRef(new Animated.Value(0)).current;
     const previous = useRef(price);
     const [rose, setRose] = useState(true);
@@ -41,7 +42,9 @@ export function PriceText({ price, palette, style }: PriceTextProps) {
                     }
                 ]}
             />
-            <Text style={[tabular, { color: palette.text }, style]}>{formatPrice(price)}</Text>
+            <Text style={[numeric, textStart, { color: palette.text }, style]}>
+                {formatPrice(price)}
+            </Text>
         </View>
     );
 }

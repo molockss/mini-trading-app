@@ -29,6 +29,7 @@ export function PriceText({ price, className }: PriceTextProps) {
     return (
         <span
             key={seen.tick}
+            dir="ltr"
             className={cn(
                 '-mx-1 rounded-sm px-1 tabular-nums',
                 {

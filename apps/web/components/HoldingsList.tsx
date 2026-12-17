@@ -2,7 +2,8 @@
 
 import type { Holding, StockSummary } from '@trading/core';
 import { formatPrice, positionOf } from '@trading/core';
-import { useLivePrice } from '@trading/core/react';
+import { useConnectionStatus, useLivePrice, useTranslate } from '@trading/core/react';
+import { cn } from '@/lib/cn';
 import Link from 'next/link';
 import { ChangePill } from './ChangePill';
 import { LinkPending } from './LinkPending';
@@ -12,6 +13,8 @@ import { Sparkline } from './Sparkline';
 function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary }) {
     const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
     const position = positionOf(holding, quote?.price ?? stock.price, stock.previousClose);
+    const t = useTranslate();
+    const stale = useConnectionStatus() === 'reconnecting';
 
     return (
         <li className="relative flex h-16 items-center gap-3 border-b border-border px-4 last:border-b-0 hover:bg-surface-sunken">
@@ -20,18 +23,25 @@ function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary 
                 <Link
                     href={`/stocks/${stock.symbol}`}
                     title={stock.name}
-                    className="block truncate text-[16px] leading-6 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring"
+                    dir="ltr"
+                    className="block truncate text-[16px] leading-6 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring rtl:text-right"
                 >
                     {stock.name}
                     <LinkPending />
                 </Link>
                 <span className="block text-[12px] leading-4 text-text-weak tabular-nums">
-                    {holding.shares} shares · {formatPrice(quote?.price ?? stock.price)}
+                    {t('holdings.shares', { count: holding.shares })} ·{' '}
+                    <span dir="ltr">{formatPrice(quote?.price ?? stock.price)}</span>
                 </span>
             </div>
             <Sparkline points={stock.sparkline} className="w-16 max-sm:hidden" />
             <div className="flex min-w-28 flex-col items-end">
-                <span className="text-[16px] leading-6 font-semibold tabular-nums">
+                <span
+                    dir="ltr"
+                    className={cn('text-[16px] leading-6 font-semibold tabular-nums', {
+                        'text-text-weak': stale
+                    })}
+                >
                     {formatPrice(position.value)}
                 </span>
                 <ChangePill change={position.today} showAmount />
@@ -47,6 +57,7 @@ export function HoldingsList({
     stocks: StockSummary[];
     holdings: Holding[];
 }) {
+    const t = useTranslate();
     const bySymbol = new Map(stocks.map((stock) => [stock.symbol, stock]));
     const rows = holdings.flatMap((holding) => {
         const stock = bySymbol.get(holding.symbol);
@@ -60,13 +71,13 @@ export function HoldingsList({
                     id="holdings-title"
                     className="font-display text-[20px] leading-7 font-semibold"
                 >
-                    Your holdings
+                    {t('holdings.title')}
                 </h2>
                 <Link
                     href="/markets"
                     className="rounded-md text-[14px] leading-5 font-medium text-primary"
                 >
-                    Browse markets
+                    {t('holdings.browse')}
                 </Link>
             </div>
             <ul className="-mx-4 border-y border-border bg-surface sm:mx-0 sm:rounded-lg sm:border">

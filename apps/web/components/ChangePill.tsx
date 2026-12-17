@@ -1,5 +1,8 @@
+'use client';
+
 import type { PriceChange } from '@trading/core';
 import { describeChange, formatChangeAmount, formatPercent } from '@trading/core';
+import { useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
 import { TriangleIcon } from './icons';
 
@@ -14,6 +17,7 @@ interface ChangePillProps {
 export function ChangePill({ change, tinted, showAmount, suffix, className }: ChangePillProps) {
     const { direction } = change;
     const percent = formatPercent(change.basisPoints);
+    const t = useTranslate();
 
     return (
         <span
@@ -32,10 +36,10 @@ export function ChangePill({ change, tinted, showAmount, suffix, className }: Ch
             )}
         >
             {direction !== 'flat' && <TriangleIcon direction={direction} />}
-            <span aria-hidden="true">
+            <span aria-hidden="true" dir="ltr">
                 {showAmount ? `${formatChangeAmount(change.amount)} (${percent})` : percent}
             </span>
-            <span className="sr-only">{describeChange(change)}</span>
+            <span className="sr-only">{describeChange(change, t)}</span>
             {suffix && <span className="font-normal text-text-weak">{suffix}</span>}
         </span>
     );

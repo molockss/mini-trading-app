@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
 import { SearchIcon } from './icons';
 
@@ -10,6 +11,8 @@ interface SearchFieldProps {
 }
 
 export function SearchField({ value, onChange, className }: SearchFieldProps) {
+    const t = useTranslate();
+
     return (
         <label
             className={cn(
@@ -18,12 +21,12 @@ export function SearchField({ value, onChange, className }: SearchFieldProps) {
             )}
         >
             <SearchIcon width={18} height={18} />
-            <span className="sr-only">Search stocks</span>
+            <span className="sr-only">{t('list.search')}</span>
             <input
                 type="search"
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
-                placeholder="Search name or ticker"
+                placeholder={t('list.searchPlaceholder')}
                 autoComplete="off"
                 className="min-w-0 flex-1 bg-transparent text-[16px] leading-6 text-text outline-none placeholder:text-text-weak"
             />

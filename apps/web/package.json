@@ -15,6 +15,7 @@
         "@tanstack/react-query": "catalog:",
         "@trading/core": "workspace:*",
         "@trading/tokens": "workspace:*",
+        "@trading/translations": "workspace:*",
         "clsx": "^2.1.1",
         "lightweight-charts": "^5.4.0",
         "next": "16.5.3",

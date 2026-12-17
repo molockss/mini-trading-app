@@ -1,7 +1,7 @@
 'use client';
 
 import type { StockSummary } from '@trading/core';
-import { useWatchlist } from '@trading/core/react';
+import { useTranslate, useWatchlist } from '@trading/core/react';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { EmptyState } from './EmptyState';
@@ -19,6 +19,7 @@ export function StockList({ stocks }: { stocks: StockSummary[] }) {
     const [query, setQuery] = useState('');
     const { symbols, hydrated } = useWatchlist();
     const waiting = view === 'watchlist' && !hydrated;
+    const t = useTranslate();
 
     const setView = (next: View) => {
         const updated = new URLSearchParams(params);
@@ -44,14 +45,14 @@ export function StockList({ stocks }: { stocks: StockSummary[] }) {
         <>
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <SegmentedTabs
-                    label="Stocks shown"
+                    label={t('list.shown')}
                     value={view}
                     onChange={setView}
                     options={[
-                        { value: 'all', label: 'All' },
+                        { value: 'all', label: t('list.tabAll') },
                         {
                             value: 'watchlist',
-                            label: 'Watchlist',
+                            label: t('nav.watchlist'),
                             count: symbols.filter((symbol) => bySymbol.has(symbol)).length
                         }
                     ]}
@@ -61,7 +62,7 @@ export function StockList({ stocks }: { stocks: StockSummary[] }) {
             </div>
 
             <section
-                aria-label={view === 'watchlist' ? 'Watchlist' : 'All stocks'}
+                aria-label={t(view === 'watchlist' ? 'nav.watchlist' : 'list.all')}
                 className="-mx-4 border-y border-border bg-surface sm:mx-0 sm:rounded-lg sm:border"
             >
                 {waiting && <StockListSkeleton rows={3} />}
@@ -71,10 +72,10 @@ export function StockList({ stocks }: { stocks: StockSummary[] }) {
                             aria-hidden="true"
                             className={`${STOCK_ROW_COLUMNS} hidden h-10 border-b border-border text-[12px] leading-4 text-text-weak lg:grid`}
                         >
-                            <span>Name</span>
-                            <span className="justify-self-end">Past day</span>
-                            <span className="justify-self-end">Price</span>
-                            <span className="justify-self-end">Change</span>
+                            <span>{t('list.name')}</span>
+                            <span className="justify-self-end">{t('list.pastDay')}</span>
+                            <span className="justify-self-end">{t('list.price')}</span>
+                            <span className="justify-self-end">{t('list.change')}</span>
                             <span />
                         </div>
                         <ul>
@@ -86,18 +87,18 @@ export function StockList({ stocks }: { stocks: StockSummary[] }) {
                 )}
                 {!waiting && visible.length === 0 && term && (
                     <EmptyState
-                        title="No matches"
-                        description={`Nothing matches "${query.trim()}".`}
-                        actionLabel="Clear search"
+                        title={t('list.noMatches')}
+                        description={t('list.noMatchesFor', { query: query.trim() })}
+                        actionLabel={t('list.clearSearch')}
                         onAction={() => setQuery('')}
                     />
                 )}
                 {!waiting && visible.length === 0 && !term && (
                     <EmptyState
                         icon={<StarIcon />}
-                        title="Your watchlist is empty"
-                        description="Tap the star on any stock to follow it here."
-                        actionLabel="Browse stocks"
+                        title={t('watchlist.emptyTitle')}
+                        description={t('watchlist.emptyBody')}
+                        actionLabel={t('watchlist.browse')}
                         onAction={() => setView('all')}
                     />
                 )}

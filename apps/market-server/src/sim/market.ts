@@ -143,8 +143,8 @@ export class Market {
             holdings: DEMO_POSITIONS.flatMap(({ symbol, shares, costRatio }) => {
                 const instrument = this.instruments.get(symbol);
                 if (!instrument) return [];
-                const { previousClose } = this.summary(instrument);
-                return [{ symbol, shares, averageCost: Math.round(previousClose * costRatio) }];
+                const averageCost = toMinorUnits(instrument.stock.basePrice * costRatio);
+                return [{ symbol, shares, averageCost }];
             })
         };
     }

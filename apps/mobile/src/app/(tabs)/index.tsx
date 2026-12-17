@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { portfolioQuery, useMarketClient } from '@trading/core/react';
+import { portfolioQuery, useMarketClient, useTranslate } from '@trading/core/react';
 import { StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HoldingRow } from '@/components/HoldingRow';
@@ -7,10 +7,12 @@ import { MarketHero } from '@/components/MarketHero';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Message } from '@/components/States';
 import { StockList } from '@/components/StockList';
-import { fonts, useTheme } from '@/lib/theme';
+import { fonts, useTextStart, useTheme } from '@/lib/theme';
 
 export default function HomeScreen() {
     const palette = useTheme();
+    const t = useTranslate();
+    const textStart = useTextStart();
     const { api } = useMarketClient();
     const portfolio = useQuery(portfolioQuery(api));
     const held = new Map(portfolio.data?.holdings.map((holding) => [holding.symbol, holding]));
@@ -29,13 +31,13 @@ export default function HomeScreen() {
                         <MarketHero stocks={stocks} />
                         <Text
                             accessibilityRole="header"
-                            style={[styles.title, { color: palette.text }]}
+                            style={[styles.title, textStart, { color: palette.text }]}
                         >
-                            Your holdings
+                            {t('holdings.title')}
                         </Text>
                     </>
                 )}
-                empty={<Message title="No holdings yet" />}
+                empty={<Message title={t('holdings.empty')} />}
             />
         </SafeAreaView>
     );

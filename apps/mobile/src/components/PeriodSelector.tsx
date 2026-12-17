@@ -1,17 +1,9 @@
 import type { Period } from '@trading/core';
 import { PERIODS } from '@trading/core';
+import { useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { type, useTheme } from '@/lib/theme';
-
-export const PERIOD_LABELS: Record<Period, { short: string; change: string }> = {
-    '1D': { short: '1D', change: 'past day' },
-    '1W': { short: '1W', change: 'past week' },
-    '1M': { short: '1M', change: 'past month' },
-    '3M': { short: '3M', change: 'past 3 months' },
-    '1Y': { short: '1Y', change: 'past year' },
-    ALL: { short: 'All', change: 'past 5 years' }
-};
 
 export function PeriodSelector({
     value,
@@ -21,8 +13,13 @@ export function PeriodSelector({
     onChange(next: Period): void;
 }) {
     const palette = useTheme();
+    const t = useTranslate();
     return (
-        <View accessibilityRole="radiogroup" accessibilityLabel="Chart period" style={styles.group}>
+        <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('detail.chartPeriod')}
+            style={styles.group}
+        >
             {PERIODS.map((period) => {
                 const selected = period === value;
                 return (
@@ -30,7 +27,7 @@ export function PeriodSelector({
                         key={period}
                         accessibilityRole="radio"
                         accessibilityState={{ selected }}
-                        accessibilityLabel={PERIOD_LABELS[period].change}
+                        accessibilityLabel={t(`period.${period}.change`)}
                         onPress={() => onChange(period)}
                         style={[
                             styles.option,
@@ -43,7 +40,7 @@ export function PeriodSelector({
                                 { color: selected ? palette.text : palette.textWeak }
                             ]}
                         >
-                            {PERIOD_LABELS[period].short}
+                            {t(`period.${period}.short`)}
                         </Text>
                     </Pressable>
                 );
@@ -56,6 +53,7 @@ const styles = StyleSheet.create({
     group: { flexDirection: 'row', justifyContent: 'space-between' },
     option: {
         minWidth: 44,
+        paddingHorizontal: 8,
         height: 44,
         alignItems: 'center',
         justifyContent: 'center',

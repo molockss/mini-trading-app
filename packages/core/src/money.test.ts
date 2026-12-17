@@ -8,6 +8,7 @@ import {
     formatPrice,
     priceChange
 } from './money';
+import { createTranslator } from '@trading/translations';
 
 describe('formatPrice', () => {
     it('formats minor units with two decimals', () => {
@@ -53,9 +54,13 @@ describe('change formatting', () => {
     });
 
     it('describes the change in words for assistive tech', () => {
-        expect(describeChange(priceChange(10124, 10000))).toBe('up 1.24 percent');
-        expect(describeChange(priceChange(9919, 10000))).toBe('down 0.81 percent');
-        expect(describeChange(priceChange(1, 1))).toBe('unchanged');
+        const t = createTranslator('en');
+        expect(describeChange(priceChange(10124, 10000), t)).toBe('up 1.24 percent');
+        expect(describeChange(priceChange(9919, 10000), t)).toBe('down 0.81 percent');
+        expect(describeChange(priceChange(1, 1), t)).toBe('unchanged');
+        expect(describeChange(priceChange(9919, 10000), createTranslator('ar'))).toBe(
+            'انخفاض \u20680.81\u2069 بالمئة'
+        );
     });
 });
 

@@ -1,11 +1,13 @@
 import type { Direction, Period, PricePoint } from '@trading/core';
 import { formatPrice } from '@trading/core';
+import { useLocale, useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
+import { dateLocale } from '@trading/translations';
 import { useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { chartPath, nearestIndex } from '@/lib/chartPath';
-import { tabular, type, useTheme } from '@/lib/theme';
+import { numeric, type, useTheme } from '@/lib/theme';
 
 interface LineChartProps {
     points: readonly PricePoint[];
@@ -28,6 +30,8 @@ const TIME: Record<Period, Intl.DateTimeFormatOptions> = {
 
 export function LineChart({ points, period, direction, label }: LineChartProps) {
     const palette = useTheme();
+    const locale = useLocale();
+    const t = useTranslate();
     const [width, setWidth] = useState(0);
     const [active, setActive] = useState<number | null>(null);
     const size = useRef({ width: 0, count: 0 });
@@ -77,7 +81,7 @@ export function LineChart({ points, period, direction, label }: LineChartProps) 
             accessible
             accessibilityRole="image"
             accessibilityLabel={label}
-            accessibilityHint="Drag sideways to read earlier prices"
+            accessibilityHint={t('detail.scrubHint')}
             onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
             style={styles.chart}
             {...scrub.panHandlers}
@@ -147,11 +151,13 @@ export function LineChart({ points, period, direction, label }: LineChartProps) 
                         }
                     ]}
                 >
-                    <Text style={[type('bodyStrong'), tabular, { color: palette.text }]}>
+                    <Text style={[type('bodyStrong'), numeric, { color: palette.text }]}>
                         {formatPrice(focusPoint.p)}
                     </Text>
                     <Text style={[type('caption'), { color: palette.textWeak }]}>
-                        {new Intl.DateTimeFormat('en-US', TIME[period]).format(focusPoint.t)}
+                        {new Intl.DateTimeFormat(dateLocale(locale), TIME[period]).format(
+                            focusPoint.t
+                        )}
                     </Text>
                 </View>
             )}
@@ -160,7 +166,7 @@ export function LineChart({ points, period, direction, label }: LineChartProps) 
 }
 
 const styles = StyleSheet.create({
-    chart: { height: HEIGHT },
+    chart: { height: HEIGHT, direction: 'ltr' },
     label: {
         position: 'absolute',
         top: 0,

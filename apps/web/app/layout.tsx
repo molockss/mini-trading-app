@@ -1,9 +1,11 @@
 import { themeStyleSheet } from '@trading/tokens';
+import { createTranslator, directionOf } from '@trading/translations';
 import type { Metadata, Viewport } from 'next';
 import { Readex_Pro } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ToastViewport } from '@/components/ToastViewport';
 import { TopBar } from '@/components/TopBar';
+import { getLocale, getTranslator } from '@/lib/locale';
 import { themeBootScript } from '@/lib/themeScript';
 import './globals.css';
 import { Providers } from './providers';
@@ -14,19 +16,30 @@ const readex = Readex_Pro({
     display: 'swap'
 });
 
-export const metadata: Metadata = {
-    title: { default: 'Numo', template: '%s · Numo' },
-    description: 'Wealth grows here. Live stock prices, charts and a watchlist.'
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslator();
+    return {
+        title: { default: 'Numo', template: '%s · Numo' },
+        description: t('meta.description')
+    };
+}
 
 export const viewport: Viewport = {
     width: 'device-width',
     initialScale: 1
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+    const locale = await getLocale();
+    const t = createTranslator(locale);
+
     return (
-        <html lang="en" className={readex.variable} suppressHydrationWarning>
+        <html
+            lang={locale}
+            dir={directionOf(locale)}
+            className={readex.variable}
+            suppressHydrationWarning
+        >
             <head>
                 <style dangerouslySetInnerHTML={{ __html: themeStyleSheet() }} />
                 <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
@@ -34,12 +47,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <body className="min-h-dvh">
                 <a
                     href="#main"
-                    className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
+                    className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
                 >
-                    Skip to content
+                    {t('nav.skip')}
                 </a>
-                <Providers>
-                    <TopBar />
+                <Providers locale={locale}>
+                    <TopBar locale={locale} />
                     <main
                         id="main"
                         className="mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-6 lg:px-8"

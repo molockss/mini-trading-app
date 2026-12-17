@@ -1,8 +1,10 @@
 import type { PriceChange } from '@trading/core';
 import { describeChange, formatChangeAmount, formatPercent } from '@trading/core';
+import { useTranslate } from '@trading/core/react';
 import type { ThemeColors } from '@trading/tokens';
 import { Text } from 'react-native';
-import { tabular, type } from '@/lib/theme';
+import { isolate } from '@/lib/bidi';
+import { tabular, type, useTextStart } from '@/lib/theme';
 
 const ARROWS = { up: '▲ ', down: '▼ ', flat: '' } as const;
 
@@ -14,18 +16,20 @@ interface ChangeTextProps {
 }
 
 export function ChangeText({ change, palette, showAmount, suffix }: ChangeTextProps) {
+    const t = useTranslate();
+    const textStart = useTextStart();
     const color = { up: palette.positive, down: palette.negative, flat: palette.textWeak }[
         change.direction
     ];
     const percent = formatPercent(change.basisPoints);
+    const figures = showAmount ? `${formatChangeAmount(change.amount)} (${percent})` : percent;
 
     return (
         <Text
-            accessibilityLabel={`${describeChange(change)}${suffix ? ` ${suffix}` : ''}`}
-            style={[type('label'), tabular, { color }]}
+            accessibilityLabel={`${describeChange(change, t)}${suffix ? ` ${suffix}` : ''}`}
+            style={[type('label'), tabular, textStart, { color }]}
         >
-            {ARROWS[change.direction]}
-            {showAmount ? `${formatChangeAmount(change.amount)} (${percent})` : percent}
+            {isolate(`${ARROWS[change.direction]}${figures}`)}
             {suffix ? <Text style={{ color: palette.textWeak }}> {suffix}</Text> : null}
         </Text>
     );

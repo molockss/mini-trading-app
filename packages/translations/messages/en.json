@@ -1,0 +1,154 @@
+{
+    "nav": {
+        "brand": "Numo, home",
+        "main": "Main",
+        "skip": "Skip to content",
+        "home": "Home",
+        "markets": "Markets",
+        "watchlist": "Watchlist",
+        "back": "Back"
+    },
+    "language": {
+        "name": "العربية",
+        "switch": "Switch to Arabic"
+    },
+    "theme": {
+        "toLight": "Switch to light theme",
+        "toDark": "Switch to dark theme"
+    },
+    "meta": {
+        "description": "Wealth grows here. Live stock prices, charts and a watchlist."
+    },
+    "portfolio": {
+        "value": "Portfolio value",
+        "today": "today",
+        "allTime": "All-time return",
+        "holdings": "Holdings",
+        "count": "{count} stocks",
+        "movers": "Top movers"
+    },
+    "holdings": {
+        "title": "Your holdings",
+        "browse": "Browse markets",
+        "shares": "{count} shares",
+        "empty": "No holdings yet",
+        "rowLabel": "{name}, {shares}, {value}"
+    },
+    "position": {
+        "title": "Your position",
+        "summary": "{count} shares at an average of {price}",
+        "today": "Today's return",
+        "total": "Total return"
+    },
+    "status": {
+        "simulated": "Simulated market",
+        "offline": "Offline",
+        "connecting": "Connecting",
+        "live": "Live",
+        "reconnecting": "Reconnecting"
+    },
+    "list": {
+        "tabAll": "All",
+        "shown": "Stocks shown",
+        "all": "All stocks",
+        "search": "Search stocks",
+        "searchPlaceholder": "Search name or ticker",
+        "name": "Name",
+        "pastDay": "Past day",
+        "price": "Price",
+        "change": "Change",
+        "loading": "Loading stocks",
+        "noMatches": "No matches",
+        "noMatchesFor": "Nothing matches \"{query}\".",
+        "clearSearch": "Clear search",
+        "none": "No stocks to show",
+        "rowLabel": "{name}, {symbol}, {price}, {change}"
+    },
+    "watchlist": {
+        "emptyTitle": "Your watchlist is empty",
+        "emptyBody": "Tap the star on any stock to follow it here.",
+        "browse": "Browse stocks",
+        "added": "Added to watchlist",
+        "removed": "Removed from watchlist",
+        "undo": "Undo",
+        "failed": "Could not update watchlist",
+        "add": "Add {name} to watchlist",
+        "remove": "Remove {name} from watchlist"
+    },
+    "detail": {
+        "chartFailed": "We couldn't load this chart.",
+        "stockFailed": "We couldn't load this stock.",
+        "notListed": "We don't list {symbol}",
+        "chartPeriod": "Chart period",
+        "chartsBy": "Charts by",
+        "chartLabel": "{name} price, {period}, now {price}, {change}",
+        "scrubHint": "Drag sideways to read earlier prices",
+        "keyStats": "Key statistics",
+        "dayRange": "Day range",
+        "yearRange": "52-week range",
+        "rangeLabel": "{label}: low {low}, high {high}, now {now}",
+        "previousClose": "Previous close",
+        "volume": "Volume",
+        "marketCap": "Market cap",
+        "about": "About"
+    },
+    "change": {
+        "up": "up {percent} percent",
+        "down": "down {percent} percent",
+        "flat": "unchanged"
+    },
+    "period": {
+        "1D": {
+            "short": "1D",
+            "change": "past day"
+        },
+        "1W": {
+            "short": "1W",
+            "change": "past week"
+        },
+        "1M": {
+            "short": "1M",
+            "change": "past month"
+        },
+        "3M": {
+            "short": "3M",
+            "change": "past 3 months"
+        },
+        "1Y": {
+            "short": "1Y",
+            "change": "past year"
+        },
+        "ALL": {
+            "short": "All",
+            "change": "past 5 years"
+        }
+    },
+    "error": {
+        "prices": "We couldn't load prices.",
+        "serverHint": "Check that the market server is running and reachable from this device.",
+        "retry": "Try again",
+        "retrying": "Trying again"
+    },
+    "notFound": {
+        "title": "We couldn't find that stock",
+        "body": "It may have been delisted, or the link is wrong.",
+        "back": "Back to markets"
+    },
+    "settings": {
+        "title": "Settings",
+        "language": "Language",
+        "appearance": "Appearance",
+        "system": "System",
+        "light": "Light",
+        "dark": "Dark",
+        "developer": "Developer",
+        "server": "Server",
+        "connection": "Connection",
+        "version": "Version",
+        "latency": "Add 1.5s of latency",
+        "failures": "Fail half of requests",
+        "pauseFeed": "Pause the price feed",
+        "drop": "Drop all connections",
+        "chaosOff": "Failure controls are switched off on this server."
+    }
+}

@@ -1,19 +1,21 @@
 'use client';
 
+import { useTranslate } from '@trading/core/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
 
 const LINKS = [
-    { href: '/', label: 'Home' },
-    { href: '/markets', label: 'Markets' }
+    { href: '/', label: 'nav.home' },
+    { href: '/markets', label: 'nav.markets' }
 ] as const;
 
 export function NavLinks() {
     const pathname = usePathname();
+    const t = useTranslate();
 
     return (
-        <nav aria-label="Main" className="flex items-center gap-1">
+        <nav aria-label={t('nav.main')} className="flex items-center gap-1">
             {LINKS.map(({ href, label }) => {
                 const current = href === '/' ? pathname === '/' : pathname.startsWith(href);
                 return (
@@ -22,11 +24,11 @@ export function NavLinks() {
                         href={href}
                         aria-current={current ? 'page' : undefined}
                         className={cn(
-                            'flex h-9 items-center rounded-full px-3 text-[14px] leading-5 font-medium text-text-weak hover:text-text',
+                            'flex h-9 items-center rounded-full px-2.5 text-[14px] leading-5 font-medium text-text-weak hover:text-text sm:px-3',
                             { 'bg-surface-sunken text-text': current }
                         )}
                     >
-                        {label}
+                        {t(label)}
                     </Link>
                 );
             })}

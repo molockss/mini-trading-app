@@ -1,9 +1,11 @@
+import { useTranslate } from '@trading/core/react';
 import { Tabs } from 'expo-router/js-tabs';
 import { HomeIcon, MarketsIcon, StarIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 
 export default function TabsLayout() {
     const palette = useTheme();
+    const t = useTranslate();
     return (
         <Tabs
             screenOptions={{
@@ -17,21 +19,21 @@ export default function TabsLayout() {
             <Tabs.Screen
                 name="index"
                 options={{
-                    title: 'Home',
+                    title: t('nav.home'),
                     tabBarIcon: ({ color }) => <HomeIcon color={color} />
                 }}
             />
             <Tabs.Screen
                 name="markets"
                 options={{
-                    title: 'Markets',
+                    title: t('nav.markets'),
                     tabBarIcon: ({ color }) => <MarketsIcon color={color} />
                 }}
             />
             <Tabs.Screen
                 name="watchlist"
                 options={{
-                    title: 'Watchlist',
+                    title: t('nav.watchlist'),
                     tabBarIcon: ({ color, focused }) => <StarIcon color={color} filled={focused} />
                 }}
             />

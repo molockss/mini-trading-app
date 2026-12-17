@@ -1,3 +1,6 @@
+'use client';
+
+import { useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
 
 export function Skeleton({ className }: { className?: string }) {
@@ -10,8 +13,10 @@ export function Skeleton({ className }: { className?: string }) {
 }
 
 export function StockListSkeleton({ rows = 8 }: { rows?: number }) {
+    const label = useTranslate()('list.loading');
+
     return (
-        <div aria-busy="true" aria-label="Loading stocks">
+        <div aria-busy="true" aria-label={label}>
             {Array.from({ length: rows }, (_, index) => (
                 <div
                     key={index}

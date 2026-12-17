@@ -2,10 +2,11 @@
 
 import type { Period } from '@trading/core';
 import { PERIODS } from '@trading/core';
+import { useLocale, useTranslate } from '@trading/core/react';
+import { directionOf } from '@trading/translations';
 import type { KeyboardEvent } from 'react';
 import { useRef } from 'react';
 import { cn } from '@/lib/cn';
-import { PERIOD_LABELS } from '@/lib/periods';
 
 interface PeriodSelectorProps {
     value: Period;
@@ -15,9 +16,13 @@ interface PeriodSelectorProps {
 
 export function PeriodSelector({ value, onChange, className }: PeriodSelectorProps) {
     const group = useRef<HTMLDivElement>(null);
+    const t = useTranslate();
+    const forward = directionOf(useLocale()) === 'rtl' ? -1 : 1;
 
     const onKeyDown = (event: KeyboardEvent) => {
-        const offset = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        const offset = { ArrowRight: forward, ArrowDown: 1, ArrowLeft: -forward, ArrowUp: -1 }[
+            event.key
+        ];
         if (!offset) return;
         event.preventDefault();
         const index = (PERIODS.indexOf(value) + offset + PERIODS.length) % PERIODS.length;
@@ -30,7 +35,7 @@ export function PeriodSelector({ value, onChange, className }: PeriodSelectorPro
         <div
             ref={group}
             role="radiogroup"
-            aria-label="Chart period"
+            aria-label={t('detail.chartPeriod')}
             onKeyDown={onKeyDown}
             className={cn('grid auto-cols-fr grid-flow-col gap-1 lg:auto-cols-max', className)}
         >
@@ -42,7 +47,7 @@ export function PeriodSelector({ value, onChange, className }: PeriodSelectorPro
                         type="button"
                         role="radio"
                         aria-checked={selected}
-                        aria-label={PERIOD_LABELS[period].change}
+                        aria-label={t(`period.${period}.change`)}
                         data-period={period}
                         tabIndex={selected ? 0 : -1}
                         onClick={() => onChange(period)}
@@ -51,7 +56,7 @@ export function PeriodSelector({ value, onChange, className }: PeriodSelectorPro
                             { 'bg-surface-sunken text-text': selected }
                         )}
                     >
-                        {PERIOD_LABELS[period].short}
+                        {t(`period.${period}.short`)}
                     </button>
                 );
             })}
