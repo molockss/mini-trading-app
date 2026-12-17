@@ -44,7 +44,7 @@ Three things here were not asked for. Each is small and read-only, and I would c
 
 - **A demo portfolio.** Home shows a balance, holdings and, on a held stock, your position. It is one mock endpoint, one tested module and one hook on the same live price store. I added it because a list of prices with no stake in them did not feel like a trading app (decisions 023 and 024). There is no buy or sell.
 - **Arabic and right-to-left.** The name is Arabic and the product is for the Gulf (decision 025).
-- **A brand mark and splash.** One SVG path shared by both apps (decision 022).
+- **A brand mark and splash.** One SVG mark, two paths, shared by both apps (decision 022).
 
 ## Known limits
 
