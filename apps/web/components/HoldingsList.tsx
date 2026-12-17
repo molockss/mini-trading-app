@@ -1,0 +1,79 @@
+'use client';
+
+import type { Holding, StockSummary } from '@trading/core';
+import { formatPrice, positionOf } from '@trading/core';
+import { useLivePrice } from '@trading/core/react';
+import Link from 'next/link';
+import { ChangePill } from './ChangePill';
+import { LinkPending } from './LinkPending';
+import { LogoTile } from './LogoTile';
+import { Sparkline } from './Sparkline';
+
+function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary }) {
+    const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
+    const position = positionOf(holding, quote?.price ?? stock.price, stock.previousClose);
+
+    return (
+        <li className="relative flex h-16 items-center gap-3 border-b border-border px-4 last:border-b-0 hover:bg-surface-sunken">
+            <LogoTile symbol={stock.symbol} />
+            <div className="min-w-0 flex-1">
+                <Link
+                    href={`/stocks/${stock.symbol}`}
+                    title={stock.name}
+                    className="block truncate text-[16px] leading-6 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring"
+                >
+                    {stock.name}
+                    <LinkPending />
+                </Link>
+                <span className="block text-[12px] leading-4 text-text-weak tabular-nums">
+                    {holding.shares} shares · {formatPrice(quote?.price ?? stock.price)}
+                </span>
+            </div>
+            <Sparkline points={stock.sparkline} className="w-16 max-sm:hidden" />
+            <div className="flex min-w-28 flex-col items-end">
+                <span className="text-[16px] leading-6 font-semibold tabular-nums">
+                    {formatPrice(position.value)}
+                </span>
+                <ChangePill change={position.today} showAmount />
+            </div>
+        </li>
+    );
+}
+
+export function HoldingsList({
+    stocks,
+    holdings
+}: {
+    stocks: StockSummary[];
+    holdings: Holding[];
+}) {
+    const bySymbol = new Map(stocks.map((stock) => [stock.symbol, stock]));
+    const rows = holdings.flatMap((holding) => {
+        const stock = bySymbol.get(holding.symbol);
+        return stock ? [{ holding, stock }] : [];
+    });
+
+    return (
+        <section aria-labelledby="holdings-title" className="mb-8">
+            <div className="mb-3 flex items-baseline justify-between">
+                <h2
+                    id="holdings-title"
+                    className="font-display text-[20px] leading-7 font-semibold"
+                >
+                    Your holdings
+                </h2>
+                <Link
+                    href="/markets"
+                    className="rounded-md text-[14px] leading-5 font-medium text-primary"
+                >
+                    Browse markets
+                </Link>
+            </div>
+            <ul className="-mx-4 border-y border-border bg-surface sm:mx-0 sm:rounded-lg sm:border">
+                {rows.map(({ holding, stock }) => (
+                    <HoldingRow key={stock.symbol} holding={holding} stock={stock} />
+                ))}
+            </ul>
+        </section>
+    );
+}

@@ -49,7 +49,7 @@ export default function RootLayout() {
                     }}
                 >
                     <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                    <Stack.Screen name="stocks/[symbol]" options={{ headerBackTitle: 'Markets' }} />
+                    <Stack.Screen name="stocks/[symbol]" options={{ headerBackTitle: 'Back' }} />
                 </Stack>
                 {!introDone && <SplashIntro onDone={() => setIntroDone(true)} />}
             </MarketProvider>

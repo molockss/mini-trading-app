@@ -30,7 +30,7 @@ export default function WatchlistScreen() {
                         title="Your watchlist is empty"
                         description="Tap the star on any stock to follow it here."
                         actionLabel="Browse stocks"
-                        onAction={() => router.navigate('/')}
+                        onAction={() => router.navigate('/markets')}
                     />
                 }
             />

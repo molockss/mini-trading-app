@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holdingsValue, summarisePortfolio } from './portfolio';
+import { holdingsValue, positionOf, summarisePortfolio } from './portfolio';
 
 const stocks = [
     { symbol: 'AAPL', previousClose: 10_000 },
@@ -26,5 +26,18 @@ describe('portfolio', () => {
     it('leaves a delisted holding out of the cost as well as the value', () => {
         const summary = summarisePortfolio([holdings[2]!], stocks, 0);
         expect(summary.allTime.direction).toBe('flat');
+    });
+});
+
+describe('positionOf', () => {
+    it('reports value, today and total return for one holding', () => {
+        const position = positionOf(
+            { symbol: 'AAPL', shares: 3, averageCost: 8_000 },
+            11_000,
+            10_000
+        );
+        expect(position.value).toBe(33_000);
+        expect(position.today).toMatchObject({ amount: 3_000, basisPoints: 1_000 });
+        expect(position.total).toMatchObject({ amount: 9_000, basisPoints: 3_750 });
     });
 });

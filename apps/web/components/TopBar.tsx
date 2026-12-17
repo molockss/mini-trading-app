@@ -1,5 +1,6 @@
 import { brand, brandMark } from '@trading/tokens';
 import Link from 'next/link';
+import { NavLinks } from './NavLinks';
 import { ThemeToggle } from './ThemeToggle';
 
 function Mark() {
@@ -28,12 +29,15 @@ export function TopBar() {
                     <span
                         lang="ar"
                         dir="rtl"
-                        className="text-[20px] leading-7 font-medium text-text-weak"
+                        className="text-[20px] leading-7 font-medium text-text-weak max-sm:hidden"
                     >
                         {brand.arabicName}
                     </span>
                 </Link>
-                <ThemeToggle />
+                <div className="flex items-center gap-1 sm:gap-3">
+                    <NavLinks />
+                    <ThemeToggle />
+                </div>
             </div>
         </header>
     );

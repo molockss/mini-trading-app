@@ -1,14 +1,21 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { Period, StockDetail } from '@trading/core';
+import type { Holding, Period, StockDetail } from '@trading/core';
 import {
     ApiError,
     describeChange,
     formatCompactCurrency,
     formatCompactNumber,
     formatPrice,
+    positionOf,
     priceChange
 } from '@trading/core';
-import { historyQuery, stockQuery, useLivePrice, useMarketClient } from '@trading/core/react';
+import {
+    historyQuery,
+    portfolioQuery,
+    stockQuery,
+    useLivePrice,
+    useMarketClient
+} from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import { useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/stack';
@@ -25,6 +32,45 @@ import { StarButton } from '@/components/StarButton';
 import { Message, SkeletonRows } from '@/components/States';
 import { fonts, tabular, type, useTheme } from '@/lib/theme';
 
+function PositionCard({
+    holding,
+    price,
+    previousClose
+}: {
+    holding: Holding;
+    price: number;
+    previousClose: number;
+}) {
+    const palette = useTheme();
+    const position = positionOf(holding, price, previousClose);
+    const rows = [
+        ["Today's return", position.today],
+        ['Total return', position.total]
+    ] as const;
+
+    return (
+        <View
+            style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}
+        >
+            <Text style={[type('label'), { color: palette.text }]}>Your position</Text>
+            <Text style={[styles.positionValue, tabular, { color: palette.text }]}>
+                {formatPrice(position.value)}
+            </Text>
+            <Text
+                style={[type('caption'), tabular, styles.positionNote, { color: palette.textWeak }]}
+            >
+                {position.shares} shares at an average of {formatPrice(position.averageCost)}
+            </Text>
+            {rows.map(([label, change]) => (
+                <View key={label} style={[styles.stat, { borderTopColor: palette.border }]}>
+                    <Text style={[type('label'), { color: palette.textWeak }]}>{label}</Text>
+                    <ChangeText change={change} palette={palette} showAmount />
+                </View>
+            ))}
+        </View>
+    );
+}
+
 function Detail({ stock }: { stock: StockDetail }) {
     const palette = useTheme();
     const { api } = useMarketClient();
@@ -35,6 +81,8 @@ function Detail({ stock }: { stock: StockDetail }) {
     });
     const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
     const price = quote?.price ?? stock.price;
+    const portfolio = useQuery(portfolioQuery(api));
+    const holding = portfolio.data?.holdings.find((held) => held.symbol === stock.symbol);
 
     const shownPeriod = history.data?.period ?? '1D';
     const base = history.data?.points[0]?.p ?? stock.previousClose;
@@ -95,6 +143,9 @@ function Detail({ stock }: { stock: StockDetail }) {
                 )}
                 <PeriodSelector value={period} onChange={setPeriod} />
             </View>
+            {holding && (
+                <PositionCard holding={holding} price={price} previousClose={stock.previousClose} />
+            )}
 
             <View style={card}>
                 <RangeBar
@@ -159,6 +210,8 @@ const styles = StyleSheet.create({
     head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     name: { flex: 1, minWidth: 0 },
     title: { fontFamily: fonts.display, fontSize: 20, lineHeight: 28 },
+    positionValue: { fontSize: 24, lineHeight: 32, fontWeight: '600', marginTop: 4 },
+    positionNote: { marginBottom: 8 },
     price: { fontSize: 36, lineHeight: 44, fontWeight: '600', marginTop: 12 },
     status: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, marginBottom: 8 },
     stat: {

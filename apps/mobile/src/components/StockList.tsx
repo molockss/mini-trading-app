@@ -11,10 +11,11 @@ interface StockListProps {
     select?: (stocks: StockSummary[]) => StockSummary[];
     waiting?: boolean;
     header?: (stocks: StockSummary[]) => ReactElement;
+    renderRow?: (stock: StockSummary) => ReactElement;
     empty: ReactElement;
 }
 
-export function StockList({ select, waiting, header, empty }: StockListProps) {
+export function StockList({ select, waiting, header, renderRow, empty }: StockListProps) {
     const palette = useTheme();
     const { api } = useMarketClient();
     const stocks = useQuery(stocksQuery(api));
@@ -37,7 +38,8 @@ export function StockList({ select, waiting, header, empty }: StockListProps) {
         <FlatList
             data={visible}
             keyExtractor={(stock) => stock.symbol}
-            renderItem={({ item }) => <StockRow stock={item} />}
+            renderItem={({ item }) => renderRow?.(item) ?? <StockRow stock={item} />}
+            keyboardShouldPersistTaps="handled"
             ListHeaderComponent={header?.(stocks.data)}
             ListEmptyComponent={empty}
             refreshControl={

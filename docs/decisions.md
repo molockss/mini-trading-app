@@ -168,3 +168,10 @@ Left on purpose:
 - **Why:** the earlier header read "Most of the market is falling". It looked amateur, and no shipped investing app opens that way. Wealthsimple, Revolut, Fidelity and Quicken all lead with a quiet label, one large balance and a small coloured change line. This supersedes the header described in 017.
 - **Rejected:** hard-coding a balance in the client (it would not move with prices, and the brief asks for a backend that behaves like the real thing); a portfolio screen with buy and sell (outside the brief).
 - **Likely question:** "Does the balance re-render the page on every tick?" No. The hook subscribes only to the held symbols and its snapshot is one integer, the value in cents, so React re-renders the header only when that number changes.
+
+## 024: Home is "your money", Markets is the full list, and a held stock shows your position
+
+- **Chose:** Home shows the balance, your holdings (shares, position value, today's change) and the top movers. The full list with search and the watchlist filter moved to Markets (`/markets` on web, its own tab on mobile, which gained search). A stock you hold shows a "Your position" card: value, shares, average cost, today's return and total return, all computed from the live price by `positionOf`.
+- **Why:** I had only used design references for single screens. Reviewing the journeys end to end (Revolut, N26, Lightyear, Questrade, Fidelity) showed two gaps: a balance with nothing under it to explain it, and a detail page that looked the same whether or not you held the stock.
+- **Rejected:** buy and sell (every reference has them, but the brief is list, detail and watchlist, and a fake order flow is surface without substance); a portfolio value chart (it would need invented account history).
+- **Likely question:** "Isn't the portfolio outside the brief?" Yes, and it is read-only for that reason. The three required features are unchanged; the portfolio is one endpoint, one pure module with tests, and one hook on top of the same live price store.

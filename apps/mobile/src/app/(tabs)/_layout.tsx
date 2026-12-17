@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { MarketsIcon, StarIcon } from '@/components/icons';
+import { HomeIcon, MarketsIcon, StarIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 
 export default function TabsLayout() {
@@ -16,6 +16,13 @@ export default function TabsLayout() {
         >
             <Tabs.Screen
                 name="index"
+                options={{
+                    title: 'Home',
+                    tabBarIcon: ({ color }) => <HomeIcon color={color} />
+                }}
+            />
+            <Tabs.Screen
+                name="markets"
                 options={{
                     title: 'Markets',
                     tabBarIcon: ({ color }) => <MarketsIcon color={color} />

@@ -42,3 +42,22 @@ export function summarisePortfolio(
         allTime: priceChange(value, cost)
     };
 }
+
+export interface Position {
+    shares: number;
+    averageCost: number;
+    value: number;
+    today: PriceChange;
+    total: PriceChange;
+}
+
+export function positionOf(holding: Holding, price: number, previousClose: number): Position {
+    const value = holding.shares * price;
+    return {
+        shares: holding.shares,
+        averageCost: holding.averageCost,
+        value,
+        today: priceChange(value, holding.shares * previousClose),
+        total: priceChange(value, holding.shares * holding.averageCost)
+    };
+}

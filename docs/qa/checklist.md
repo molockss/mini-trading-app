@@ -71,3 +71,12 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 - [ ] `pnpm check` passes and CI is green on `main`.
 - [ ] The deployed web app and server work from a phone on mobile data.
 - [ ] No secrets, no dead code, no commented-out code, no TODOs without an owner.
+
+## Slice 7: portfolio and journeys
+
+- [ ] Home shows the balance, today's change and all-time return, and all three move with live prices.
+- [ ] The balance equals the sum of the holding rows at any moment.
+- [ ] Each holding row shows shares, position value and today's change, and opens the stock.
+- [ ] A held stock shows "Your position"; a stock that is not held does not.
+- [ ] The full list, search and the watchlist filter work at `/markets`; the back link and the 404 page lead there.
+- [ ] Mobile has Home, Markets and Watchlist tabs, and Markets search filters by name or ticker.

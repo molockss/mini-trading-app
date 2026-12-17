@@ -1,7 +1,7 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { Period, StockDetail as Stock } from '@trading/core';
+import type { Holding, Period, StockDetail as Stock } from '@trading/core';
 import { describeChange, formatPrice, priceChange } from '@trading/core';
 import { historyQuery, useLivePrice, useMarketClient } from '@trading/core/react';
 import { useSearchParams } from 'next/navigation';
@@ -12,6 +12,7 @@ import { ErrorState } from './ErrorState';
 import { LogoTile } from './LogoTile';
 import { MarketStatus } from './MarketStatus';
 import { PeriodSelector } from './PeriodSelector';
+import { PositionCard } from './PositionCard';
 import { PriceChart } from './PriceChart';
 import { PriceText } from './PriceText';
 import { RangeBar } from './RangeBar';
@@ -19,7 +20,7 @@ import { ChartSkeleton } from './Skeleton';
 import { StarButton } from './StarButton';
 import { StatsGrid } from './StatsGrid';
 
-export function StockDetail({ stock }: { stock: Stock }) {
+export function StockDetail({ stock, holding }: { stock: Stock; holding?: Holding }) {
     const params = useSearchParams();
     const period = parsePeriod(params.get('period'));
     const { api } = useMarketClient();
@@ -112,6 +113,13 @@ export function StockDetail({ stock }: { stock: Stock }) {
             </section>
 
             <aside className="flex flex-col gap-6">
+                {holding && (
+                    <PositionCard
+                        holding={holding}
+                        price={price}
+                        previousClose={stock.previousClose}
+                    />
+                )}
                 <section className="rounded-lg border border-border bg-surface px-4 pt-2 pb-1 sm:px-6">
                     <h2 className="sr-only">Key statistics</h2>
                     <RangeBar
