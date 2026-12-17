@@ -64,6 +64,8 @@ describe('compact rounding', () => {
         expect(formatCompactNumber(999_950)).toBe('1M');
         expect(formatCompactNumber(999_949)).toBe('999.9K');
         expect(formatCompactCurrency(99_999_900)).toBe('$1M');
+        expect(formatCompactCurrency(99_999)).toBe('$1K');
+        expect(formatCompactNumber(999.4)).toBe('999');
         expect(formatCompactNumber(950)).toBe('950');
         expect(formatCompactNumber(1_500)).toBe('1.5K');
     });

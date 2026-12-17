@@ -26,7 +26,10 @@ const UNITS = [
 function compact(value: number, digits: number): string {
     const trim = (text: string) => (text.includes('.') ? text.replace(/\.?0+$/, '') : text);
     const index = UNITS.findIndex(([size]) => Math.abs(value) >= size);
-    if (index === -1) return String(Math.round(value));
+    if (index === -1) {
+        const rounded = Math.round(value);
+        return Math.abs(rounded) >= 1e3 ? `${rounded / 1e3}K` : String(rounded);
+    }
     const [size, suffix] = UNITS[index]!;
     const scaled = (value / size).toFixed(digits);
     const larger = UNITS[index - 1];
