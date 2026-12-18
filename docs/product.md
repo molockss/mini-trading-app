@@ -24,7 +24,7 @@ The brief's three features map to the second and third rows. I added the first r
 
 ## Four principles, and where you can see each one
 
-1. **Never show a number the user cannot trust.** If the connection drops, prices dim and a Reconnecting chip appears. They do not keep sitting there looking live. If the market is closed, the app says so and says when it opens, in their time. Prices hold at the close, and the change is the last session's, labelled "at close". It does not reset to zero and pretend nothing happened.
+1. **Never show a number the user cannot trust.** If the connection drops, prices go grey and a strip says when they stopped. They do not keep sitting there looking live. If the market is closed, the app says so and says when it opens, in their time. Prices hold at the close, and the change is the last session's, labelled "at close". It does not reset to zero and pretend nothing happened.
 2. **Their money first, the market second.** Home opens on their balance and their holdings. On a stock they own, their position sits above the statistics.
 3. **Local by default.** Arabic with a mirrored layout. Market hours shown in their own time. A dirham equivalent under the dollar balance.
 4. **Explain, do not assume.** A first-time investor should not have to look up "previous close". The terms on the stock page can be tapped for a one-sentence explanation.

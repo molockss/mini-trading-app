@@ -30,7 +30,7 @@ The full list is in [`docs/decisions.md`](docs/decisions.md). The short version:
 - **Live prices live outside React.** One store with listeners per symbol, read with `useSyncExternalStore`. A tick re-renders the cells showing that symbol and nothing else.
 - **One socket, and only what is on screen subscribes.** Subscriptions are reference-counted and end when the row unmounts. The socket closes after 30 seconds hidden or in the background.
 - **The server conflates.** One batched frame every 250 ms with a sequence number. On a gap or a reconnect the client resubscribes and refetches.
-- **The connection is assumed to fail.** Jittered backoff, a heartbeat watchdog, and prices that dim while a Reconnecting chip shows.
+- **The connection is assumed to fail.** Jittered backoff, a heartbeat watchdog, and prices that go grey under a "Prices paused at" strip (decision 059).
 - **The server pages the list and freezes its order,** so rows do not repeat or skip while prices move under the scroll.
 - **The day's change has one base:** previous close, on every screen and in the server's sort. It rolls at the next open, so a closed market shows the last session's change.
 - **The first paint is real data.** The web server prefetches and the client hydrates from it.
@@ -41,7 +41,7 @@ The full list is in [`docs/decisions.md`](docs/decisions.md). The short version:
 - **Search keeps the previous results while the next load,** ignores Enter during IME composition, and cannot show a slow answer to an older query (`packages/core/src/react/useStockSearch.ts`, `apps/web/components/search/StockSearch.tsx`, with tests).
 - **The search box follows the ARIA combobox pattern:** `aria-activedescendant`, a listbox, arrow keys, Enter and Escape (`components/search/StockSearch.tsx`).
 - **Windowed rows carry `aria-posinset` and `aria-setsize`,** and a focused row stays mounted when it scrolls out of the window (`components/list/WindowedRows.tsx`, `StockRow.tsx`).
-- **Prices are never a live region.** A screen reader hears status messages only: connection, search results and toasts (`components/ConnectionStatus.tsx`).
+- **Prices are never a live region.** A screen reader hears status messages only: connection, search results and toasts (`components/StaleStrip.tsx`).
 - **Reduced motion** switches off the price flash and transitions on web (`app/globals.css`) and the splash animation on mobile (`SplashIntro.tsx`).
 - **zod at every boundary.** REST responses, socket frames in both directions, server query strings and the web environment (`packages/core/src/contracts.ts`, `api.ts`, `apps/web/lib/marketEnv.ts`).
 - **Strict TypeScript,** including `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` (`packages/typescript-config/base.json`).
@@ -112,9 +112,9 @@ curl -X POST localhost:4000/api/chaos -H 'content-type: application/json' -d '{"
 
 ## What the tests cover
 
-Vitest: 624 tests. 194 in core, 162 in the market server, 117 in web, 94 in mobile, 50 in tokens and 7 in translations. The web and mobile counts fell for a while when logic the two apps had each copied moved into core with its tests (decision 052).
+Vitest: 640 tests. 198 in core, 162 in the market server, 123 in web, 100 in mobile, 50 in tokens and 7 in translations. The web and mobile counts fell for a while when logic the two apps had each copied moved into core with its tests (decision 052).
 
-Playwright: 9 tests in one spec, in Chromium, against a production build and a 600-stock market it starts itself. They check the security headers and that no page logs a CSP violation; that prices tick, that a Reconnecting chip appears on every page when the feed stalls and goes when it returns; that Markets arrives server-rendered with prices and leads into the list; that Home draws its chart and follows the period; that search opens a stock by keyboard and remembers it; the new-investor preview; that a long list scrolled with a real mouse wheel keeps at most 40 rows mounted and shows the right row; and, at 1280px and 375px, that no page scrolls or takes focus by itself.
+Playwright: 9 tests in one spec, in Chromium, against a production build and a 600-stock market it starts itself. They check the security headers and that no page logs a CSP violation; that prices tick, that a "Prices paused at" strip appears on every page when the feed stalls and goes when it returns; that Markets arrives server-rendered with prices and leads into the list; that Home draws its chart and follows the period; that search opens a stock by keyboard and remembers it; the new-investor preview; that a long list scrolled with a real mouse wheel keeps at most 40 rows mounted and shows the right row; and, at 1280px and 375px, that no page scrolls or takes focus by itself.
 
 CI runs two jobs on every pull request and on pushes to `main`: `pnpm check` (format, lint, typecheck, unit tests) followed by a production build of the web app, and the Playwright run, which uploads its traces if it fails.
 
@@ -129,6 +129,7 @@ CI runs two jobs on every pull request and on pushes to `main`: `pnpm check` (fo
 - **Android was not run** on a device or an emulator. Only the iOS simulator was.
 - **Mobile screen tests run on jsdom** with a stand-in for `react-native`. They test my screens and logic, not native rendering.
 - **Mobile scroll smoothness was not measured** with a fast fling.
+- **The "Prices paused" strip moves the page down** by its own height when it appears and back up when it goes (decision 059).
 - **Jumping to the very bottom of the endless list** can shift the footer slightly when the next page arrives.
 - **With the failure switches on, loading more can shift the footer.** Measured cumulative layout shift was 0.11 to 0.18 with half the requests failing.
 - **A list goes back to page one when the market session changes,** at the open and at the close. Whoever was deep in a list at that minute loses their place.

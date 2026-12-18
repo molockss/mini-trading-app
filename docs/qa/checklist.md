@@ -31,7 +31,7 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 - [ ] Each row shows name, ticker, price in tabular numerals, change with an arrow or sign, sparkline (from 340px wide) and star. Long names may truncate on phones; the ticker and a title carry the full identity.
 - [ ] Up and down are distinguishable without colour.
 - [ ] Loading shows skeletons; a failed snapshot shows an error with a working retry.
-- [ ] No connection chip shows while live. Pausing or killing the server shows Reconnecting and dims prices; the chip goes when the feed returns.
+- [ ] Nothing about the connection shows while live. Pausing or killing the server shows the "Prices paused at" strip and greys prices; the strip says "Back live" and goes when the feed returns.
 
 ## Slice 4: web stock detail
 

@@ -4,13 +4,14 @@ One entry per real decision, written when it is made. Format: what was chosen, w
 
 ## Start here
 
-There are 58 entries. These five carry the most weight:
+There are 60 entries. These carry the most weight:
 
 - [009](#009-live-prices-live-outside-react) and [010](#010-one-socket-reference-counted-subscriptions): live prices live outside React, on one socket with reference-counted subscriptions.
 - [026](#026-the-server-pages-the-list-freezes-the-order-per-scroll-and-hands-out-an-opaque-cursor) and [027](#027-ticks-are-conflated-into-one-batched-frame-per-250-ms-numbered-per-connection): the server pages the list with a frozen order, and sends ticks as one numbered frame every 250 ms.
 - [035](#035-the-one-day-change-is-measured-from-the-previous-close-everywhere): the one-day change has one base everywhere. It was a bug first.
 - [041](#041-a-closed-market-shows-the-last-session-and-the-1d-chart-is-the-session): what a closed market shows, which is what this user sees most of the day.
 - [052](#052-shared-logic-lives-in-core-an-app-keeps-only-what-depends-on-its-router-storage-or-renderer): what is shared in core, what is still in both apps, and why shared hooks memoise by hand.
+- [059](#059-stale-prices-get-a-strip-with-the-time-not-a-chip): what the app does when prices stop being live.
 
 ## 001: One monorepo, two UI apps, shared core
 
@@ -92,13 +93,13 @@ There are 58 entries. These five carry the most weight:
 - **Rejected:** a separate "stale" status. It lasted a few milliseconds before becoming "reconnecting", so it was removed rather than shown.
 - **What the user sees in each state:**
 
-| State                                                  | Web                                                | Mobile                    |
-| ------------------------------------------------------ | -------------------------------------------------- | ------------------------- |
-| `live`                                                 | No connection chip. Prices at full strength.       | The same.                 |
-| `connecting` (first attempt)                           | A grey "Connecting" chip.                          | A grey "Connecting" chip. |
-| `reconnecting` (silence, a drop, or backing off)       | An amber "Reconnecting" chip. Prices dim.          | The same.                 |
-| `idle` (nothing subscribed, or closed after 30 s away) | No chip. Prices are the last snapshot.             | The same.                 |
-| Browser reports no network (web only)                  | An amber "Offline" chip, whatever the socket says. | Not detected separately.  |
+| State                                                  | Web                                                                                                                               | Mobile                    |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `live`                                                 | No connection chip. Prices at full strength.                                                                                      | The same.                 |
+| `connecting` (first attempt)                           | Nothing extra. The page already has server-rendered prices.                                                                       | A grey "Connecting" chip. |
+| `reconnecting` (silence, a drop, or backing off)       | A strip under the header: "Prices paused at 8:51 PM", then "Reconnecting…". Prices, sparklines and charts go grey (decision 059). | The same.                 |
+| `idle` (nothing subscribed, or closed after 30 s away) | No chip. Prices are the last snapshot.                                                                                            | The same.                 |
+| Browser reports no network (web only)                  | Once prices are paused, the strip's second line reads "No internet connection".                                                   | Not detected separately.  |
 
 - **Likely question:** "What about a backgrounded tab?" After 30 seconds hidden the socket is closed on purpose (044). Returning to the tab, or coming back online, calls `retryNow`, which skips the backoff wait.
 
@@ -307,7 +308,7 @@ Left on purpose:
 
 - **Chose:** `pnpm test:e2e` builds the web app for production into `dist/e2e`, starts its own 600-stock market server with chaos enabled on separate ports, and runs one spec of nine tests in Chromium:
     1. Every page is sent with the content security policy and the other security headers, and no test logs a CSP violation.
-    2. Prices on Markets move. When the feed is paused a Reconnecting chip appears and is still there after navigating to Home and back. When the feed resumes the chip goes and prices move again.
+    2. Prices on Markets move. When the feed is paused a "Prices paused at" strip appears and is still there after navigating to Home and back. When the feed resumes the strip goes and prices move again.
     3. The Markets HTML from the server already contains prices, a sector chip leads to the list screen, and changing the sort updates the URL.
     4. Home draws the portfolio chart and follows the period into the URL.
     5. Searching "AAPL" opens Apple by keyboard, and the search then lists it under Recent.
@@ -393,6 +394,8 @@ Left on purpose:
 
 ## 050: One market chip, and a connection chip only when something is wrong
 
+_The connection chip was later replaced by a strip, and the banner rejected below was adopted. See decision 059. The one market chip stands._
+
 - **Chose:** each screen shows one chip for the session ("Market closed · opens 6:30 PM"). A connection chip appears beside it only when the connection is not live. The "Simulated market" chip is gone; the footer carries the disclaimer.
 - **Why:** there used to be three chips in a row: simulated, market status and Live. A green "Live" beside "Market closed" contradicts itself to anyone who does not know one is about the socket. Healthy is the default and does not need a label. The chip that remains answers the question this user has: when does it open.
 - **Rejected:** keeping "Live" as reassurance (it is noise when true and the Reconnecting chip is what matters when false); merging both into one chip (two different facts with different colours); a banner for connection loss (it moves the layout).
@@ -460,3 +463,19 @@ Left on purpose:
 - **Chart retry downloads again.** Retry after a failed chart download re-runs the import (`apps/web/lib/loadPriceChart.ts`, `useLoaded.ts`).
 - **The client interface got smaller.** `onServerError` had no caller and is gone. `close` is required, not optional.
 - **The socket is several files.** `socket/marketSocket.ts` is now under 200 lines, with frame parsing, subscriptions, listeners and the resync announcer in their own files beside it.
+
+## 059: Stale prices get a strip with the time, not a chip
+
+- **Chose:** when the socket is reconnecting, a strip appears under the header on every screen: "Prices paused at 8:51 PM", with "Reconnecting…" under it, or "No internet connection" when the browser says it is offline. The time is when the last frame arrived. Prices, sparklines and charts turn grey and stop flashing. The stock page repeats it beside the price: "As of 8:51 PM. Not live." When frames return, the strip reads "Back live" for one second and goes. Both apps read one value from core, `useStaleSince` (`packages/core/src/react/useStaleSince.ts`).
+- **Changed from:** a small amber "Reconnecting" chip beside the market chip, with prices dimmed (decisions 011 and 050).
+- **Why:** an old price shown as live is the worst bug a trading app can have. The chip was easy to miss, and "Reconnecting" describes the socket, not the numbers. What the user needs to know is that these prices are old and how old. Grey takes the red and green away, so a stale price cannot be read as a move.
+- **What it costs:** the strip pushes the page down by its own height when it appears and back up when it goes. Decision 050 rejected a banner for exactly that. I accepted the shift because it happens on a connection change, not during reading, and a notice that takes no space is a notice that gets missed.
+- **Rejected:** an overlay on top of the content (it hides the numbers it is about); a toast (it goes away while the problem remains); keeping the last colours and adding only the strip.
+- **Likely question:** "Why not reserve the space?" A permanent empty band under the header on every screen, for a state that should be rare.
+
+## 060: In Expo Go the header leaves room for the Tools button
+
+- **Chose:** Expo Go draws its own blue Tools button over the top right corner of the app. When the app runs inside Expo Go, the header keeps 72 points clear there: the Settings gear moves inward in English, and Back moves inward in Arabic (`apps/mobile/src/lib/expoGo.ts`, read from `expo-constants`). In any other build the clearance is zero.
+- **Why:** the button covered the gear, so the first thing a reviewer needed (Settings, with the note and the failure switches) was the one thing they could not tap. The README used to explain how to switch the button off. A reviewer should not need an instruction to reach a screen.
+- **Rejected:** moving Settings into a tab (three tabs match the three things the brief asked for); leaving the instruction in the README.
+- **Likely question:** "Is that not code for a tool?" Yes, one constant, and it is zero outside Expo Go.

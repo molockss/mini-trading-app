@@ -1,96 +1,90 @@
 # Numo (نمّو)
 
-A mini trading app: a live stock list, a stock detail page with a historical chart, and a watchlist. It ships as a responsive web app and an Expo app, both on one shared core, with a mock market server that behaves like a real feed. English and Arabic.
+A mini trading app: a live stock list, a stock page with a chart, and a watchlist. It runs as a web app and as a phone app, on one shared core, against a mock market server.
 
-I built it for one person: someone in the Gulf buying US stocks from their phone, often for the first time. The market is closed for most of their day, they think in dirhams, and many read Arabic first. Those three facts decided what is on each screen, and [`docs/product.md`](docs/product.md) is that reasoning.
+I built it for one person: someone in the Gulf buying US stocks from their phone, often for the first time. The US market is closed for most of their day, they think in dirhams, and many of them read Arabic first.
 
-| The brief asked for                                     | Web                                                                                 | Mobile                                              |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Stock list with name and live price                     | `/markets`, then `/markets/all` for the full list                                   | Markets tab, then "All stocks"                      |
-| Stock detail with live price and a chart across periods | `/stocks/AAPL`                                                                      | tap any stock                                       |
-| Watchlist                                               | star any stock; it shows on `/markets` and in full at `/markets/all?view=watchlist` | star any stock; Watchlist tab and a Markets section |
-
-![Home, stock detail and the Arabic layout](docs/screenshots/overview.png)
-
-Numo comes from نمو, "growth".
+<p>
+  <img src="docs/screenshots/phone-home.png" alt="Home on the phone: balance, value chart and holdings" width="30%">
+  <img src="docs/screenshots/phone-stock.png" alt="A stock page on the phone with the live price and the 1D chart" width="30%">
+  <img src="docs/screenshots/phone-arabic.png" alt="The phone app in Arabic, laid out right to left" width="30%">
+</p>
+<p>
+  <img src="docs/screenshots/web-markets.png" alt="Markets on the web: search, watchlist, top movers and sectors" width="49%">
+  <img src="docs/screenshots/web-paused.png" alt="The web app with the feed paused: prices are grey and a strip says when they stopped" width="49%">
+</p>
 
 ## Run it
 
-Requires Node 22 or newer (CI runs 24, from `.nvmrc`) and pnpm 9.
+You need Node 22 or newer (`.nvmrc` says 24) and pnpm 9.
 
 ```bash
 pnpm install
-pnpm dev                                  # market server on :4000 with 20 stocks, web on :3000
-pnpm dev:scale                            # the same with 5,000 stocks
-ALWAYS_OPEN=0 pnpm dev                    # real US market hours: closed most of the UAE day
-pnpm --filter @trading/mobile start       # Expo; press i, or scan the QR code in Expo Go
-pnpm check                                # format, lint, typecheck, unit tests
-pnpm test:e2e                             # Playwright; first run: pnpm --filter @trading/web exec playwright install chromium
+pnpm dev            # mock market on :4000, web on http://localhost:3000
 ```
 
-The mobile app finds the market server on port 4000 of the machine running Expo, so the phone and that machine must be on the same network (Expo's tunnel mode will not reach it). To point it somewhere else, set `EXPO_PUBLIC_MARKET_API_URL` and `EXPO_PUBLIC_MARKET_WS_URL`.
+**Web:** open http://localhost:3000.
 
-Expo Go draws its own blue Tools button over the top corner of the app, where it covers the Settings gear (and Back in Arabic). Tap it and turn off "Tools button", or drag it aside; shake the device (Device > Shake in the simulator) to reopen that menu.
-
-Ports are variables if 3000 or 4000 is taken: `PORT=4100 WEB_PORT=3100 NEXT_PUBLIC_MARKET_API_URL=http://localhost:4100 NEXT_PUBLIC_MARKET_WS_URL=ws://localhost:4100/ws pnpm dev`. Stop the first `pnpm dev` before starting a second.
-
-## What is in the repo
-
-| Path                              | What it is                                                                                          |
-| --------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `apps/web`                        | Next.js App Router. Server-rendered first paint, then the socket takes over.                        |
-| `apps/mobile`                     | Expo and Expo Router, runnable in Expo Go. Run on the iOS simulator only. Android has not been run. |
-| `apps/market-server`              | Mock market: paginated REST for lists, search, history and session hours; a WebSocket for ticks.    |
-| `packages/core`                   | Contracts, money maths, the socket client, stores, view logic and React hooks. Shared by both apps. |
-| `packages/tokens`                 | Role-named colours, radii, type and motion. Web reads them as CSS variables, mobile as objects.     |
-| `packages/translations`           | `messages/en.json` and `ar.json`, plus the typed translator both apps use.                          |
-| `docs/product.md`                 | Who the app is for, what I left out, and the buy flow I designed and did not build.                 |
-| `docs/decisions.md`               | Every decision, what it was chosen over, and why.                                                   |
-| `docs/ai-workflow.md`, `.claude/` | How AI was used: rules, hooks, review agents, skills, and what went wrong.                          |
-
-## Break it
-
-`pnpm dev` starts the market server with failure controls on. Settings, on web and on the phone, opens with a short note and three things to try, and has a "Break it" section with switches for added latency, failed requests, a paused price feed and dropped connections. Pause the feed and watch a Reconnecting chip appear and prices dim, then switch it back. To reset everything from a terminal:
+**Phone (Expo Go):** keep `pnpm dev` running, and in a second terminal:
 
 ```bash
-curl -X POST localhost:4000/api/chaos -H 'content-type: application/json' -d '{"latencyMs":0,"failureRate":0,"feedPaused":false,"dropRate":0}'
+pnpm --filter @trading/mobile start
 ```
 
-## Tests and CI
+Scan the QR code with Expo Go, with the phone on the same Wi-Fi as your computer. Or press `i` for the iOS simulator. I ran it on the iOS simulator only. Android has not been run.
 
-- **Vitest, 624 tests:** 194 in core, 162 in the market server, 117 in web, 94 in mobile, 50 in tokens, 7 in translations.
-- **Playwright, 9 tests** in Chromium against a production build: live prices, a stalled feed and its recovery, the server-rendered first paint, keyboard search, a real-wheel scroll through a windowed list, security headers, and no page scrolling or taking focus by itself.
-- **CI, two jobs** on every pull request and push to `main`: `pnpm check` then a production build of web, and the Playwright run.
+Other things to run:
 
-## The decisions most worth reading
+```bash
+pnpm dev:scale            # the same app with 5,000 stocks
+ALWAYS_OPEN=0 pnpm dev    # real US market hours, so you can see the closed market
+pnpm check                # format, lint, types and 640 unit tests
+pnpm test:e2e             # 9 browser tests; first run: pnpm --filter @trading/web exec playwright install chromium
+```
 
-All 58 are in [`docs/decisions.md`](docs/decisions.md). If you read six:
+If port 3000 or 4000 is taken, see [`docs/engineering-notes.md`](docs/engineering-notes.md#running-on-other-ports).
 
-- [009](docs/decisions.md#009-live-prices-live-outside-react) Live prices live outside React, so a tick re-renders one cell.
-- [027](docs/decisions.md#027-ticks-are-conflated-into-one-batched-frame-per-250-ms-numbered-per-connection) The server sends one batched, numbered frame every 250 ms, and the client resyncs on a gap.
-- [026](docs/decisions.md#026-the-server-pages-the-list-freezes-the-order-per-scroll-and-hands-out-an-opaque-cursor) The server pages the list and freezes its order, so rows do not repeat or skip while prices move.
-- [035](docs/decisions.md#035-the-one-day-change-is-measured-from-the-previous-close-everywhere) The day's change has one base everywhere. It was a bug before it was a decision.
-- [041](docs/decisions.md#041-a-closed-market-shows-the-last-session-and-the-1d-chart-is-the-session) A closed market shows the last session, because this user's market is closed most of the day.
-- [052](docs/decisions.md#052-shared-logic-lives-in-core-an-app-keeps-only-what-depends-on-its-router-storage-or-renderer) What is shared in core and what is still in both apps, and why.
+## What the brief asked for
 
-## Known limits, and what is not done
+| Asked for                                | Web                        | Phone                          |
+| ---------------------------------------- | -------------------------- | ------------------------------ |
+| Stock list with name and live price      | `/markets`, `/markets/all` | Markets tab, then "All stocks" |
+| Stock detail with live price and a chart | `/stocks/AAPL`             | tap any stock                  |
+| Watchlist                                | star any stock; `/markets` | star any stock; Watchlist tab  |
 
-- **Android has not been run,** on a device or an emulator. Only the iOS simulator was.
-- **Nothing is deployed.** It runs locally, and so do the performance numbers.
-- **No real data.** Prices, history and the portfolio are simulated. Session hours are fixed at 14:30 to 21:00 UTC with no daylight saving or holidays, and the dirham line is a fixed peg.
-- **No auth** on the socket or the API, and no buy or sell.
-- **First-load JavaScript is 261 to 276 kB gzipped.** The notes say what is in it and what I would cut first.
+Everything else (the portfolio Home, Arabic, market hours, the dirham line) is read-only and came from thinking about who the app is for. There is no buy or sell.
 
-The rest, with measurements, the rendering table and what I left out on purpose, is in [`docs/engineering-notes.md`](docs/engineering-notes.md).
+## Decisions
 
-## What I would cut
+The full log is [`docs/decisions.md`](docs/decisions.md), 60 short entries. These are the ones I would read:
 
-The new-investor preview (a Settings switch that empties Home) exists only because the demo account always has holdings; with real accounts it goes. The Settings page on web stayed only because that switch and the failure switches needed somewhere to live that is not a curl command.
+- **[One shared core](docs/decisions.md#052-shared-logic-lives-in-core-an-app-keeps-only-what-depends-on-its-router-storage-or-renderer).** Contracts, money, the socket client, stores and the React hooks live in `packages/core`. The two apps add screens. A fix lands in both.
+- **[One socket, batched and numbered](docs/decisions.md#027-ticks-are-conflated-into-one-batched-frame-per-250-ms-numbered-per-connection).** The server sends one frame every 250 ms with a sequence number. On a gap or a reconnect the client resubscribes and refetches. A tick re-renders only the cells showing that symbol.
+- **[A list built for 5,000 rows](docs/decisions.md#026-the-server-pages-the-list-freezes-the-order-per-scroll-and-hands-out-an-opaque-cursor).** The server pages, sorts and searches, and freezes the order for a scroll so rows do not repeat or skip. Only rows on screen are drawn and subscribed.
+- **[Money is integers](docs/decisions.md#008-prices-are-integer-minor-units-end-to-end).** Prices are cents and share quantities are micro-shares. Floats appear only when formatting.
+- **[The closed market is a real state](docs/decisions.md#041-a-closed-market-shows-the-last-session-and-the-1d-chart-is-the-session).** My user sees it most of the day. It shows the last session, says when the market opens in local time, and the day's change has one base on every screen.
+- **[Old prices never look live](docs/decisions.md#059-stale-prices-get-a-strip-with-the-time-not-a-chip).** When the feed stops, prices go grey and a strip says "Prices paused at 8:51 PM". An old price shown as live is the worst bug a trading app can have.
+- **[Arabic and right to left](docs/decisions.md#025-one-translations-folder-for-both-apps-the-page-mirrors-the-numbers-and-charts-do-not).** The layout mirrors. Prices, tickers and charts stay left to right.
 
-## With another week
+## Try breaking it
 
-Deploy it, so error reporting has somewhere to report from. Put it in front of five people who have never invested, then build the buy flow in [`docs/product.md`](docs/product.md), failure cases first. Run it on Android and measure a fast fling.
+Settings, on web and on the phone, opens with a short note and three things to try. Under "Break it" there are switches for slow requests, failed requests, a paused price feed and dropped connections. Pause the feed and watch the prices go grey, then switch it back.
 
-## How AI was used
+<p>
+  <img src="docs/screenshots/phone-settings.png" alt="Settings on the phone: a short note and three things to try" width="30%">
+  <img src="docs/screenshots/phone-paused.png" alt="The phone watchlist with the feed paused: grey prices and a strip with the time they stopped" width="30%">
+</p>
 
-I worked with Claude Code throughout, under rules I set and checks I can point to: a formatter hook on every edit, a lint and typecheck gate when a turn ends, and QA and review agents whose job is to report. They have no edit tool but they do have a shell, so "read-only" is an instruction they follow, not a sandbox. The early slices were built one session at a time. From the scale work onwards the web and mobile halves of each feature were built in parallel by separate agents, against a core and server contract that was built and tested first. That went wrong in specific ways. [`docs/ai-workflow.md`](docs/ai-workflow.md) lists them, and what the review loops caught.
+## How I worked
+
+I used Claude Code for the whole build. The rules it works under, the skills and the review agents are committed in `.claude/` and `CLAUDE.md`. Reviews were done by separate reviewer agents that can report but cannot edit. Every change was gated by format, lint, types, unit tests and browser tests, and each real decision went into the log as it was made. What went wrong along the way is written down too: [`docs/ai-workflow.md`](docs/ai-workflow.md).
+
+## Known limits
+
+- Not deployed. It runs locally, and the performance numbers are local.
+- Android has not been run. Only the iOS simulator.
+- The data is simulated: prices, history, the portfolio, fixed session hours and a fixed dirham rate.
+- No sign-in, and no buy or sell. The buy flow is designed in [`docs/product.md`](docs/product.md), not built.
+- First-load JavaScript on the web is 261 to 276 kB gzipped, which is heavy for five screens.
+
+The rest, with measurements, is in [`docs/engineering-notes.md`](docs/engineering-notes.md).
