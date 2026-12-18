@@ -1,9 +1,12 @@
 import { act, screen, within } from '@testing-library/react';
+import { useLivePrice } from '@trading/core/react';
 import { darkColors, lightColors } from '@trading/tokens';
 import { afterEach, expect, it, vi } from 'vitest';
 import WatchlistScreen from '@/app/(tabs)/watchlist';
+import SettingsScreen from '@/app/settings';
 import StockScreen from '@/app/stocks/[symbol]';
 import { marketOverview, marketStatus, stock, stockDetail, stockPage } from './fixtures';
+import { AppLocaleProvider } from '@/lib/locale';
 import { renderWithMarket } from './renderWithMarket';
 import { setParams } from './router';
 
@@ -110,7 +113,7 @@ it('says back live for a moment once the feed returns, then clears the strip', a
     vi.useFakeTimers();
     dropConnection();
     act(() => {
-        vi.advanceTimersByTime(60_000);
+        vi.advanceTimersByTime(500);
     });
     restoreConnection();
 
@@ -126,4 +129,28 @@ it('says back live for a moment once the feed returns, then clears the strip', a
         vi.advanceTimersByTime(1);
     });
     expect(screen.queryByRole('alert')).toBeNull();
+});
+
+function OpenTab() {
+    useLivePrice('AAPL', { price: 20_000, ts: 0 }, true);
+    return null;
+}
+
+it('shows the strip on Settings while reconnecting', async () => {
+    const { tick, dropConnection } = renderWithMarket(
+        <AppLocaleProvider>
+            <OpenTab />
+            <SettingsScreen />
+        </AppLocaleProvider>,
+        { respond }
+    );
+    await screen.findByRole('heading', { name: 'Settings' });
+    expect(screen.queryByRole('alert')).toBeNull();
+    tick('AAPL', 20_100, Date.now());
+
+    dropConnection();
+
+    const strip = screen.getByRole('alert');
+    expect(within(strip).getByText(/^Prices paused at \d/)).toBeTruthy();
+    expect(within(strip).getByText('Reconnecting\u2026')).toBeTruthy();
 });

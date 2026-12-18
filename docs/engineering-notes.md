@@ -112,7 +112,7 @@ curl -X POST localhost:4000/api/chaos -H 'content-type: application/json' -d '{"
 
 ## What the tests cover
 
-Vitest: 640 tests. 198 in core, 162 in the market server, 123 in web, 100 in mobile, 50 in tokens and 7 in translations. The web and mobile counts fell for a while when logic the two apps had each copied moved into core with its tests (decision 052).
+Vitest: 641 tests. 198 in core, 162 in the market server, 123 in web, 101 in mobile, 50 in tokens and 7 in translations. The web and mobile counts fell for a while when logic the two apps had each copied moved into core with its tests (decision 052).
 
 Playwright: 9 tests in one spec, in Chromium, against a production build and a 600-stock market it starts itself. They check the security headers and that no page logs a CSP violation; that prices tick, that a "Prices paused at" strip appears on every page when the feed stalls and goes when it returns; that Markets arrives server-rendered with prices and leads into the list; that Home draws its chart and follows the period; that search opens a stock by keyboard and remembers it; the new-investor preview; that a long list scrolled with a real mouse wheel keeps at most 40 rows mounted and shows the right row; and, at 1280px and 375px, that no page scrolls or takes focus by itself.
 

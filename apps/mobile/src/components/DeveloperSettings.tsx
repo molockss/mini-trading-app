@@ -57,6 +57,7 @@ export function DeveloperSettings() {
                     <SettingsRow
                         key="latency"
                         label={t('settings.latency')}
+                        hint={t('settings.latencyHint')}
                         toggled={(chaos.data?.latencyMs ?? 0) > 0}
                         disabled={unavailable}
                         onToggle={(on) => update.mutate({ latencyMs: on ? CHAOS_LATENCY_MS : 0 })}
@@ -64,6 +65,7 @@ export function DeveloperSettings() {
                     <SettingsRow
                         key="failures"
                         label={t('settings.failures')}
+                        hint={t('settings.failuresHint')}
                         toggled={(chaos.data?.failureRate ?? 0) > 0}
                         disabled={unavailable}
                         onToggle={(on) =>
@@ -73,6 +75,7 @@ export function DeveloperSettings() {
                     <SettingsRow
                         key="pauseFeed"
                         label={t('settings.pauseFeed')}
+                        hint={t('settings.pauseFeedHint')}
                         toggled={chaos.data?.feedPaused ?? false}
                         disabled={unavailable}
                         onToggle={(on) => update.mutate({ feedPaused: on })}
@@ -81,6 +84,7 @@ export function DeveloperSettings() {
                         key="drop"
                         action
                         label={t('settings.drop')}
+                        hint={t('settings.dropHint')}
                         disabled={unavailable || drop.isPending}
                         onPress={() => drop.mutate()}
                     />

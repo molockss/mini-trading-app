@@ -148,13 +148,18 @@ describe('Settings', () => {
         const user = userEvent.setup();
         const posts = chaosServer(true);
         renderWithMarket(<DeveloperSettings />);
-        const latency = await screen.findByRole('switch', { name: 'Add 1.5s of latency' });
+        const latency = await screen.findByRole('switch', {
+            name: 'Slow every request by 1.5 seconds'
+        });
         await waitFor(() => expect(latency).toBeEnabled());
+        expect(
+            screen.getByRole('button', { name: 'Drop connections once' })
+        ).toHaveAccessibleDescription(/reconnect within a second and say “Back live”/);
 
         await user.click(latency);
         await user.click(screen.getByRole('switch', { name: 'Fail half of requests' }));
         await user.click(screen.getByRole('switch', { name: 'Pause the price feed' }));
-        await user.click(screen.getByRole('button', { name: 'Drop all connections' }));
+        await user.click(screen.getByRole('button', { name: 'Drop connections once' }));
 
         await waitFor(() =>
             expect(posts).toEqual([

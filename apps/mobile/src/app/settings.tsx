@@ -9,6 +9,7 @@ import { DeveloperSettings } from '@/components/DeveloperSettings';
 import { SettingsRow } from '@/components/SettingsRow';
 import { SettingsSection } from '@/components/SettingsSection';
 import { StackHeader } from '@/components/StackHeader';
+import { StaleStrip } from '@/components/StaleStrip';
 import { Note } from '@/components/States';
 import { setAppearance, useAppearance } from '@/lib/appearance';
 import { useSetLocale } from '@/lib/locale';
@@ -28,6 +29,7 @@ export default function SettingsScreen() {
     return (
         <View style={styles.screen}>
             <StackHeader title={t('settings.title')} />
+            <StaleStrip />
             <ScrollView
                 ref={scroll}
                 contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}

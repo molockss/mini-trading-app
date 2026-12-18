@@ -38,7 +38,7 @@ Other things to run:
 ```bash
 pnpm dev:scale            # the same app with 5,000 stocks
 ALWAYS_OPEN=0 pnpm dev    # real US market hours, so you can see the closed market
-pnpm check                # format, lint, types and 640 unit tests
+pnpm check                # format, lint, types and 641 unit tests
 pnpm test:e2e             # 9 browser tests; first run: pnpm --filter @trading/web exec playwright install chromium
 ```
 

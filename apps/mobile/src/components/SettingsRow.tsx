@@ -5,6 +5,7 @@ import { Text } from './Text';
 
 interface SettingsRowProps {
     label: string;
+    hint?: string;
     value?: string;
     selected?: boolean;
     action?: boolean;
@@ -16,6 +17,7 @@ interface SettingsRowProps {
 
 export function SettingsRow({
     label,
+    hint,
     value,
     selected,
     action,
@@ -28,16 +30,22 @@ export function SettingsRow({
     const textStart = useTextStart();
     const content = (
         <>
-            <Text
-                style={[
-                    type('body'),
-                    styles.label,
-                    textStart,
-                    { color: action ? palette.primary : palette.text }
-                ]}
-            >
-                {label}
-            </Text>
+            <View style={styles.label}>
+                <Text
+                    style={[
+                        type('body'),
+                        textStart,
+                        { color: action ? palette.primary : palette.text }
+                    ]}
+                >
+                    {label}
+                </Text>
+                {hint !== undefined && (
+                    <Text style={[type('label'), textStart, { color: palette.textWeak }]}>
+                        {hint}
+                    </Text>
+                )}
+            </View>
             {value !== undefined && (
                 <Text
                     numberOfLines={1}
@@ -50,9 +58,11 @@ export function SettingsRow({
             {onToggle && (
                 <Switch
                     accessibilityLabel={label}
+                    accessibilityHint={hint}
                     value={toggled}
                     onValueChange={onToggle}
                     disabled={disabled}
+                    style={styles.toggle}
                 />
             )}
         </>
@@ -69,6 +79,7 @@ export function SettingsRow({
     return (
         <Pressable
             accessibilityRole={action ? 'button' : 'radio'}
+            accessibilityHint={hint}
             accessibilityState={action ? { disabled } : { selected: selected === true }}
             disabled={disabled}
             onPress={onPress}
@@ -92,6 +103,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingVertical: 8
     },
-    label: { flex: 1 },
+    label: { flex: 1, gap: 2 },
+    toggle: { alignSelf: 'center' },
     value: { flexShrink: 1, writingDirection: 'ltr' }
 });

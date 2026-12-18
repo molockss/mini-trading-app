@@ -150,14 +150,18 @@
         "server": "Server",
         "connection": "Connection",
         "version": "Version",
-        "latency": "Add 1.5s of latency",
+        "latency": "Slow every request by 1.5 seconds",
         "failures": "Fail half of requests",
         "pauseFeed": "Pause the price feed",
-        "drop": "Drop all connections",
+        "drop": "Drop connections once",
         "chaosOff": "Failure controls are switched off on this server.",
         "preview": "Preview",
         "newInvestor": "Show Home as a new investor",
-        "newInvestorHint": "Hides the demo holdings so you can see Home before anything is invested."
+        "newInvestorHint": "Hides the demo holdings so you can see Home before anything is invested.",
+        "latencyHint": "Pages and lists take longer to load, so you see the loading placeholders first.",
+        "failuresHint": "Half of all requests fail. You should see error messages with a Retry button.",
+        "pauseFeedHint": "The app stays connected but the server stops sending prices. After about 12 seconds prices go grey and a strip says when they stopped.",
+        "dropHint": "Hangs up on every open app, one time. It should reconnect within a second and say “Back live”."
     },
     "market": {
         "open": "Market open",
