@@ -1,24 +1,25 @@
 import type { StockSummary } from '@trading/core';
 import { describeChange, formatPrice, priceChange } from '@trading/core';
-import { useLivePrice, useTranslate } from '@trading/core/react';
+import { useTranslate } from '@trading/core/react';
 import { router } from 'expo-router';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { stockRowHeight } from '@/lib/listLabels';
+import { useRowPrice } from '@/lib/liveRows';
 import { type, useTextStart, useTheme } from '@/lib/theme';
 import { ChangeText } from './ChangeText';
 import { LogoTile } from './LogoTile';
 import { PriceText } from './PriceText';
 import { Sparkline } from './Sparkline';
 import { StarButton } from './StarButton';
+import { Text } from './Text';
 
 export const StockRow = memo(function StockRow({ stock }: { stock: StockSummary }) {
     const palette = useTheme();
     const t = useTranslate();
     const textStart = useTextStart();
     const { fontScale } = useWindowDimensions();
-    const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
-    const price = quote?.price ?? stock.price;
+    const price = useRowPrice(stock);
     const change = priceChange(price, stock.previousClose);
 
     return (
@@ -53,7 +54,13 @@ export const StockRow = memo(function StockRow({ stock }: { stock: StockSummary 
                         {stock.symbol}
                     </Text>
                 </View>
-                <Sparkline points={stock.sparkline} palette={palette} width={56} height={24} />
+                <Sparkline
+                    points={stock.sparkline}
+                    direction={change.direction}
+                    palette={palette}
+                    width={56}
+                    height={24}
+                />
                 <View style={styles.price}>
                     <PriceText price={price} palette={palette} style={type('bodyStrong')} />
                     <ChangeText change={change} palette={palette} />

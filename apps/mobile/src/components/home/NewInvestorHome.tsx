@@ -1,16 +1,22 @@
-import { useTranslate, useWatchlist } from '@trading/core/react';
+import { MAX_SUGGESTIONS, suggestedStocks } from '@trading/core';
+import {
+    useMarketOverview,
+    useTranslate,
+    useWatchedStocks,
+    useWatchlist
+} from '@trading/core/react';
 import { router } from 'expo-router';
-import { RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useRefresh } from '@/lib/hooks';
-import { MAX_SUGGESTIONS, starterStocks } from '@/lib/movers';
 import { type, useTextStart, useTheme } from '@/lib/theme';
-import { useMarketOverview } from '@/lib/useMarketOverview';
-import { useWatchedStocks } from '@/lib/useWatchedStocks';
+import { LiveRows } from '../LiveRows';
 import { Section } from '../Section';
+import { StarterSection } from '../StarterSection';
 import { Note, SkeletonRows } from '../States';
 import { StockRow } from '../StockRow';
 import { FirstStepCard } from './FirstStepCard';
 import { PortfolioBalance } from './PortfolioBalance';
+import { Text } from '../Text';
 
 export function NewInvestorHome() {
     const palette = useTheme();
@@ -21,7 +27,7 @@ export function NewInvestorHome() {
     const overview = useMarketOverview();
     const following = symbols.length > 0;
     const shown = Math.min(symbols.length, MAX_SUGGESTIONS);
-    const starters = starterStocks(overview.data, symbols);
+    const starters = suggestedStocks(overview.data, symbols);
     const { refreshing, onRefresh } = useRefresh(() =>
         Promise.all([overview.refetch(), following ? watched.refetch() : undefined])
     );
@@ -29,59 +35,47 @@ export function NewInvestorHome() {
     function suggestions() {
         if (!hydrated || overview.isPending) return <SkeletonRows rows={MAX_SUGGESTIONS} />;
         if (starters.length === 0) return following ? null : <FirstStepCard />;
-        return (
-            <Section title={t('discover.suggested')} onAction={() => router.navigate('/markets')}>
-                {!following && (
-                    <Text
-                        style={[type('label'), styles.hint, textStart, { color: palette.textWeak }]}
-                    >
-                        {t('portfolio.starHint')}
-                    </Text>
-                )}
-                {starters.map((stock) => (
-                    <StockRow key={stock.symbol} stock={stock} />
-                ))}
-            </Section>
-        );
+        return <StarterSection stocks={starters} hinted={!following} />;
     }
 
     return (
-        <ScrollView
-            contentContainerStyle={styles.content}
-            refreshControl={
-                <RefreshControl
-                    refreshing={refreshing}
-                    onRefresh={onRefresh}
-                    tintColor={palette.textWeak}
-                />
-            }
-        >
-            <PortfolioBalance value={0}>
-                <Text style={[type('label'), textStart, { color: palette.textWeak }]}>
-                    {t('portfolio.nothingInvested')}
-                </Text>
-            </PortfolioBalance>
-            {following && (
-                <Section
-                    title={t('portfolio.youFollow')}
-                    onAction={() => router.navigate('/watchlist')}
-                >
-                    {watched.stocks ? (
-                        watched.stocks
-                            .slice(0, MAX_SUGGESTIONS)
-                            .map((stock) => <StockRow key={stock.symbol} stock={stock} />)
-                    ) : (
-                        <SkeletonRows rows={shown} />
-                    )}
-                </Section>
-            )}
-            {suggestions()}
-            <Note>{t('disclaimer.text')}</Note>
-        </ScrollView>
+        <LiveRows>
+            <ScrollView
+                contentContainerStyle={styles.content}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        tintColor={palette.textWeak}
+                    />
+                }
+            >
+                <PortfolioBalance value={0}>
+                    <Text style={[type('label'), textStart, { color: palette.textWeak }]}>
+                        {t('portfolio.nothingInvested')}
+                    </Text>
+                </PortfolioBalance>
+                {following && (
+                    <Section
+                        title={t('portfolio.youFollow')}
+                        onAction={() => router.navigate('/watchlist')}
+                    >
+                        {watched.waiting || watched.failed ? (
+                            <SkeletonRows rows={shown} />
+                        ) : (
+                            watched.stocks
+                                .slice(0, MAX_SUGGESTIONS)
+                                .map((stock) => <StockRow key={stock.symbol} stock={stock} />)
+                        )}
+                    </Section>
+                )}
+                {suggestions()}
+                <Note>{t('disclaimer.text')}</Note>
+            </ScrollView>
+        </LiveRows>
     );
 }
 
 const styles = StyleSheet.create({
-    content: { gap: 16, paddingBottom: 24 },
-    hint: { fontWeight: '400', paddingHorizontal: 16, paddingBottom: 4 }
+    content: { gap: 16, paddingBottom: 24 }
 });

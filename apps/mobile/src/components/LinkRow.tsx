@@ -1,7 +1,8 @@
 import { radii } from '@trading/tokens';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { tabular, type, useDirection, useTextStart, useTheme } from '@/lib/theme';
 import { ForwardIcon } from './icons';
+import { Text } from './Text';
 
 interface LinkRowProps {
     label: string;

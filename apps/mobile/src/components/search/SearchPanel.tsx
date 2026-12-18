@@ -1,15 +1,17 @@
-import { useRecentSearches } from '@trading/core/react';
+import { useRecentSearches, useStockSearch } from '@trading/core/react';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
-import { useDebounced } from '@/lib/hooks';
-import { SEARCH_DELAY_MS } from '@/lib/search';
+import { LiveRows } from '../LiveRows';
 import { RecentSearches } from './RecentSearches';
 import { SearchResults } from './SearchResults';
 
-export function SearchPanel({ query }: { query: string }) {
-    const typed = query.trim();
-    const settled = useDebounced(typed, SEARCH_DELAY_MS);
-    const term = typed === '' ? '' : settled;
+interface SearchPanelProps {
+    query: string;
+    onSuggest: (name: string) => void;
+}
+
+export function SearchPanel({ query, onSuggest }: SearchPanelProps) {
+    const search = useStockSearch(query);
     const { add } = useRecentSearches();
 
     function open(symbol: string) {
@@ -18,19 +20,21 @@ export function SearchPanel({ query }: { query: string }) {
     }
 
     return (
-        <ScrollView
-            key={term}
-            keyboardDismissMode="on-drag"
-            keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
-            contentContainerStyle={styles.content}
-        >
-            {term === '' ? (
-                <RecentSearches onOpen={open} />
-            ) : (
-                <SearchResults term={term} onOpen={open} />
-            )}
-        </ScrollView>
+        <LiveRows>
+            <ScrollView
+                key={search.query}
+                keyboardDismissMode="on-drag"
+                keyboardShouldPersistTaps="handled"
+                automaticallyAdjustKeyboardInsets
+                contentContainerStyle={styles.content}
+            >
+                {query.trim() === '' ? (
+                    <RecentSearches onOpen={open} />
+                ) : (
+                    <SearchResults search={search} onOpen={open} onSuggest={onSuggest} />
+                )}
+            </ScrollView>
+        </LiveRows>
     );
 }
 

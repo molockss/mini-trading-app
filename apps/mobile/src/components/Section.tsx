@@ -1,7 +1,9 @@
 import { useTranslate } from '@trading/core/react';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { fonts, type, useTextStart, useTheme } from '@/lib/theme';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { fonts, type, useDirection, useTextStart, useTheme } from '@/lib/theme';
+import { ForwardIcon } from './icons';
+import { Text } from './Text';
 
 interface SectionProps {
     title: string;
@@ -14,6 +16,7 @@ export function Section({ title, onAction, actionLabel, children }: SectionProps
     const palette = useTheme();
     const t = useTranslate();
     const textStart = useTextStart();
+    const direction = useDirection();
     const action = actionLabel ?? t('discover.seeAll');
 
     return (
@@ -33,6 +36,9 @@ export function Section({ title, onAction, actionLabel, children }: SectionProps
                         style={({ pressed }) => [styles.action, { opacity: pressed ? 0.6 : 1 }]}
                     >
                         <Text style={[type('label'), { color: palette.primary }]}>{action}</Text>
+                        {actionLabel === undefined && (
+                            <ForwardIcon color={palette.primary} size={16} direction={direction} />
+                        )}
                     </Pressable>
                 )}
             </View>
@@ -51,5 +57,12 @@ const styles = StyleSheet.create({
         paddingEnd: 4
     },
     title: { flex: 1, fontFamily: fonts.display, fontSize: 17, lineHeight: 24 },
-    action: { minWidth: 44, height: 44, justifyContent: 'center', paddingHorizontal: 12 }
+    action: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 2,
+        minWidth: 44,
+        height: 44,
+        paddingHorizontal: 12
+    }
 });

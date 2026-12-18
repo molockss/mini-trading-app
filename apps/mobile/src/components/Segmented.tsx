@@ -1,6 +1,7 @@
 import { radii } from '@trading/tokens';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { type, useTheme } from '@/lib/theme';
+import { Text } from './Text';
 
 interface SegmentedProps<Value extends string> {
     label: string;

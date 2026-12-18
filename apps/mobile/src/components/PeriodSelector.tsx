@@ -2,22 +2,18 @@ import type { Period } from '@trading/core';
 import { PERIODS } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { type, useTheme } from '@/lib/theme';
+import { Text } from './Text';
 
-export function PeriodSelector({
-    value,
-    onChange,
-    emphasis
-}: {
+interface PeriodSelectorProps {
     value: Period;
     onChange(next: Period): void;
-    emphasis?: boolean;
-}) {
+}
+
+export function PeriodSelector({ value, onChange }: PeriodSelectorProps) {
     const palette = useTheme();
     const t = useTranslate();
-    const selectedFill = emphasis ? palette.brand : palette.surfaceSunken;
-    const selectedText = emphasis ? palette.brandForeground : palette.text;
     return (
         <View
             accessibilityRole="radiogroup"
@@ -35,13 +31,13 @@ export function PeriodSelector({
                         onPress={() => onChange(period)}
                         style={[
                             styles.option,
-                            { backgroundColor: selected ? selectedFill : 'transparent' }
+                            { backgroundColor: selected ? palette.brand : 'transparent' }
                         ]}
                     >
                         <Text
                             style={[
                                 type('label'),
-                                { color: selected ? selectedText : palette.textWeak }
+                                { color: selected ? palette.brandForeground : palette.textWeak }
                             ]}
                         >
                             {t(`period.${period}.short`)}

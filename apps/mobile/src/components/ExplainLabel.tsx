@@ -1,12 +1,13 @@
 import { useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { type, useTextStart, useTheme } from '@/lib/theme';
 import { InfoIcon } from './icons';
 import { Sheet } from './Sheet';
+import { Text } from './Text';
 
-export type ExplainedTerm = 'previousClose' | 'marketCap' | 'volume' | 'dayRange' | 'yearRange';
+type ExplainedTerm = 'previousClose' | 'marketCap' | 'volume' | 'dayRange' | 'yearRange';
 
 const TOUCH_PADDING = 14;
 
@@ -22,7 +23,7 @@ export function ExplainLabel({ term, variant = 'label', accessibilityLabel }: Ex
     const textStart = useTextStart();
     const [open, setOpen] = useState(false);
     const label = t(`detail.${term}`);
-    const title = t('explain.about', { term: label });
+    const title = t('explain.about', { term: t(`explain.term.${term}`) });
 
     return (
         <>

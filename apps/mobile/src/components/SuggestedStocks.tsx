@@ -1,9 +1,9 @@
-import { useTranslate } from '@trading/core/react';
-import { StyleSheet, Text } from 'react-native';
-import { suggestedStocks } from '@/lib/movers';
+import { suggestedStocks } from '@trading/core';
+import { useMarketOverview, useTranslate } from '@trading/core/react';
+import { StyleSheet } from 'react-native';
 import { type, useTextStart, useTheme } from '@/lib/theme';
-import { useMarketOverview } from '@/lib/useMarketOverview';
 import { StockRow } from './StockRow';
+import { Text } from './Text';
 
 export function SuggestedStocks() {
     const palette = useTheme();

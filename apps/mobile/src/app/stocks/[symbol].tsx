@@ -6,7 +6,8 @@ import {
     describeChange,
     formatCompactCurrency,
     formatCompactNumber,
-    formatPrice
+    formatPrice,
+    symbolSchema
 } from '@trading/core';
 import {
     marketStatusQuery,
@@ -19,23 +20,23 @@ import {
 import { radii } from '@trading/tokens';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChangeText } from '@/components/ChangeText';
-import { ConnectionChip } from '@/components/ConnectionChip';
 import { ExplainLabel } from '@/components/ExplainLabel';
 import { LineChart } from '@/components/LineChart';
 import { LogoTile } from '@/components/LogoTile';
-import { MarketChip } from '@/components/MarketChip';
 import { PeriodSelector } from '@/components/PeriodSelector';
 import { PositionCard } from '@/components/PositionCard';
 import { PriceText } from '@/components/PriceText';
 import { RangeBar } from '@/components/RangeBar';
 import { StackHeader } from '@/components/StackHeader';
 import { StarButton } from '@/components/StarButton';
+import { StatusChips } from '@/components/StatusChips';
 import { Message, SkeletonRows } from '@/components/States';
 import { fonts, numeric, type, useTextStart, useTheme } from '@/lib/theme';
 import { useHoldings } from '@/lib/useHoldings';
+import { Text } from '@/components/Text';
 
 function Detail({ stock }: { stock: StockDetail }) {
     const palette = useTheme();
@@ -84,11 +85,7 @@ function Detail({ stock }: { stock: StockDetail }) {
                 <PriceText price={price} palette={palette} style={styles.price} />
                 <ChangeText change={change} palette={palette} showAmount suffix={changeLabel} />
                 <View style={styles.status}>
-                    <Text style={[type('label'), { color: palette.textWeak }]}>
-                        {t('status.simulated')}
-                    </Text>
-                    <ConnectionChip palette={palette} />
-                    <MarketChip palette={palette} />
+                    <StatusChips />
                 </View>
 
                 {history.isError && !history.data ? (
@@ -155,17 +152,19 @@ export default function StockScreen() {
     const { symbol } = useLocalSearchParams<{ symbol: string }>();
     const t = useTranslate();
     const { api } = useMarketClient();
+    const listable = symbolSchema.safeParse(symbol).success;
     const stock = useQuery({
         ...stockQuery(api, symbol),
+        enabled: listable,
         retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2
     });
-    const missing = stock.error instanceof ApiError && stock.error.status === 404;
+    const missing = !listable || (stock.error instanceof ApiError && stock.error.status === 404);
 
     return (
         <View style={styles.screen}>
-            <StackHeader title={symbol} />
-            {stock.isPending && <SkeletonRows rows={4} />}
-            {stock.isError && (
+            <StackHeader />
+            {listable && stock.isPending && <SkeletonRows rows={4} />}
+            {(stock.isError || !listable) && (
                 <Message
                     title={missing ? t('detail.notListed', { symbol }) : t('detail.stockFailed')}
                     {...(missing
@@ -186,15 +185,7 @@ const styles = StyleSheet.create({
     name: { flex: 1, minWidth: 0 },
     title: { fontFamily: fonts.display, fontSize: 20, lineHeight: 28 },
     price: { fontSize: 36, lineHeight: 44, fontWeight: '600', marginTop: 12 },
-    status: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        columnGap: 12,
-        rowGap: 4,
-        marginTop: 8,
-        marginBottom: 8
-    },
+    status: { marginVertical: 8 },
     stat: {
         flexDirection: 'row',
         alignItems: 'center',

@@ -1,20 +1,27 @@
 import type { Holding, StockSummary } from '@trading/core';
 import { MICRO_SHARES, formatPrice, formatQuantity, positionOf } from '@trading/core';
-import { useLivePrice, useTranslate } from '@trading/core/react';
+import { useTranslate } from '@trading/core/react';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { memo } from 'react';
 import { isolate } from '@/lib/bidi';
+import { useRowPrice } from '@/lib/liveRows';
 import { numeric, tabular, type, usePriceColor, useTextStart, useTheme } from '@/lib/theme';
 import { ChangeText } from './ChangeText';
 import { LogoTile } from './LogoTile';
+import { Text } from './Text';
 
-export function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary }) {
+interface HoldingRowProps {
+    holding: Holding;
+    stock: StockSummary;
+}
+
+export const HoldingRow = memo(function HoldingRow({ holding, stock }: HoldingRowProps) {
     const palette = useTheme();
     const t = useTranslate();
     const textStart = useTextStart();
     const priceColor = usePriceColor(palette);
-    const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
-    const price = quote?.price ?? stock.price;
+    const price = useRowPrice(stock);
     const position = positionOf(holding, price, stock.previousClose);
     const shares = t(holding.quantity === MICRO_SHARES ? 'holdings.share' : 'holdings.shares', {
         count: formatQuantity(holding.quantity)
@@ -53,7 +60,7 @@ export function HoldingRow({ holding, stock }: { holding: Holding; stock: StockS
             </View>
         </Pressable>
     );
-}
+});
 
 const styles = StyleSheet.create({
     row: {

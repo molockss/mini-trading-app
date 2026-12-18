@@ -1,11 +1,13 @@
 import type { StockSummary } from '@trading/core';
 import { describeChange, formatPrice, priceChange } from '@trading/core';
-import { useLivePrice, useTranslate } from '@trading/core/react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslate } from '@trading/core/react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useRowPrice } from '@/lib/liveRows';
 import { type, useTextStart, useTheme } from '@/lib/theme';
 import { ChangeText } from '../ChangeText';
 import { LogoTile } from '../LogoTile';
 import { PriceText } from '../PriceText';
+import { Text } from '../Text';
 
 interface ResultRowProps {
     stock: StockSummary;
@@ -16,8 +18,7 @@ export function ResultRow({ stock, onOpen }: ResultRowProps) {
     const palette = useTheme();
     const t = useTranslate();
     const textStart = useTextStart();
-    const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
-    const price = quote?.price ?? stock.price;
+    const price = useRowPrice(stock);
     const change = priceChange(price, stock.previousClose);
 
     return (

@@ -1,9 +1,10 @@
 import type { Holding, PriceChange } from '@trading/core';
 import { formatPrice, portfolioCost } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { numeric, type, useTextStart, useTheme } from '@/lib/theme';
 import { ChangeText } from '../ChangeText';
+import { Text } from '../Text';
 
 interface PortfolioStatsProps {
     holdings: readonly Holding[];

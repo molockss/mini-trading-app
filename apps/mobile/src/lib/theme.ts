@@ -5,10 +5,7 @@ import { directionOf } from '@trading/translations';
 import type { TextStyle } from 'react-native';
 import { Platform, useColorScheme } from 'react-native';
 
-export const fonts = {
-    display: 'ReadexPro_600SemiBold',
-    displayMedium: 'ReadexPro_500Medium'
-} as const;
+export { fonts } from './fontFace';
 
 export function useTheme(): ThemeColors {
     return colors[useColorScheme() === 'dark' ? 'dark' : 'light'];

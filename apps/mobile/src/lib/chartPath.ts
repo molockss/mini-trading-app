@@ -1,4 +1,4 @@
-export interface ChartPath {
+interface ChartPath {
     line: string;
     area: string;
     coords: ReadonlyArray<readonly [number, number]>;
@@ -15,19 +15,21 @@ export function chartPath(
     baseline?: number
 ): ChartPath | null {
     const first = values[0];
-    if (first === undefined || values.length < 2 || width <= 0 || height <= 0) return null;
+    if (first === undefined || width <= 0 || height <= 0) return null;
 
     const scaled = baseline === undefined ? values : [...values, baseline];
     const low = Math.min(...scaled);
     const range = Math.max(...scaled) - low || 1;
-    const x = (index: number) => (index / (values.length - 1)) * width;
+    const steps = values.length - 1;
+    const x = (index: number) => (steps === 0 ? 0 : (index / steps) * width);
     const y = (value: number) =>
         height - padding - ((value - low) / range) * (height - padding * 2);
 
     const coords = values.map((value, index) => [x(index), y(value)] as const);
-    const line = coords
+    const start = coords
         .map(([px, py], index) => `${index === 0 ? 'M' : 'L'}${px.toFixed(1)} ${py.toFixed(1)}`)
         .join(' ');
+    const line = steps === 0 ? `${start} L${width.toFixed(1)} ${y(first).toFixed(1)}` : start;
 
     return {
         line,

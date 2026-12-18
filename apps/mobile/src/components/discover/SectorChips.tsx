@@ -1,12 +1,12 @@
-import { useTranslate } from '@trading/core/react';
+import { formatCount } from '@trading/core';
+import { useMarketOverview, useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { formatCount } from '@/lib/listLabels';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { listRoute } from '@/lib/listPreset';
 import { tabular, type, useTheme } from '@/lib/theme';
-import { useMarketOverview } from '@/lib/useMarketOverview';
 import { Section } from '../Section';
+import { Text } from '../Text';
 
 const TOUCH_PADDING = 4;
 

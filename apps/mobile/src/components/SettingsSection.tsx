@@ -1,8 +1,9 @@
 import { radii } from '@trading/tokens';
 import type { ReactNode } from 'react';
 import { Children, Fragment } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { type, useTextStart, useTheme } from '@/lib/theme';
+import { Text } from './Text';
 
 interface SettingsSectionProps {
     label: string;

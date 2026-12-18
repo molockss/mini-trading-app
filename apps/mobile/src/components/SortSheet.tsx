@@ -1,8 +1,7 @@
 import type { StockSort } from '@trading/core';
-import { STOCK_SORTS } from '@trading/core';
+import { SORT_LABELS, STOCK_SORTS } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
 import { StyleSheet, View } from 'react-native';
-import { SORT_LABELS } from '@/lib/listPreset';
 import { SettingsRow } from './SettingsRow';
 import { Sheet } from './Sheet';
 

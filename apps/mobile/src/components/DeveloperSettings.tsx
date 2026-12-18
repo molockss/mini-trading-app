@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useConnectionStatus, useTranslate } from '@trading/core/react';
 import Constants from 'expo-constants';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import type { ChaosSettings } from '@/lib/chaos';
 import {
     CHAOS_FAILURE_RATE,
@@ -15,6 +15,7 @@ import { type, useTextStart, useTheme } from '@/lib/theme';
 import { STATUS_LABELS } from './ConnectionChip';
 import { SettingsRow } from './SettingsRow';
 import { SettingsSection } from './SettingsSection';
+import { Text } from './Text';
 
 const CHAOS_KEY = ['chaos'];
 

@@ -1,11 +1,12 @@
 import { useTranslate } from '@trading/core/react';
 import { colors, radii, withAlpha } from '@trading/tokens';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, useTextStart, useTheme } from '@/lib/theme';
 import { DirectionView } from './DirectionView';
 import { CloseIcon } from './icons';
+import { Text } from './Text';
 
 interface SheetProps {
     title: string;

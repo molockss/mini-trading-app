@@ -5,7 +5,7 @@ import {
     changePeriodLabel,
     marketChipLabel,
     marketCountdownLabel,
-    sessionTime
+    marketCountdownLine
 } from './marketLabels';
 
 const en = createTranslator('en');
@@ -55,25 +55,45 @@ describe('marketCountdownLabel', () => {
     });
 });
 
-describe('marketChipLabel', () => {
+describe('marketCountdownLine', () => {
     it('is only the state while the market is open and not about to close', () => {
-        expect(marketChipLabel(open, at('16:00'), en)).toBe('Market open');
+        expect(marketCountdownLine(open, at('16:00'), en)).toBe('Market open');
     });
 
     it('joins the state and the countdown', () => {
-        expect(marketChipLabel(closed, at('11:10'), en)).toBe('Market closed · opens in 3h 20m');
-        expect(marketChipLabel(open, at('20:45'), en)).toBe('Market open · closes in 15m');
+        expect(marketCountdownLine(closed, at('11:10'), en)).toBe(
+            'Market closed · opens in 3h 20m'
+        );
+        expect(marketCountdownLine(open, at('20:45'), en)).toBe('Market open · closes in 15m');
     });
 });
 
-describe('sessionTime', () => {
-    it('shows the session time in the given time zone', () => {
-        expect(sessionTime(session.opensAt, 'en', 'Asia/Dubai')).toMatch(/^6:30\sPM$/);
-        expect(sessionTime(session.closesAt, 'en', 'America/New_York')).toMatch(/^4:00\sPM$/);
+describe('marketChipLabel', () => {
+    const chip = (market: MarketStatus, now: number, zone = 'Asia/Dubai') =>
+        plain(marketChipLabel(market, now, 'en', en, zone)).replace(/\s/g, ' ');
+
+    it('gives the local opening time while closed', () => {
+        expect(chip(closed, at('11:10'))).toBe('Market closed · opens 6:30 PM');
     });
 
-    it('keeps Latin digits in Arabic', () => {
-        expect(sessionTime(session.opensAt, 'ar', 'Asia/Dubai')).toMatch(/^6:30\sم$/);
+    it('gives the local closing time while open', () => {
+        expect(chip(open, at('16:00'), 'America/New_York')).toBe('Market open · closes 4:00 PM');
+    });
+
+    it('names the weekday when the time is not today where the reader is', () => {
+        expect(chip(open, at('16:00'))).toBe('Market open · closes Sat 1:00 AM');
+        const monday = { ...closed, opensAt: '2026-12-21T14:30:00.000Z' };
+        expect(chip(monday, at('21:30'))).toBe('Market closed · opens Mon 6:30 PM');
+    });
+
+    it('is only the state once the time has passed', () => {
+        expect(chip(open, Date.parse('2026-12-18T21:05:00.000Z'))).toBe('Market open');
+    });
+
+    it('keeps Latin digits in Arabic and lets the time follow the sentence', () => {
+        const label = marketChipLabel(closed, at('11:10'), 'ar', ar, 'Asia/Dubai');
+        expect(label).not.toContain('\u2066');
+        expect(plain(label).replace(/\s/g, ' ')).toBe('السوق مغلقة · تفتح 6:30 م');
     });
 });
 

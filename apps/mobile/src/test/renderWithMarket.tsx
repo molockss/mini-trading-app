@@ -1,0 +1,115 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render } from '@testing-library/react';
+import type { MarketClient, SocketLike, WatchlistStorage } from '@trading/core';
+import {
+    createMarketApi,
+    createMarketSocket,
+    createQuoteStore,
+    createRecentSearchesStore,
+    createWatchlistStore
+} from '@trading/core';
+import { LocaleProvider, MarketProvider } from '@trading/core/react';
+import type { Locale } from '@trading/translations';
+import type { ReactElement } from 'react';
+
+interface Options {
+    locale?: Locale;
+    watchlist?: string[];
+    recent?: string[];
+    respond?: (path: string) => unknown;
+}
+
+const OPEN = 1;
+
+export function renderWithMarket(
+    ui: ReactElement,
+    { locale = 'en', watchlist = [], recent = [], respond }: Options = {}
+) {
+    const requests: string[] = [];
+    const api = createMarketApi('http://test', async (url) => {
+        const path = url.replace('http://test', '');
+        requests.push(path);
+        const body = await respond?.(path);
+        if (body instanceof Response) return body;
+        return body === undefined
+            ? new Response('{}', { status: 404 })
+            : new Response(JSON.stringify(body));
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    const frames: Array<() => void> = [];
+    const sockets: SocketLike[] = [];
+    let stored = watchlist;
+    let recentlyOpened = recent;
+
+    const quotes = createQuoteStore((flush) => frames.push(flush));
+    const socket = createMarketSocket({
+        url: 'ws://test',
+        onQuotes: (batch) =>
+            batch.forEach((quote) =>
+                quotes.push(quote.symbol, { price: quote.price, ts: quote.ts })
+            ),
+        createSocket: () => {
+            const fake: SocketLike = {
+                readyState: 0,
+                send: () => undefined,
+                close: () => undefined,
+                onopen: null,
+                onmessage: null,
+                onclose: null,
+                onerror: null
+            };
+            sockets.push(fake);
+            return fake;
+        }
+    });
+    const storage: WatchlistStorage = {
+        read: async () => stored,
+        write: async (symbols) => {
+            stored = [...symbols];
+        }
+    };
+    const client: MarketClient = {
+        api,
+        socket,
+        quotes,
+        watchlist: createWatchlistStore(storage),
+        recentSearches: createRecentSearchesStore({
+            read: async () => recentlyOpened,
+            write: async (symbols) => {
+                recentlyOpened = [...symbols];
+            }
+        }),
+        onResync: () => () => undefined
+    };
+
+    const view = render(
+        <QueryClientProvider client={queryClient}>
+            <LocaleProvider locale={locale}>
+                <MarketProvider client={client}>{ui}</MarketProvider>
+            </LocaleProvider>
+        </QueryClientProvider>
+    );
+
+    act(() => {
+        for (const wire of sockets) {
+            wire.readyState = OPEN;
+            wire.onopen?.(undefined as never);
+        }
+    });
+
+    let seq = 0;
+
+    function tick(symbol: string, price: number, ts: number) {
+        const wire = sockets.at(-1);
+        if (!wire) throw new Error('No component subscribed to the market socket');
+        act(() => {
+            seq += 1;
+            const frame = { type: 'ticks', seq, quotes: [{ symbol, price, ts }] };
+            wire.onmessage?.({ data: JSON.stringify(frame) });
+            frames.splice(0).forEach((flush) => flush());
+        });
+    }
+
+    return { ...view, requests, tick };
+}

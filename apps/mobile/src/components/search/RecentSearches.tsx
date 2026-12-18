@@ -1,5 +1,4 @@
-import { useRecentSearches, useTranslate } from '@trading/core/react';
-import { useStocksBySymbol } from '@/lib/useWatchedStocks';
+import { useRecentSearches, useStocksBySymbol, useTranslate } from '@trading/core/react';
 import { Section } from '../Section';
 import { SkeletonRows } from '../States';
 import { ResultRow } from './ResultRow';
@@ -7,7 +6,7 @@ import { ResultRow } from './ResultRow';
 export function RecentSearches({ onOpen }: { onOpen: (symbol: string) => void }) {
     const t = useTranslate();
     const { symbols, clear } = useRecentSearches();
-    const { stocks } = useStocksBySymbol(symbols);
+    const { stocks, waiting, failed } = useStocksBySymbol(symbols);
     if (symbols.length === 0) return null;
 
     return (
@@ -16,12 +15,12 @@ export function RecentSearches({ onOpen }: { onOpen: (symbol: string) => void })
             actionLabel={t('discover.clearRecent')}
             onAction={() => void clear()}
         >
-            {stocks ? (
+            {waiting || failed ? (
+                <SkeletonRows rows={symbols.length} />
+            ) : (
                 stocks.map((stock) => (
                     <ResultRow key={stock.symbol} stock={stock} onOpen={onOpen} />
                 ))
-            ) : (
-                <SkeletonRows rows={symbols.length} />
             )}
         </Section>
     );

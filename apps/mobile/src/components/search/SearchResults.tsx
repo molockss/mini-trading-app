@@ -1,54 +1,53 @@
+import type { StockSearch } from '@trading/core/react';
+import { formatCount, hasMoreResults } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { formatCount } from '@/lib/listLabels';
 import { listRoute } from '@/lib/listPreset';
-import { hasMoreResults, topResults } from '@/lib/search';
-import { useStockPages } from '@/lib/useStockPages';
 import { LinkRow } from '../LinkRow';
 import { Message, SkeletonRows } from '../States';
+import { NoMatches } from './NoMatches';
 import { ResultRow } from './ResultRow';
 
 const LOADING_ROWS = 6;
 
 interface SearchResultsProps {
-    term: string;
+    search: StockSearch;
     onOpen: (symbol: string) => void;
+    onSuggest: (name: string) => void;
 }
 
-export function SearchResults({ term, onOpen }: SearchResultsProps) {
+export function SearchResults({ search, onOpen, onSuggest }: SearchResultsProps) {
     const t = useTranslate();
-    const { stocks, total = 0, failed, retry } = useStockPages({ q: term }, { keepPrevious: true });
+    const { query, results, total } = search;
 
-    if (failed) {
+    if (search.failed) {
         return (
             <Message
                 title={t('discover.searchFailed')}
                 actionLabel={t('error.retry')}
-                onAction={retry}
+                onAction={search.retry}
             />
         );
     }
-    if (!stocks) return <SkeletonRows rows={LOADING_ROWS} />;
-    if (stocks.length === 0) {
-        return (
-            <Message
-                title={t('list.noMatchesFor', { query: term })}
-                description={t('discover.tryTicker')}
-            />
+    if (results.length === 0) {
+        return search.settled ? (
+            <NoMatches query={query} suggestion={search.suggestion} onSuggest={onSuggest} />
+        ) : (
+            <SkeletonRows rows={LOADING_ROWS} />
         );
     }
 
     return (
         <>
-            {topResults(stocks).map((stock) => (
+            {results.map((stock) => (
                 <ResultRow key={stock.symbol} stock={stock} onOpen={onOpen} />
             ))}
             {hasMoreResults(total) && (
                 <View style={styles.more}>
                     <LinkRow
                         label={t('discover.showAllResults', { count: formatCount(total) })}
-                        onPress={() => router.push(listRoute({ q: term }))}
+                        onPress={() => router.push(listRoute({ q: query }))}
                     />
                 </View>
             )}

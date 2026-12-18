@@ -27,8 +27,42 @@ describe('chartPath', () => {
 
     it('returns nothing when there is nothing to draw', () => {
         expect(chartPath([], 10, 10)).toBeNull();
-        expect(chartPath([1], 10, 10)).toBeNull();
         expect(chartPath([1, 2], 0, 10)).toBeNull();
+    });
+});
+
+describe('chartPath with a short session', () => {
+    const finite = (path: string) => !/NaN|Infinity|undefined/.test(path);
+
+    it('draws a single point as a flat line across the full width', () => {
+        const path = chartPath([42], 100, 50, 0)!;
+        expect(path.line).toBe('M0.0 50.0 L100.0 50.0');
+        expect(path.coords).toEqual([[0, 50]]);
+        expect(path.lastY).toBe(50);
+        expect(finite(path.area)).toBe(true);
+    });
+
+    it('places a single point against its baseline', () => {
+        const path = chartPath([110], 100, 50, 0, 100)!;
+        expect(path.line).toBe('M0.0 0.0 L100.0 0.0');
+        expect(path.baselineY).toBe(50);
+    });
+
+    it.each([1, 2, 6])('never produces a broken path with %i points', (count) => {
+        const rising = Array.from({ length: count }, (_, index) => 100 + index);
+        const flat = Array.from({ length: count }, () => 100);
+        for (const values of [rising, flat]) {
+            const path = chartPath(values, 56, 24, 2)!;
+            expect(finite(path.line)).toBe(true);
+            expect(finite(path.area)).toBe(true);
+            expect(path.coords).toHaveLength(count);
+            expect(path.coords.flat().every(Number.isFinite)).toBe(true);
+        }
+    });
+
+    it('spaces points evenly whatever their timestamps are', () => {
+        const path = chartPath([1, 2, 3, 4, 5, 6], 100, 10, 0)!;
+        expect(path.coords.map(([x]) => x)).toEqual([0, 20, 40, 60, 80, 100]);
     });
 });
 

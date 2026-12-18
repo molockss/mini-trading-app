@@ -1,9 +1,10 @@
 import { formatPrice } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { tabular, type, useTheme } from '@/lib/theme';
 import { ExplainLabel } from './ExplainLabel';
+import { Text } from './Text';
 
 interface RangeBarProps {
     term: 'dayRange' | 'yearRange';

@@ -2,8 +2,9 @@ import type { ConnectionStatus } from '@trading/core';
 import { useConnectionStatus, useTranslate } from '@trading/core/react';
 import type { ThemeColors } from '@trading/tokens';
 import type { MessageKey } from '@trading/translations';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { type } from '@/lib/theme';
+import { Text } from './Text';
 
 export const STATUS_LABELS: Record<ConnectionStatus, MessageKey> = {
     idle: 'status.offline',

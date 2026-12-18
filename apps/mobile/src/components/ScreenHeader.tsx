@@ -1,10 +1,11 @@
 import { useLocale, useTranslate } from '@trading/core/react';
 import { brand, radii } from '@trading/tokens';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { fonts, useTheme } from '@/lib/theme';
 import { BrandMark } from './BrandMark';
 import { GearIcon } from './icons';
+import { Text } from './Text';
 
 export function ScreenHeader() {
     const palette = useTheme();

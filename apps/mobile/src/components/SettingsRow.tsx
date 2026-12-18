@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { type, useTextStart, useTheme } from '@/lib/theme';
 import { CheckIcon } from './icons';
+import { Text } from './Text';
 
 interface SettingsRowProps {
     label: string;

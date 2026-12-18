@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { retryServerFaults } from '@trading/core';
 import { MarketProvider } from '@trading/core/react';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
@@ -10,7 +11,9 @@ import { AppLocaleProvider } from '@/lib/locale';
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-    const [queryClient] = useState(() => new QueryClient());
+    const [queryClient] = useState(
+        () => new QueryClient({ defaultOptions: { queries: { retry: retryServerFaults } } })
+    );
 
     useEffect(() => {
         const subscription = AppState.addEventListener('change', (state) =>

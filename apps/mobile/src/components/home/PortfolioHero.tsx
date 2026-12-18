@@ -46,7 +46,7 @@ export function PortfolioHero({ holdings, stocks }: PortfolioHeroProps) {
             </PortfolioBalance>
             <PortfolioChart chart={chart} />
             <View style={styles.periods}>
-                <PeriodSelector value={period} onChange={setPeriod} emphasis />
+                <PeriodSelector value={period} onChange={setPeriod} />
             </View>
             <PortfolioStats holdings={holdings} allTime={allTime} />
         </View>

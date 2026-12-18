@@ -1,8 +1,11 @@
-import { useTranslate } from '@trading/core/react';
+import { useLocale, useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { localeTypeface } from '@/lib/fontFace';
+import { MAX_FONT_SCALE } from '@/lib/fontScale';
 import { type, useTextStart, useTheme } from '@/lib/theme';
 import { SearchIcon } from '../icons';
+import { Text } from '../Text';
 
 interface SearchFieldProps {
     value: string;
@@ -24,12 +27,14 @@ export function SearchField({
     const palette = useTheme();
     const t = useTranslate();
     const textStart = useTextStart();
+    const locale = useLocale();
 
     return (
         <View style={styles.row}>
             <View style={[styles.field, { backgroundColor: palette.surfaceSunken }]}>
                 <SearchIcon color={palette.textWeak} />
                 <TextInput
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
                     value={value}
                     onChangeText={onChangeText}
                     onFocus={onFocus}
@@ -41,7 +46,13 @@ export function SearchField({
                     autoCorrect={false}
                     clearButtonMode="while-editing"
                     returnKeyType="search"
-                    style={[type('body'), styles.input, textStart, { color: palette.text }]}
+                    style={[
+                        type('body'),
+                        styles.input,
+                        textStart,
+                        { color: palette.text },
+                        localeTypeface(locale)
+                    ]}
                 />
             </View>
             {active && (

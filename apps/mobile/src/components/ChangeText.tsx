@@ -2,9 +2,9 @@ import type { PriceChange } from '@trading/core';
 import { describeChange, formatChangeAmount, formatPercent } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
 import type { ThemeColors } from '@trading/tokens';
-import { Text } from 'react-native';
 import { isolate } from '@/lib/bidi';
 import { tabular, type, useTextStart } from '@/lib/theme';
+import { Text } from './Text';
 
 const ARROWS = { up: '▲ ', down: '▼ ', flat: '' } as const;
 

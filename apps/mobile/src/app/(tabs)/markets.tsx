@@ -1,13 +1,14 @@
 import { useTranslate } from '@trading/core/react';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Discover } from '@/components/discover/Discover';
-import { MarketChip } from '@/components/MarketChip';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SearchField } from '@/components/search/SearchField';
 import { SearchPanel } from '@/components/search/SearchPanel';
+import { StatusChips } from '@/components/StatusChips';
 import { fonts, useTheme } from '@/lib/theme';
+import { Text } from '@/components/Text';
 
 export default function MarketsScreen() {
     const palette = useTheme();
@@ -23,7 +24,7 @@ export default function MarketsScreen() {
                 <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>
                     {t('nav.markets')}
                 </Text>
-                <MarketChip palette={palette} />
+                <StatusChips align="end" />
             </View>
             <SearchField
                 value={query}
@@ -36,7 +37,7 @@ export default function MarketsScreen() {
             <View style={[styles.screen, searching && styles.hidden]}>
                 <Discover />
             </View>
-            {searching && <SearchPanel query={query} />}
+            {searching && <SearchPanel query={query} onSuggest={setQuery} />}
         </SafeAreaView>
     );
 }

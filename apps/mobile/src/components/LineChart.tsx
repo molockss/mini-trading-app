@@ -4,10 +4,12 @@ import { useLocale, useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import { dateLocale } from '@trading/translations';
 import { useRef, useState } from 'react';
-import { PanResponder, StyleSheet, Text, View } from 'react-native';
+import { PanResponder, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
+import { baselineLabelBox } from '@/lib/baselineLabel';
 import { chartPath, nearestIndex } from '@/lib/chartPath';
 import { numeric, type, useTheme } from '@/lib/theme';
+import { Text } from './Text';
 
 interface LineChartProps {
     points: readonly PricePoint[];
@@ -22,7 +24,6 @@ interface LineChartProps {
 
 const DEFAULT_HEIGHT = 220;
 const FLAT_FILL_OPACITY = 0.1;
-const BASELINE_LABEL_HEIGHT = 16;
 const LABEL_WIDTH = 150;
 
 const TIME: Record<Period, Intl.DateTimeFormatOptions> = {
@@ -49,6 +50,7 @@ export function LineChart({
     const t = useTranslate();
     const [width, setWidth] = useState(0);
     const [active, setActive] = useState<number | null>(null);
+    const [labelSize, setLabelSize] = useState<{ width: number; height: number } | null>(null);
     const size = useRef({ width: 0, count: 0 });
     size.current = { width, count: points.length };
 
@@ -91,6 +93,13 @@ export function LineChart({
     const index = active === null ? null : Math.min(active, points.length - 1);
     const focus = index === null ? undefined : path?.coords[index];
     const focusPoint = index === null ? undefined : points[index];
+    const labelBox =
+        path && labelSize
+            ? baselineLabelBox(
+                  { coords: path.coords, baselineY: path.baselineY, width, height },
+                  labelSize
+              )
+            : null;
 
     return (
         <View
@@ -158,17 +167,17 @@ export function LineChart({
             )}
             {path && baselineLabel && !focus && (
                 <Text
+                    onLayout={(event) => {
+                        const { width: w, height: h } = event.nativeEvent.layout;
+                        setLabelSize((size) =>
+                            size?.width === w && size.height === h ? size : { width: w, height: h }
+                        );
+                    }}
                     style={[
                         type('caption'),
                         styles.baseline,
-                        {
-                            top:
-                                path.baselineY > BASELINE_LABEL_HEIGHT + 2
-                                    ? path.baselineY - BASELINE_LABEL_HEIGHT - 2
-                                    : path.baselineY + 2,
-                            color: palette.textWeak,
-                            backgroundColor: palette.background
-                        }
+                        labelBox ?? styles.measuring,
+                        { color: palette.textWeak, backgroundColor: palette.background }
                     ]}
                 >
                     {baselineLabel}
@@ -207,11 +216,12 @@ const styles = StyleSheet.create({
     chart: { direction: 'ltr' },
     baseline: {
         position: 'absolute',
-        right: 12,
-        paddingHorizontal: 4,
+        paddingHorizontal: 6,
+        paddingVertical: 1,
         borderRadius: radii.sm,
         overflow: 'hidden'
     },
+    measuring: { opacity: 0 },
     label: {
         position: 'absolute',
         top: 0,

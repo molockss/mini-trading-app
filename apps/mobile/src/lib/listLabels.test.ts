@@ -30,6 +30,11 @@ describe('listEndLabel', () => {
 describe('stockRowHeight', () => {
     it('is 68 at the default text size and grows with larger text', () => {
         expect(stockRowHeight(1)).toBe(68);
-        expect(stockRowHeight(1.5)).toBe(90);
+        expect(stockRowHeight(1.2)).toBe(77);
+    });
+
+    it('stops growing at the largest text size the rows allow', () => {
+        expect(stockRowHeight(1.4)).toBe(86);
+        expect(stockRowHeight(3.1)).toBe(86);
     });
 });

@@ -2,17 +2,6 @@ import { useEffect, useState } from 'react';
 
 const MINUTE_MS = 60_000;
 
-export function useDebounced<T>(value: T, delayMs: number): T {
-    const [settled, setSettled] = useState(value);
-
-    useEffect(() => {
-        const timer = setTimeout(() => setSettled(value), delayMs);
-        return () => clearTimeout(timer);
-    }, [value, delayMs]);
-
-    return settled;
-}
-
 export function useMinuteClock(): number {
     const [now, setNow] = useState(() => Date.now());
 

@@ -1,12 +1,13 @@
+import { SORT_LABELS } from '@trading/core';
 import type { StockSort } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { listCountLabel } from '@/lib/listLabels';
-import { SORT_LABELS } from '@/lib/listPreset';
 import { tabular, type, useTextStart, useTheme } from '@/lib/theme';
 import { ChevronDownIcon } from '../icons';
 import { SortSheet } from '../SortSheet';
+import { Text } from '../Text';
 
 interface ListToolbarProps {
     total: number | undefined;

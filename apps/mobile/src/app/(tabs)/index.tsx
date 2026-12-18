@@ -1,38 +1,39 @@
-import { useQuery } from '@tanstack/react-query';
-import { stocksBySymbolQuery, useMarketClient, useTranslate } from '@trading/core/react';
-import { StyleSheet, Text, View } from 'react-native';
+import type { StockSummary } from '@trading/core';
+import { useStocksBySymbol, useTranslate } from '@trading/core/react';
+import { useCallback, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HoldingRow } from '@/components/HoldingRow';
-import { FirstStepCard } from '@/components/home/FirstStepCard';
 import { NewInvestorHome } from '@/components/home/NewInvestorHome';
 import { PortfolioHero } from '@/components/home/PortfolioHero';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Note } from '@/components/States';
 import { StockList } from '@/components/StockList';
 import { useRefresh } from '@/lib/hooks';
-import { requestableSymbols, stocksInOrder } from '@/lib/symbols';
-import { fonts, tabular, type, useTheme } from '@/lib/theme';
+import { fonts, tabular, type, useTextStart, useTheme } from '@/lib/theme';
 import { useHoldings } from '@/lib/useHoldings';
+import { Text } from '@/components/Text';
 
 export default function HomeScreen() {
     const palette = useTheme();
     const t = useTranslate();
-    const { api } = useMarketClient();
+    const textStart = useTextStart();
     const portfolio = useHoldings();
     const { holdings } = portfolio;
-    const held = new Map(holdings.map((holding) => [holding.symbol, holding]));
-    const symbols = requestableSymbols(holdings.map((holding) => holding.symbol));
-    const priced = useQuery({ ...stocksBySymbolQuery(api, symbols), enabled: symbols.length > 0 });
+    const held = useMemo(
+        () => new Map(holdings.map((holding) => [holding.symbol, holding])),
+        [holdings]
+    );
+    const symbols = useMemo(() => [...held.keys()], [held]);
+    const priced = useStocksBySymbol(symbols, portfolio.ready);
+    const stocks = priced.waiting || priced.failed ? undefined : priced.stocks;
     const { refreshing, onRefresh } = useRefresh(() =>
         Promise.all([portfolio.refetch(), priced.refetch()])
     );
-
-    function rows() {
-        if (!portfolio.ready) return undefined;
-        if (symbols.length === 0) return [];
-        return priced.data && stocksInOrder(symbols, priced.data);
-    }
-    const stocks = rows();
+    const renderRow = useCallback(
+        (stock: StockSummary) => <HoldingRow holding={held.get(stock.symbol)!} stock={stock} />,
+        [held]
+    );
 
     if (stocks?.length === 0) {
         return (
@@ -48,34 +49,34 @@ export default function HomeScreen() {
             <ScreenHeader />
             <StockList
                 stocks={stocks}
-                failed={portfolio.failed || priced.isError}
+                failed={portfolio.failed || priced.failed}
                 onRetry={() => void (portfolio.failed ? portfolio.refetch() : priced.refetch())}
                 refreshing={refreshing}
                 onRefresh={onRefresh}
-                renderRow={(stock) => (
-                    <HoldingRow holding={held.get(stock.symbol)!} stock={stock} />
-                )}
+                renderRow={renderRow}
                 header={
-                    stocks && stocks.length > 0 ? (
+                    stocks ? (
                         <>
                             <PortfolioHero holdings={holdings} stocks={stocks} />
-                            <View style={styles.heading}>
-                                <Text
-                                    accessibilityRole="header"
-                                    style={[styles.title, { color: palette.text }]}
-                                >
-                                    {t('holdings.heading')}
-                                </Text>
+                            <Text
+                                accessibilityRole="header"
+                                style={[styles.title, textStart, { color: palette.text }]}
+                            >
+                                {t('holdings.heading')}
+                            </Text>
+                            <View style={styles.columns}>
                                 <Text
                                     style={[type('caption'), tabular, { color: palette.textWeak }]}
                                 >
                                     {t('holdings.companies', { count: holdings.length })}
                                 </Text>
+                                <Text style={[type('caption'), { color: palette.textWeak }]}>
+                                    {t('holdings.todayColumn')}
+                                </Text>
                             </View>
                         </>
                     ) : undefined
                 }
-                empty={<FirstStepCard />}
                 footer={<Note>{t('disclaimer.text')}</Note>}
             />
         </SafeAreaView>
@@ -84,13 +85,17 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    heading: {
+    title: {
+        fontFamily: fonts.display,
+        fontSize: 20,
+        lineHeight: 28,
+        paddingHorizontal: 16,
+        paddingTop: 20
+    },
+    columns: {
         flexDirection: 'row',
-        alignItems: 'baseline',
         justifyContent: 'space-between',
         paddingHorizontal: 16,
-        paddingTop: 20,
         paddingBottom: 4
-    },
-    title: { fontFamily: fonts.display, fontSize: 20, lineHeight: 28 }
+    }
 });

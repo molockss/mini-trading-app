@@ -1,6 +1,7 @@
 import { radii, tileHue } from '@trading/tokens';
-import { StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { StyleSheet, View, useColorScheme } from 'react-native';
 import { fonts } from '@/lib/theme';
+import { Text } from './Text';
 
 export function LogoTile({ symbol, size = 40 }: { symbol: string; size?: number }) {
     const hue = tileHue(symbol);

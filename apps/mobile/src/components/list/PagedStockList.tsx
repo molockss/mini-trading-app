@@ -1,11 +1,11 @@
-import { useTranslate } from '@trading/core/react';
+import { isSortable, listFilter } from '@trading/core';
+import type { ListPreset } from '@trading/core';
+import { useStockPages, useTranslate } from '@trading/core/react';
 import { router } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import { useRefresh } from '@/lib/hooks';
 import { stockRowHeight } from '@/lib/listLabels';
-import type { ListPreset } from '@/lib/listPreset';
-import { isSortable, listFilter } from '@/lib/listPreset';
-import { useStockPages } from '@/lib/useStockPages';
+import { NoMatches } from '../search/NoMatches';
 import { Message } from '../States';
 import { StockList } from '../StockList';
 import { ListFooter } from './ListFooter';
@@ -20,32 +20,35 @@ export function PagedStockList({ preset }: { preset: ListPreset }) {
     return (
         <>
             <ListToolbar
-                total={list.total}
+                total={list.waiting ? undefined : list.total}
                 {...(isSortable(preset)
                     ? { sort: preset.sort, onSort: (sort) => router.setParams({ sort }) }
                     : {})}
             />
             <StockList
-                stocks={list.stocks}
+                stocks={list.waiting ? undefined : list.stocks}
                 failed={list.failed}
                 onRetry={list.retry}
                 refreshing={refreshing}
                 onRefresh={onRefresh}
                 rowHeight={stockRowHeight(fontScale)}
-                onEndReached={list.loadMore}
+                onEndReached={() => {
+                    if (list.canLoadMore) list.loadMore();
+                }}
                 footer={
                     <ListFooter
                         loadingMore={list.loadingMore}
-                        moreFailed={list.moreFailed}
-                        onRetry={list.retryMore}
+                        moreFailed={list.stalled}
+                        onRetry={list.retry}
                         endCount={list.complete ? list.total : undefined}
                     />
                 }
                 empty={
                     preset.q ? (
-                        <Message
-                            title={t('list.noMatchesFor', { query: preset.q })}
-                            description={t('discover.tryTicker')}
+                        <NoMatches
+                            query={preset.q}
+                            suggestion={list.suggestion}
+                            onSuggest={(q) => router.setParams({ q })}
                         />
                     ) : (
                         <Message title={t('list.none')} />

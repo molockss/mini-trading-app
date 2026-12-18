@@ -1,8 +1,9 @@
 import { useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { type, useTheme } from '@/lib/theme';
+import { Text } from './Text';
 
 interface MessageProps {
     title: string;

@@ -1,11 +1,12 @@
 import { useTranslate } from '@trading/core/react';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, useDirection, useTheme } from '@/lib/theme';
 import { BackIcon } from './icons';
+import { Text } from './Text';
 
-export function StackHeader({ title }: { title: string }) {
+export function StackHeader({ title }: { title?: string }) {
     const palette = useTheme();
     const direction = useDirection();
     const t = useTranslate();
@@ -21,13 +22,15 @@ export function StackHeader({ title }: { title: string }) {
             >
                 <BackIcon color={palette.text} direction={direction} />
             </Pressable>
-            <Text
-                accessibilityRole="header"
-                numberOfLines={1}
-                style={[styles.title, { color: palette.text }]}
-            >
-                {title}
-            </Text>
+            {title !== undefined && (
+                <Text
+                    accessibilityRole="header"
+                    numberOfLines={1}
+                    style={[styles.title, { color: palette.text }]}
+                >
+                    {title}
+                </Text>
+            )}
             <View style={styles.side} />
         </View>
     );

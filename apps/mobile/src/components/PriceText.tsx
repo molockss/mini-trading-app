@@ -3,8 +3,9 @@ import type { ThemeColors } from '@trading/tokens';
 import { motion, radii } from '@trading/tokens';
 import { useEffect, useRef, useState } from 'react';
 import type { TextStyle } from 'react-native';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { numeric, usePriceColor, useTextStart } from '@/lib/theme';
+import { Text } from './Text';
 
 interface PriceTextProps {
     price: number;
