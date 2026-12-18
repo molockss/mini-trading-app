@@ -21,9 +21,16 @@ Product context is in `docs/product.md`; read it before changing what a screen s
 ```bash
 pnpm dev            # market server (20 stocks, always open) and web
 pnpm dev:scale      # the same with 5,000 stocks
-pnpm check          # format check + lint + typecheck + test (what CI runs)
+pnpm check          # format check + lint + typecheck + unit tests
 pnpm format         # prettier --write
-pnpm test:e2e       # Playwright against a production build of web
+pnpm test:e2e       # Playwright against a production build of web and a 600-stock market
+```
+
+CI runs two jobs: `pnpm check` then a production build of web, and `pnpm test:e2e`. Other ports: `PORT` (market server) and `WEB_PORT` (web) pass through `pnpm dev`.
+
+```bash
+pnpm --filter @trading/market-server bench   # cost of validating a full tick frame
+pnpm --filter @trading/web analyze           # bundle report
 ```
 
 ## Rules
@@ -41,7 +48,10 @@ pnpm test:e2e       # Playwright against a production build of web
 - React Compiler is on in the web app: no manual `useMemo`/`useCallback` without a measured reason.
 - Server Components import query definitions from `@trading/core/queries`, never from `@trading/core/react`.
 - Every entry point to a list of stocks links to the one list screen (`listHref` on web, `listRoute` on mobile). Do not add a second list screen.
+- Logic that both apps need goes in `packages/core` with its tests (list presets, paging, search, session labels, retry). An app keeps only what depends on its router, storage or renderer. Check core before writing a helper in an app.
 - No debug logging or debug network calls left in a component.
+- A new inline `<script>` needs the request nonce or a hash in `apps/web/lib/contentSecurityPolicy.ts`. The end-to-end run fails on any CSP violation.
+- Mobile text uses `@/components/Text`, never `Text` from `react-native`, so the Dynamic Type cap and the Arabic typeface apply everywhere.
 
 ## How we work
 
@@ -49,7 +59,7 @@ pnpm test:e2e       # Playwright against a production build of web
 - Commits are small and pushed straight away. One short conventional line (`feat: live stock list`), no body.
 - Never commit with a failing `pnpm check`.
 - Every real decision gets an entry in `docs/decisions.md` (chose / why / rejected / likely question).
-- The `qa-guard` and `reviewer` agents are read-only. They report; they do not fix.
+- The `qa-guard` and `reviewer` agents report; they do not fix. They have a shell but no Edit or Write tool.
 - Change the contract in `packages/core` and the server first, with tests, then the apps. Restart the market server after a contract change.
 - One driver per simulator or browser at a time. Two agents on one simulator produce scrolls and taps nobody asked for.
 - When web and mobile are built in parallel, each builder stays inside its own app. Shared code changes go through the coordinating session.

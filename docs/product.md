@@ -24,7 +24,7 @@ The brief's three features map to the second and third rows. I added the first r
 
 ## Four principles, and where you can see each one
 
-1. **Never show a number the user cannot trust.** If the connection drops, prices dim and the status says Reconnecting. They do not keep sitting there looking live. If the market is closed, the app says so and labels the change "at close".
+1. **Never show a number the user cannot trust.** If the connection drops, prices dim and a Reconnecting chip appears. They do not keep sitting there looking live. If the market is closed, the app says so and says when it opens, in their time. Prices hold at the close, and the change is the last session's, labelled "at close". It does not reset to zero and pretend nothing happened.
 2. **Their money first, the market second.** Home opens on their balance and their holdings. On a stock they own, their position sits above the statistics.
 3. **Local by default.** Arabic with a mirrored layout. Market hours shown in their own time. A dirham equivalent under the dollar balance.
 4. **Explain, do not assume.** A first-time investor should not have to look up "previous close". The terms on the stock page can be tapped for a one-sentence explanation.
@@ -51,7 +51,7 @@ Four decisions in that one screen:
 - **Buy by amount, not only by shares.** A beginner knows they want to put in $200. They do not know that is 0.78 of a share. The share count is shown as a result.
 - **The fee before the button.** Shown in full, in dollars, every time. Nobody should learn what it cost from a receipt.
 - **Say what happens when the market is closed.** An order placed at noon in Dubai does not run until the evening. The screen says when.
-- **One tap cannot buy twice.** The button locks after the first tap, and the order carries an ID so that a retry on a bad connection is recognised as the same order.
+- **One tap cannot buy twice.** The button on this screen only opens a review, and the screen says nothing is bought until then. In the design, the confirm button on the review locks on the first tap, and the order carries an ID so that a retry on a bad connection is treated as the same order.
 
 ## How I would know it is working
 

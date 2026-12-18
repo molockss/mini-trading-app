@@ -10,7 +10,7 @@ Each Claude Code mechanism is used for the one thing it is good at:
 | Topic rules for certain files | Path-scoped rules             | `.claude/rules/`        |
 | Things that must always run   | Hooks (deterministic)         | `.claude/settings.json` |
 | Repeated procedures           | Skills                        | `.claude/skills/`       |
-| Checking the work             | Read-only agents              | `.claude/agents/`       |
+| Checking the work             | Review-only agents            | `.claude/agents/`       |
 
 `CLAUDE.md` starts small and gains a rule only when something goes wrong. Its git history is the record of that.
 
@@ -22,7 +22,7 @@ Every slice goes through the same six steps:
 2. **Build.** That slice only, nothing ahead of it.
 3. **Gate.** `/slice-gate` runs format, lint, typecheck and tests, then the `qa-guard` agent tries to break the running app and the `reviewer` agent reads the diff cold.
 4. **Review.** I look at the result running, not only the diff, and reject what I would not ship. The first design was thrown out this way, and so was the first home screen.
-5. **Commit.** Small commits with a one-line message. In the first hour the server and core were built in one burst and split into commits afterwards, which is why several share a timestamp; from the web app onwards each commit follows its own gate, and the review and QA fixes are their own commits. The scale round touched the server, core and both apps together, so its commits are larger.
+5. **Commit.** Small commits with a one-line message. In the first hour the server and core were built in one burst and split into commits afterwards, which is why several share a timestamp; from the web app onwards each commit follows its own gate, and the review and QA fixes are their own commits. The later rounds did not work that way. The scale round and the review-fix round were each built together across the server, core and both apps, and committed afterwards in layers (server and core, then web, then mobile, then docs). So for those rounds the commit order is not the order the work was done in, and one commit is not one gate.
 6. **Log.** Decisions go into `docs/decisions.md`.
 
 ## One session first, parallel agents later
@@ -34,7 +34,7 @@ From the scale work onwards the build changed shape, and decision 006 records it
 - **Contract first.** The server and core changes for a feature (pagination, the tick protocol, the session, the shared view logic) were built and tested before any screen used them.
 - **Two builders.** One agent built the web half and another the mobile half, in parallel, each inside its own app and against that contract.
 - **One coordinator.** A single session reviewed the builders' screenshots and reports, resolved conflicts, and made every change to shared code itself.
-- **Read-only everywhere else.** Design and research agents could not write. The `qa-guard` and `reviewer` agents still have no edit or write tools.
+- **Review-only everywhere else.** Design and research agents were told not to write. The `qa-guard` and `reviewer` agents have no Edit or Write tool, but they do have a shell so they can run the checks and drive the app. So "read-only" is an instruction they are given, not a sandbox.
 
 ### What went wrong with that
 
@@ -83,3 +83,15 @@ From the scale work onwards the build changed shape, and decision 006 records it
 - **Measured, not assumed:** rows in the DOM, subscribed symbols, server timings and refetch requests after a reconnect. The numbers and how they were taken are in the README.
 - **Not done:** Android was not run, and a fast fling on mobile was not measured. Both are in the README's known limits.
 - **Rules added:** one line each in `CLAUDE.md` and `.claude/rules/`, for the failures listed above.
+
+## Session notes: review fixes
+
+- **Asked for:** four reviewers reading the repo, then a fix round for what they found.
+- **What they caught:**
+    - A closed market showed 0.00% on every stock and empty Gainers and Losers, because the previous close rolled at the bell (decision 041).
+    - Sparklines were coloured by their own slope, so a line could be green beside a red change. The colour now follows the sign of the change.
+    - The client could ask for more than the 500 symbols a connection may hold, and never learned which were refused (decision 042).
+    - Counts in the docs had gone stale: tests per package, what the end-to-end run asserts, the order-store size.
+- **Rejected from the audit as over-engineering:** partial prerendering, Storybook, Sentry and OpenTelemetry, a service worker, MSW, a virtualisation library and a binary socket protocol. Each has one line of reasoning under "Left out on purpose" in the README.
+- **Added in the same round:** a content security policy with a nonce (045), error boundaries at four levels (046), a web-vitals reporter (048), the idle close (044), screen-level tests for mobile, and hooks lint for core and mobile.
+- **Not done:** Android is still not run.

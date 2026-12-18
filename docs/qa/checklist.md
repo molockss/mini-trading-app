@@ -31,7 +31,7 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 - [ ] Each row shows name, ticker, price in tabular numerals, change with an arrow or sign, sparkline (from 340px wide) and star. Long names may truncate on phones; the ticker and a title carry the full identity.
 - [ ] Up and down are distinguishable without colour.
 - [ ] Loading shows skeletons; a failed snapshot shows an error with a working retry.
-- [ ] The connection indicator shows live and reconnecting, each reachable by killing or pausing the server; prices dim while not live.
+- [ ] No connection chip shows while live. Pausing or killing the server shows Reconnecting and dims prices; the chip goes when the feed returns.
 
 ## Slice 4: web stock detail
 
@@ -54,7 +54,7 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 - [ ] The star is a button with a pressed state and an accessible name that includes the stock.
 - [ ] Everything is reachable and operable by keyboard, with visible focus.
 - [ ] Price flashes are disabled under reduced motion; live ticks are not announced to screen readers.
-- [ ] Layout holds at 320px, 768px and 1280px with no horizontal scroll.
+- [ ] Layout holds at 320px, 375px and 1280px with no horizontal scroll.
 - [ ] Light and dark themes both meet AA contrast for text and for positive/negative values.
 
 ## Slice 6: mobile
@@ -69,8 +69,8 @@ The `qa-guard` agent checks every item whose slice has landed. An item passes on
 ## Slice 7: repo
 
 - [ ] A fresh clone runs with the commands in the README and nothing else.
-- [ ] `pnpm check` passes and CI is green on `main`.
-- [ ] The deployed web app and server work from a phone on mobile data.
+- [ ] `pnpm check` and `pnpm test:e2e` pass locally, and both CI jobs are green on `main`.
+- [ ] The app runs on other ports with `PORT`, `WEB_PORT` and the two `NEXT_PUBLIC_MARKET_*` URLs set.
 - [ ] No secrets, no dead code, no commented-out code, no TODOs without an owner.
 
 ## Slice 8: portfolio and journeys
@@ -89,7 +89,7 @@ Run with `pnpm dev:scale` (5,000 stocks).
 - [ ] Scrolling the full list to the end never shows the same stock twice and never skips one, while prices move.
 - [ ] A cursor from before a server restart answers 400 and the list restarts without an error screen.
 - [ ] Scrolled deep into the list, the web DOM holds only the rows near the viewport, and the subscribed symbols match them.
-- [ ] No connection holds more than 500 subscriptions; going over gets a `too_many_symbols` error frame, not a disconnect.
+- [ ] No connection holds more than 500 subscriptions. The client holds the rest back and subscribes them when others are released; a refusal names the symbols and is not a disconnect.
 - [ ] With `dropRate` set, the client notices the gap, resubscribes and shows correct prices again without a reload.
 - [ ] After a dropped connection with many pages loaded, the list does not refetch every page, and the visible rows show fresh prices.
 - [ ] Markets shows search, the watchlist preview, top movers with Gainers, Losers and Most active, sector chips and one "All stocks" row.
@@ -100,7 +100,9 @@ Run with `pnpm dev:scale` (5,000 stocks).
 
 ## Slice 10: session, money and Home
 
-- [ ] With `ALWAYS_OPEN=0` outside 14:30 to 21:00 UTC, the status says Market closed with a countdown, prices do not move, and the change is labelled "at close".
+- [ ] With `ALWAYS_OPEN=0` outside 14:30 to 21:00 UTC, the chip says Market closed and when it opens in local time, prices do not move, and changes are the last session's, labelled "at close", not zero.
+- [ ] In that state Gainers and Losers are not empty, the 1D chart covers the last session only, and no chart has points from closed hours.
+- [ ] When the session opens, lists, the overview and the portfolio refetch without a reload.
 - [ ] The market hours popover (web) and sheet (mobile) show the hours in the device's time zone, in both languages.
 - [ ] Fractional holdings print as "2.5" and "0.0341", and the balance equals the sum of the holding rows to the cent.
 - [ ] The dirham line under the balance and under a position equals the dollar value times 3.6725, rounded to two places.
@@ -108,3 +110,17 @@ Run with `pnpm dev:scale` (5,000 stocks).
 - [ ] With no holdings, Home shows the first-step card and no chart.
 - [ ] Each explained term on the stock page opens and closes by tap and by keyboard, in both languages.
 - [ ] Company descriptions show in Arabic when the language is Arabic.
+
+## Slice 11: review fixes
+
+- [ ] Each screen shows one market chip. There is no "Live" label and no "Simulated market" chip.
+- [ ] A sparkline is green, red or grey by the sign of the row's change, and never disagrees with the percentage beside it.
+- [ ] A search with a typo ("micrsoft") offers "Did you mean", and choosing it runs that search. Enter during IME composition does nothing.
+- [ ] With a list row focused by keyboard, scrolling it out of view keeps focus on it; scrolling back shows it in place.
+- [ ] After 30 seconds with the tab hidden or the app in the background the socket closes, and prices are live again within a moment of returning.
+- [ ] On mobile, opening a stock from a list drops the list's subscriptions, and going back restores them.
+- [ ] Every page response carries the CSP with a nonce and the other security headers, and the console shows no CSP violation on any route.
+- [ ] A stock page whose server fetch fails shows the designed error with the back link, not a blank page; an unknown symbol is still a 404.
+- [ ] With the largest Dynamic Type size on iOS, rows grow up to the cap and nothing overlaps or clips.
+- [ ] In Arabic, all text is Readex Pro on both apps.
+- [ ] A malformed `NEXT_PUBLIC_MARKET_API_URL` stops the web app at startup with a message naming the variable.
