@@ -2,6 +2,16 @@
 
 One entry per real decision, written when it is made. Format: what was chosen, why, what was rejected, and the question a reviewer is likely to ask.
 
+## Start here
+
+There are 58 entries. These five carry the most weight:
+
+- [009](#009-live-prices-live-outside-react) and [010](#010-one-socket-reference-counted-subscriptions): live prices live outside React, on one socket with reference-counted subscriptions.
+- [026](#026-the-server-pages-the-list-freezes-the-order-per-scroll-and-hands-out-an-opaque-cursor) and [027](#027-ticks-are-conflated-into-one-batched-frame-per-250-ms-numbered-per-connection): the server pages the list with a frozen order, and sends ticks as one numbered frame every 250 ms.
+- [035](#035-the-one-day-change-is-measured-from-the-previous-close-everywhere): the one-day change has one base everywhere. It was a bug first.
+- [041](#041-a-closed-market-shows-the-last-session-and-the-1d-chart-is-the-session): what a closed market shows, which is what this user sees most of the day.
+- [052](#052-shared-logic-lives-in-core-an-app-keeps-only-what-depends-on-its-router-storage-or-renderer): what is shared in core, what is still in both apps, and why shared hooks memoise by hand.
+
 ## 001: One monorepo, two UI apps, shared core
 
 - **Chose:** pnpm workspaces + Turborepo with `apps/web`, `apps/mobile`, `apps/market-server` and shared `packages/core` and `packages/tokens`.
@@ -199,7 +209,7 @@ Left on purpose:
 - **What does not mirror:** prices, percentages, charts, sparklines and range bars stay left-to-right with Latin digits in Arabic, as Gulf trading apps show them. Values inserted into Arabic sentences are wrapped in Unicode isolates, otherwise "$211.55" renders as "211.55$".
 - **Rejected:** a translation library per app (two catalogues to keep in step for about a hundred strings); locale in the URL path on web (right for public, indexed pages, but this is an app behind a login, and it would double every route); `I18nManager.forceRTL` on mobile (needs an app restart and is unreliable in Expo Go; setting `direction` on the root view mirrors the tree at once).
 - **Not translated:** company names and tickers come from the API in English. A real backend would send localised names. The "About" text was English-only when this was written; the API now sends it in both languages (`about.en`, `about.ar`) and each app shows the one for the current locale.
-- **Likely question:** "How do you handle Arabic plurals?" I avoid them: Arabic has six plural forms and neither engine guarantees `Intl.PluralRules`, so counts are written as "label: number" ("عدد الأسهم: 30").
+- **Likely question:** "How do you handle Arabic plurals?" I avoid them: Arabic has six plural forms, and I did not check `Intl.PluralRules` on Hermes, so counts are written as "label: number" ("عدد الأسهم: 30").
 
 ## 026: The server pages the list, freezes the order per scroll, and hands out an opaque cursor
 
@@ -322,7 +332,7 @@ Left on purpose:
 - **Chose:** the previous close rolls at the next open, not at the close. While the market is closed, every price holds at the last close and every change, the movers and the `gain` and `drop` sorts still describe the session that just ended, labelled "at close". `sessionDate` stays on that session until the next one opens. With `ALWAYS_OPEN=0` the 1D chart starts at the last open and ends at the close, and no period draws a point from closed hours or a weekend. Long-range history reverts towards the mean so a 52-week range stays believable. The clients watch the session and refetch stocks, the overview and the portfolio when it changes.
 - **Why:** the first version rolled the previous close at the bell. For the seventeen and a half hours the market is shut, which is most of this user's day, every stock showed 0.00% and Gainers and Losers were empty. The app looked broken exactly when most people open it. A review caught it.
 - **Rejected:** rolling at the close (the bug); a separate "last session change" field beside a zeroed "today" (two numbers for one idea, and every screen would have to pick); hiding changes while closed (throws away the one thing worth reading after the bell).
-- **Likely question:** "What does a 1D chart show at 10 a.m. in Dubai on a Monday?" Friday's session, ending on Friday's close, with the change labelled "at close". `pnpm dev` sets `ALWAYS_OPEN=1`, so to see this run the server with `ALWAYS_OPEN=0` outside 14:30 to 21:00 UTC.
+- **Likely question:** "What does a 1D chart show at 10 a.m. in Dubai on a Monday?" Friday's session, ending on Friday's close, with the change labelled "at close". `pnpm dev` sets `ALWAYS_OPEN=1`, so to see this run `ALWAYS_OPEN=0 pnpm dev` outside 14:30 to 21:00 UTC.
 
 ## 042: The client stays under the subscription cap, and mobile rows subscribe only on the focused screen
 
@@ -397,12 +407,56 @@ Left on purpose:
 
 ## 052: Shared logic lives in core; an app keeps only what depends on its router, storage or renderer
 
-- **Chose:** after the review round I moved the logic both apps had each written into `packages/core`, with its tests: list presets and their link params (`listPreset.ts`), paging with the expired-cursor restart (`react/useStockPages.ts`), search rules and the debounced typeahead (`search.ts`, `react/useStockSearch.ts`), session and countdown labels (`sessionLabels.ts`), symbol helpers (`symbols.ts`), the retry rule (`queryRetry.ts`) and which connection states deserve a chip (`connectionNotice`). Both apps now refuse to retry a 4xx and show no chip for an idle connection, because there is one copy of each rule.
+- **Chose:** after the review round I moved the logic both apps had each written into `packages/core`, with its tests: list presets and their link params (`listPreset.ts`), paging with the expired-cursor restart (`react/useStockPages.ts`), search rules and the debounced typeahead (`search.ts`, `react/useStockSearch.ts`), session and countdown labels (`sessionLabels.ts`), symbol helpers (`symbols.ts`), the retry rule (`queryRetry.ts`) and which connection states deserve a chip (`connectionNotice`). Bidi isolation followed in the next round (`bidi.ts`). Both apps now refuse to retry a 4xx and show no chip for an idle connection, because there is one copy of each rule.
 - **Why:** the web and mobile builders had worked in parallel and each solved the same problems. The copies had already drifted: mobile retried rejected requests and web did not, and mobile showed "Offline" for a socket that was idle on purpose. Decision 035 was the same kind of bug one layer down.
+- **Why the shared hooks use `useCallback` and `useMemo`:** the React Compiler runs only in the web build (`reactCompiler` in `apps/web/next.config.ts`). The phone app does not run it, and neither do core's own tests, so a hook in `packages/core/src/react` keeps its callbacks and derived arrays stable by hand. It is not decoration: `useLivePrice` passes its `subscribe` function to `useSyncExternalStore`, which resubscribes whenever that function's identity changes, and the test "subscribes to the quote store once, however often the row renders" in `useLivePrice.test.tsx` asserts one subscription across three renders. The rule against manual memoisation still holds inside `apps/web`.
 - **Still in both apps, on purpose:**
     - **Storage adapters.** The watchlist and recent-searches stores are in core; the adapters wrap `localStorage` and AsyncStorage, and their keys differ per store.
-    - **Bidi isolation.** Each app wraps values in Unicode isolate characters where its own text renderer needs it.
     - **Chart path and series, and the baseline label.** Web feeds a charting library and mobile draws SVG paths, so the geometry belongs to the renderer.
     - **`listHref` and `listRoute`.** Two thin wrappers over the shared `listLinkParams`: one returns a typed Next.js route, the other an Expo Router object.
 - **Rejected:** sharing components (020 still holds); leaving the copies and adding tests to both (it tests the drift in place); a separate `packages/app-logic` (core already has the rule that it imports nothing platform-specific).
 - **Likely question:** "Why is X still in both apps?" If it is on the list above, because the two copies differ in something real: a router type, a storage API or a renderer. If it is not on the list, it is a miss and belongs in core.
+
+## 053: A connection is live only after its first frame
+
+- **Chose:** the socket client moves to `live` when the first valid frame arrives, not when the socket opens. The server greets every new connection with a heartbeat, unless the feed is paused.
+- **Why:** the feed-pause switch stops ticks and heartbeats. A client that reconnected during a pause opened a socket, called itself live, and the Reconnecting chip vanished while no prices were arriving. An open socket proves the handshake, not the feed.
+- **Also:** coming back from idle opens one socket. `retryNow` does nothing while a socket exists, and the idle closer (`socket/idleCloser.ts`) watches the status instead of keeping its own flag. Before, a return to the tab could connect twice.
+- **Rejected:** a separate "open but silent" status. The user would see the same chip.
+- **Likely question:** "What if a stock is quiet?" The greeting heartbeat arrives whether or not anything ticks.
+
+## 054: Saved list orders expire after 10 minutes as well as by count
+
+- **Chose:** a frozen scroll order (decision 026) is dropped 10 minutes after it was last used, as well as when more than 500 are held.
+- **Why:** the count alone meant 500 abandoned scrolls stayed in memory for as long as the server ran.
+- **Rejected:** a timer per order. Expired orders are swept when the next list request arrives.
+- **Likely question:** "What does the user see?" The same as before for a lost cursor: a 400, and the client restarts the list and keeps the rows it has.
+
+## 055: No avatar tiles; a row is name over ticker, a sparkline and the price
+
+- **Chose:** I removed the coloured tile with the company's initial from rows, search results and the stock page, on both apps.
+- **Why:** a mock has no source of real logos, and an initial in a coloured square says nothing the name beside it does not.
+- **Rejected:** fetching logos from a third party (a network dependency and a licence question for a demo); keeping the tiles as decoration.
+- **Likely question:** "Would a real app have logos?" Yes, from the data vendor, and the row has room for one.
+
+## 056: The chip says when the session is simulated, and the closed state says "last session"
+
+- **Chose:** `pnpm dev` keeps the market open at all hours. When the real session is closed, the server marks the status `simulated` and the chip reads "simulated session". `ALWAYS_OPEN=0 pnpm dev` runs real hours. When the market is closed, Home's column reads "Last session", not "Today", with one line under the balance saying when markets open, and the starter list is titled as last session's most traded.
+- **Why:** an "Open" chip at 4 AM New York time is false without the qualifier, and "Today" over yesterday's change is wrong for this user most of the day (decision 041).
+- **Rejected:** hiding the chip in development; a banner.
+- **Likely question:** "Why not default to real hours?" The default has to show moving prices at whatever hour someone opens it.
+
+## 057: Settings opens with a note and three things to try
+
+- **Chose:** Settings starts with a short developer's note and three rows: cut the connection, switch to Arabic, search the market. The failure switches sit under a "Break it" heading with one sentence on what they do.
+- **Why:** a reviewer has about five minutes. What took the most work (recovery, the mirrored layout, search at scale) is invisible unless someone goes looking for it.
+- **Rejected:** a first-run tour over the app (it gets in the way of the product); leaving it to the README (not everyone reads it before opening the app).
+- **Likely question:** "Would this ship?" No. Like the Settings page on web, it goes when there is a real product to show.
+
+## 058: Smaller fixes from the second review
+
+- **Mobile paging stall.** If the list reached its end while a refetch was running, the request for the next page was dropped and the list stopped. `apps/mobile/src/lib/useLoadAtEnd.ts` remembers the request and runs it when the refetch settles (tested in `src/test/pagedList.test.tsx`).
+- **Focus gating has a test.** `apps/mobile/src/test/focusGating.test.tsx` asserts that rows hold subscriptions only while their screen is focused (decision 042).
+- **Chart retry downloads again.** Retry after a failed chart download re-runs the import (`apps/web/lib/loadPriceChart.ts`, `useLoaded.ts`).
+- **The client interface got smaller.** `onServerError` had no caller and is gone. `close` is required, not optional.
+- **The socket is several files.** `socket/marketSocket.ts` is now under 200 lines, with frame parsing, subscriptions, listeners and the resync announcer in their own files beside it.

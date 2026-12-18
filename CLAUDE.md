@@ -45,7 +45,7 @@ pnpm --filter @trading/web analyze           # bundle report
 - Prettier: single quotes, 4 spaces, no trailing commas.
 - Conditional classes use the object form: `cn('base', { 'text-negative': isDown })`.
 - No explanatory comments in code. Names and types carry the meaning.
-- React Compiler is on in the web app: no manual `useMemo`/`useCallback` without a measured reason.
+- React Compiler is on in the web app: no manual `useMemo`/`useCallback` in `apps/web` without a measured reason. Hooks in `packages/core/src/react` are the exception: the phone app does not run the compiler, so a shared hook keeps the callbacks and arrays it returns stable by hand (decision 052).
 - Server Components import query definitions from `@trading/core/queries`, never from `@trading/core/react`.
 - Every entry point to a list of stocks links to the one list screen (`listHref` on web, `listRoute` on mobile). Do not add a second list screen.
 - Logic that both apps need goes in `packages/core` with its tests (list presets, paging, search, session labels, retry). An app keeps only what depends on its router, storage or renderer. Check core before writing a helper in an app.
@@ -56,8 +56,9 @@ pnpm --filter @trading/web analyze           # bundle report
 ## How we work
 
 - Work lands in vertical slices. Each slice: decide, build, `/slice-gate`, commit, push.
-- Commits are small and pushed straight away. One short conventional line (`feat: live stock list`), no body.
-- Never commit with a failing `pnpm check`.
+- A commit message is one short conventional line (`feat: live stock list`), no body.
+- Every commit must install and pass `pnpm check` on its own. When one working tree is cut into several commits, check out each one and run `pnpm install --frozen-lockfile && pnpm check` before pushing. A `package.json` change and its `pnpm-lock.yaml` change go in the same commit.
+- If a round cannot be split into commits that each pass, make it one commit. The history has rounds where only the last commit is green (`docs/ai-workflow.md`); do not add more.
 - Every real decision gets an entry in `docs/decisions.md` (chose / why / rejected / likely question).
 - The `qa-guard` and `reviewer` agents report; they do not fix. They have a shell but no Edit or Write tool.
 - Change the contract in `packages/core` and the server first, with tests, then the apps. Restart the market server after a contract change.
