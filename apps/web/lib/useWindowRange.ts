@@ -13,7 +13,8 @@ interface RowRange {
 }
 
 function rowsNearViewport(list: HTMLElement, count: number): RowRange {
-    const rowHeight = list.querySelector('li')?.offsetHeight || FALLBACK_ROW_HEIGHT;
+    const rowHeight =
+        list.querySelector<HTMLElement>('li[aria-posinset]')?.offsetHeight || FALLBACK_ROW_HEIGHT;
     const listTop = list.getBoundingClientRect().top;
     const first = Math.floor(-listTop / rowHeight) - OVERSCAN_ROWS;
     const last = Math.ceil((window.innerHeight - listTop) / rowHeight) + OVERSCAN_ROWS;

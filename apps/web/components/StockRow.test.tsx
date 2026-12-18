@@ -35,4 +35,23 @@ describe('StockRow', () => {
         tick('AAPL', 15_200, SNAPSHOT_TS + 1);
         expect(screen.getByText('$152.00')).toBeInTheDocument();
     });
+
+    it('colours the sparkline by the change shown beside it, not by its own slope', () => {
+        const fallingButUp = stock({
+            symbol: 'AAPL',
+            price: 15_000,
+            previousClose: 14_000,
+            sparkline: [16_000, 15_500, 15_000]
+        });
+        const { container, tick } = renderWithMarket(
+            <StockRow stock={fallingButUp} position={1} listSize={1} />
+        );
+        const sparkline = container.querySelector('svg[viewBox="0 0 64 24"]');
+
+        expect(sparkline).toHaveClass('text-positive');
+
+        tick('AAPL', 13_000, SNAPSHOT_TS + 1_000);
+
+        expect(sparkline).toHaveClass('text-negative');
+    });
 });

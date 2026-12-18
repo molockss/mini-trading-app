@@ -43,7 +43,7 @@ export function PortfolioHome({ portfolio, stocks }: PortfolioHomeProps) {
     }
 
     return (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-8">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
             <div className="flex min-w-0 flex-col gap-4">
                 <PortfolioBalance
                     value={value}

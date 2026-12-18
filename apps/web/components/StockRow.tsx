@@ -34,6 +34,7 @@ export function StockRow({ stock, position, listSize }: StockRowProps) {
 
     return (
         <li
+            data-symbol={stock.symbol}
             aria-posinset={position}
             aria-setsize={listSize}
             className={`${STOCK_ROW_COLUMNS} relative h-(--stock-row-height) border-b border-border last:border-b-0 hover:bg-surface-sunken`}
@@ -63,7 +64,8 @@ export function StockRow({ stock, position, listSize }: StockRowProps) {
             </div>
             <Sparkline
                 points={stock.sparkline}
-                className="w-10 max-[339px]:hidden min-[420px]:w-12 sm:w-16 lg:justify-self-end"
+                direction={change.direction}
+                className="w-12 max-[439px]:hidden sm:w-16 lg:justify-self-end"
             />
             <div className="flex min-w-22 flex-col items-end lg:contents">
                 <PriceText

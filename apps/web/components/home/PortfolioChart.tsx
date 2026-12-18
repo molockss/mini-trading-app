@@ -5,7 +5,7 @@ import { useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
 import { ErrorState } from '../ErrorState';
 import { PeriodSelector } from '../PeriodSelector';
-import { PriceChart } from '../PriceChart';
+import { LazyPriceChart } from '../LazyPriceChart';
 import { Skeleton } from '../Skeleton';
 
 const CHART_HEIGHT = 'h-40 lg:h-56';
@@ -36,7 +36,7 @@ export function PortfolioChart({
                     aria-busy={switching}
                     className={cn('transition-opacity duration-150', { 'opacity-50': switching })}
                 >
-                    <PriceChart
+                    <LazyPriceChart
                         compact
                         points={series.points}
                         period={series.period}

@@ -1,12 +1,18 @@
 'use client';
 
+import { parseListPreset } from '@trading/core';
 import { useSearchParams } from 'next/navigation';
-import { parseListPreset } from '@/lib/listPreset';
 import { PagedStockList } from './PagedStockList';
 import { WatchlistStockList } from './WatchlistStockList';
 
 export function StockListScreen() {
-    const preset = parseListPreset(useSearchParams());
+    const params = useSearchParams();
+    const preset = parseListPreset({
+        view: params.get('view'),
+        q: params.get('q'),
+        sector: params.get('sector'),
+        sort: params.get('sort')
+    });
 
     return preset.watching ? <WatchlistStockList /> : <PagedStockList preset={preset} />;
 }

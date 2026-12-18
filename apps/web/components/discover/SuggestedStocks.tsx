@@ -1,8 +1,7 @@
 'use client';
 
-import { useTranslate } from '@trading/core/react';
+import { useMarketOverview, useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
-import { useMarketOverview } from '@/lib/useMarketOverview';
 import { StockRowList } from '../StockRowList';
 
 export function SuggestedStocks({ className }: { className?: string }) {

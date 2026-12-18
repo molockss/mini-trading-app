@@ -1,18 +1,21 @@
 'use client';
 
-import { useRecentSearches, useTranslate } from '@trading/core/react';
+import { formatCount } from '@trading/core';
+import {
+    useRecentSearches,
+    useStocksBySymbol,
+    useStockSearch,
+    useTranslate
+} from '@trading/core/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { KeyboardEvent } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
-import { formatCount } from '@/lib/formatCount';
 import { keepInView } from '@/lib/keepInView';
 import { listHref, stockHref } from '@/lib/listPreset';
 import { useActiveOption } from '@/lib/useActiveOption';
 import { useDismiss } from '@/lib/useDismiss';
-import { useStockSearch } from '@/lib/useStockSearch';
-import { useStocksBySymbol } from '@/lib/useStocksBySymbol';
 import { SearchField } from '../SearchField';
 import { SearchOption } from './SearchOption';
 import { SearchStatus } from './SearchStatus';
@@ -49,6 +52,10 @@ export function StockSearch({ className }: { className?: string }) {
         setText(next);
         setOpen(true);
     };
+    const suggest = (name: string) => {
+        change(name);
+        input.current?.focus({ preventScroll: true });
+    };
     const clearRecent = () => {
         void recent.clear();
         input.current?.focus({ preventScroll: true });
@@ -60,6 +67,7 @@ export function StockSearch({ className }: { className?: string }) {
         input.current?.focus({ preventScroll: true });
     };
     const navigate = (event: KeyboardEvent) => {
+        if (event.nativeEvent.isComposing) return;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             setOpen(true);
@@ -111,7 +119,9 @@ export function StockSearch({ className }: { className?: string }) {
                             pending={search.pending}
                             failed={search.failed}
                             empty={search.settled && options.length === 0}
+                            suggestion={search.suggestion}
                             onRetry={search.retry}
+                            onSuggest={suggest}
                         />
                     )}
                     <div

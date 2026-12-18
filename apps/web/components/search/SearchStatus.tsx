@@ -10,10 +10,20 @@ interface SearchStatusProps {
     pending: boolean;
     failed: boolean;
     empty: boolean;
+    suggestion?: string | undefined;
     onRetry: () => void;
+    onSuggest: (name: string) => void;
 }
 
-export function SearchStatus({ query, pending, failed, empty, onRetry }: SearchStatusProps) {
+export function SearchStatus({
+    query,
+    pending,
+    failed,
+    empty,
+    suggestion,
+    onRetry,
+    onSuggest
+}: SearchStatusProps) {
     const t = useTranslate();
 
     if (failed) {
@@ -36,7 +46,19 @@ export function SearchStatus({ query, pending, failed, empty, onRetry }: SearchS
     return (
         <div role="status" className="px-4 py-8 text-center">
             <p className="font-medium">{t('list.noMatchesFor', { query })}</p>
-            <p className="mt-1 text-[14px] leading-5 text-text-weak">{t('discover.tryTicker')}</p>
+            {suggestion ? (
+                <button
+                    type="button"
+                    onClick={() => onSuggest(suggestion)}
+                    className="mt-1 min-h-11 rounded-md px-3 text-[14px] leading-5 font-medium text-primary"
+                >
+                    {t('discover.didYouMean', { name: suggestion })}
+                </button>
+            ) : (
+                <p className="mt-1 text-[14px] leading-5 text-text-weak">
+                    {t('discover.tryTicker')}
+                </p>
+            )}
         </div>
     );
 }

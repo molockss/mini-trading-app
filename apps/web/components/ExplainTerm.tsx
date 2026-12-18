@@ -25,7 +25,7 @@ export function ExplainTerm({ term, label, className, panelClassName }: ExplainT
                     <InfoIcon width={14} height={14} />
                 </>
             }
-            title={t('explain.about', { term: label })}
+            title={t('explain.about', { term: t(`explain.term.${term}`) })}
             dismissLabel={t('explain.gotIt')}
             className={className}
             buttonClassName="relative inline-flex items-center gap-1 rounded-sm text-[12px] leading-4 text-text-weak after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-text"

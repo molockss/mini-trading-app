@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { Portfolio, StockDetail as Stock } from '@trading/core';
-import { describeChange, formatPrice } from '@trading/core';
+import { DEFAULT_PERIOD, describeChange, formatPrice } from '@trading/core';
 import {
     portfolioQuery,
     stockQuery,
@@ -17,11 +17,10 @@ import { useMarketSession } from '@/lib/useMarketSession';
 import { ChangePill } from './ChangePill';
 import { ErrorState } from './ErrorState';
 import { LogoTile } from './LogoTile';
-import { MarketSession } from './MarketSession';
-import { MarketStatus } from './MarketStatus';
+import { StatusChips } from './StatusChips';
 import { PeriodSelector } from './PeriodSelector';
 import { PositionCard } from './PositionCard';
-import { PriceChart } from './PriceChart';
+import { LazyPriceChart } from './LazyPriceChart';
 import { PriceText } from './PriceText';
 import { RangeBar } from './RangeBar';
 import { ChartSkeleton } from './Skeleton';
@@ -51,10 +50,11 @@ export function StockDetail({ initialStock, initialPortfolio }: StockDetailProps
     const t = useTranslate();
     const locale = useLocale();
     const periodLabel = t(`period.${shownPeriod}.change`);
-    const changeLabel = closed && shownPeriod === '1D' ? t('market.atClose') : periodLabel;
+    const changeLabel =
+        closed && shownPeriod === DEFAULT_PERIOD ? t('market.atClose') : periodLabel;
 
     return (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
             <section className="-mx-4 min-w-0 border-y border-border bg-surface px-4 py-5 sm:mx-0 sm:rounded-lg sm:border sm:px-6">
                 <div className="flex items-center gap-3">
                     <LogoTile symbol={stock.symbol} className="size-12 text-[14px]" />
@@ -79,10 +79,7 @@ export function StockDetail({ initialStock, initialPortfolio }: StockDetailProps
                     />
                     <ChangePill change={change} tinted showAmount suffix={changeLabel} />
                 </div>
-                <div className="relative mt-3 flex flex-wrap items-center gap-2">
-                    <MarketSession />
-                    <MarketStatus />
-                </div>
+                <StatusChips className="relative mt-3" />
 
                 <div className="mt-5">
                     {history.isPending && <ChartSkeleton />}
@@ -101,7 +98,7 @@ export function StockDetail({ initialStock, initialPortfolio }: StockDetailProps
                                 'opacity-50': isSwitchingPeriod
                             })}
                         >
-                            <PriceChart
+                            <LazyPriceChart
                                 points={history.data.points}
                                 period={history.data.period}
                                 direction={change.direction}

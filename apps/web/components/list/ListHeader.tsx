@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { DISCOVER_PATH } from '@/lib/listPreset';
 import { ArrowLeftIcon } from '../icons';
-import { MarketStatus } from '../MarketStatus';
+import { StatusChips } from '../StatusChips';
 import { StockSearch } from '../search/StockSearch';
 
 interface ListHeaderProps {
@@ -27,7 +27,7 @@ export function ListHeader({ title, count, children }: ListHeaderProps) {
                     <ArrowLeftIcon width={18} height={18} className="rtl:rotate-180" />
                     {t('nav.markets')}
                 </Link>
-                <MarketStatus />
+                <StatusChips className="relative" />
             </div>
             <StockSearch className="mt-1 mb-4 lg:max-w-xl" />
             <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">

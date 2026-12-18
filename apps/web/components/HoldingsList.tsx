@@ -4,6 +4,7 @@ import type { Holding, StockSummary } from '@trading/core';
 import { MICRO_SHARES, formatPrice, formatQuantity, positionOf } from '@trading/core';
 import { useConnectionStatus, useLivePrice, useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
+import { stockHref } from '@/lib/listPreset';
 import Link from 'next/link';
 import { ChangePill } from './ChangePill';
 import { LinkPending } from './LinkPending';
@@ -21,7 +22,7 @@ function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary 
             <LogoTile symbol={stock.symbol} />
             <div className="min-w-0 flex-1">
                 <Link
-                    href={`/stocks/${stock.symbol}`}
+                    href={stockHref(stock.symbol)}
                     title={stock.name}
                     dir="ltr"
                     className="block truncate text-[16px] leading-6 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring rtl:text-right"
@@ -33,13 +34,17 @@ function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary 
                     {t(holding.quantity === MICRO_SHARES ? 'holdings.share' : 'holdings.shares', {
                         count: formatQuantity(holding.quantity)
                     })}
-                    <span className="max-[359px]:hidden lg:hidden">
+                    <span className="max-[359px]:hidden">
                         {' · '}
                         <span dir="ltr">{formatPrice(quote?.price ?? stock.price)}</span>
                     </span>
                 </span>
             </div>
-            <Sparkline points={stock.sparkline} className="w-16 max-sm:hidden lg:hidden" />
+            <Sparkline
+                points={stock.sparkline}
+                direction={position.today.direction}
+                className="w-16 max-sm:hidden lg:hidden"
+            />
             <div className="flex min-w-28 flex-col items-end">
                 <span
                     dir="ltr"
@@ -71,15 +76,18 @@ export function HoldingsList({
 
     return (
         <section aria-labelledby="holdings-title" className="min-w-0">
-            <div className="mb-3 flex items-baseline justify-between gap-3">
+            <div className="mb-3 flex items-baseline gap-3">
                 <h2
                     id="holdings-title"
                     className="font-display text-[20px] leading-7 font-semibold"
                 >
                     {t('holdings.heading')}
                 </h2>
-                <span className="text-[13px] leading-5 text-text-weak tabular-nums">
+                <span className="flex-1 text-[13px] leading-5 text-text-weak tabular-nums">
                     {t('holdings.companies', { count: rows.length })}
+                </span>
+                <span className="text-[13px] leading-5 text-text-weak sm:pe-4">
+                    {t('holdings.todayColumn')}
                 </span>
             </div>
             <ul className="-mx-4 border-y border-border bg-surface sm:mx-0 sm:rounded-lg sm:border">

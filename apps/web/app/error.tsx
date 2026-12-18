@@ -1,23 +1,17 @@
 'use client';
 
-import { useTranslate } from '@trading/core/react';
-import { useRouter } from 'next/navigation';
-import { startTransition } from 'react';
-import { ErrorState } from '@/components/ErrorState';
+import { useEffect } from 'react';
+import { PageLoadError } from '@/components/PageLoadError';
 
-export default function RouteError({ reset }: { error: Error; reset: () => void }) {
-    const router = useRouter();
-    const t = useTranslate();
+interface RouteErrorProps {
+    error: Error & { digest?: string };
+    reset: () => void;
+}
 
-    const retry = () =>
-        startTransition(() => {
-            router.refresh();
-            reset();
-        });
+export default function RouteError({ error, reset }: RouteErrorProps) {
+    useEffect(() => {
+        console.error(`Route failed to render (digest ${error.digest ?? 'none'})`, error);
+    }, [error]);
 
-    return (
-        <div className="rounded-lg border border-border bg-surface">
-            <ErrorState message={t('error.prices')} onRetry={retry} />
-        </div>
-    );
+    return <PageLoadError reset={reset} />;
 }

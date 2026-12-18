@@ -1,3 +1,4 @@
+import { listFilter, listTitle, parseListPreset } from '@trading/core';
 import { HydrationBoundary } from '@tanstack/react-query';
 import { marketOverviewQuery, stocksInfiniteQuery } from '@trading/core/queries';
 import type { Metadata } from 'next';
@@ -5,10 +6,8 @@ import { Suspense } from 'react';
 import { StockListScreen } from '@/components/list/StockListScreen';
 import { StockListSkeleton } from '@/components/Skeleton';
 import { prefetched } from '@/lib/hydration';
-import { listFilter, listTitle, parseListPreset } from '@/lib/listPreset';
 import { getTranslator } from '@/lib/locale';
 import type { RouteSearchParams } from '@/lib/searchParams';
-import { toSearchParams } from '@/lib/searchParams';
 import { serverApi } from '@/lib/serverApi';
 
 interface StockListPageProps {
@@ -16,12 +15,12 @@ interface StockListPageProps {
 }
 
 export async function generateMetadata({ searchParams }: StockListPageProps): Promise<Metadata> {
-    const preset = parseListPreset(toSearchParams(await searchParams));
+    const preset = parseListPreset(await searchParams);
     return { title: listTitle(preset, await getTranslator()) };
 }
 
 export default async function StockListPage({ searchParams }: StockListPageProps) {
-    const preset = parseListPreset(toSearchParams(await searchParams));
+    const preset = parseListPreset(await searchParams);
     const firstPaint = await prefetched((queryClient) =>
         preset.watching
             ? queryClient.prefetchQuery(marketOverviewQuery(serverApi))
@@ -30,7 +29,13 @@ export default async function StockListPage({ searchParams }: StockListPageProps
 
     return (
         <HydrationBoundary state={firstPaint}>
-            <Suspense fallback={<StockListSkeleton />}>
+            <Suspense
+                fallback={
+                    <div className="min-h-dvh">
+                        <StockListSkeleton />
+                    </div>
+                }
+            >
                 <StockListScreen />
             </Suspense>
         </HydrationBoundary>

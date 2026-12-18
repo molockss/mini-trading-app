@@ -1,11 +1,9 @@
 'use client';
 
-import { useTranslate } from '@trading/core/react';
+import { MAX_SUGGESTIONS, suggestedStocks } from '@trading/core';
+import { useMarketOverview, useStocksBySymbol, useTranslate } from '@trading/core/react';
 import { DISCOVER_PATH, listHref } from '@/lib/listPreset';
-import { suggestedStocks } from '@/lib/suggestedStocks';
 import { useInitialWatchlist } from '@/lib/useInitialWatchlist';
-import { useMarketOverview } from '@/lib/useMarketOverview';
-import { useStocksBySymbol } from '@/lib/useStocksBySymbol';
 import { DiscoverSection } from '../discover/DiscoverSection';
 import { StockListSkeleton } from '../Skeleton';
 import { STOCK_LIST_CARD } from '../StockRow';
@@ -14,8 +12,6 @@ import { FirstStepCard } from './FirstStepCard';
 import { PortfolioBalance } from './PortfolioBalance';
 
 const FOLLOWED_ROWS = 5;
-const SUGGESTIONS_ALONE = 5;
-const SUGGESTIONS_BELOW_FOLLOWED = 3;
 
 export function NewInvestorHome() {
     const t = useTranslate();
@@ -26,11 +22,7 @@ export function NewInvestorHome() {
     );
     const overview = useMarketOverview();
     const followsNothing = followed?.length === 0;
-    const suggested = suggestedStocks(
-        overview.data?.mostActive ?? [],
-        followed ?? [],
-        followsNothing ? SUGGESTIONS_ALONE : SUGGESTIONS_BELOW_FOLLOWED
-    );
+    const suggested = suggestedStocks(overview.data, followed);
     const waiting = following.waiting || overview.isPending;
     const youFollow = t('portfolio.youFollow');
     const toStart = t('discover.suggested');
@@ -41,7 +33,7 @@ export function NewInvestorHome() {
             <div className="flex min-w-0 flex-col gap-6">
                 {waiting && (
                     <div className={STOCK_LIST_CARD}>
-                        <StockListSkeleton rows={SUGGESTIONS_ALONE} />
+                        <StockListSkeleton rows={MAX_SUGGESTIONS} />
                     </div>
                 )}
                 {!waiting && following.stocks.length > 0 && (

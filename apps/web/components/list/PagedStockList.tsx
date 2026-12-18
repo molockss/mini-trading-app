@@ -1,12 +1,10 @@
 'use client';
 
-import type { StockSort } from '@trading/core';
-import { useTranslate } from '@trading/core/react';
-import { formatCount } from '@/lib/formatCount';
-import type { ListPreset } from '@/lib/listPreset';
-import { DEFAULT_SORT, DISCOVER_PATH, listFilter, listTitle } from '@/lib/listPreset';
+import { DEFAULT_SORT, formatCount, listFilter, listTitle } from '@trading/core';
+import type { ListPreset, StockSort } from '@trading/core';
+import { useStockPages, useTranslate } from '@trading/core/react';
+import { DISCOVER_PATH, listHref } from '@/lib/listPreset';
 import { replaceSearchParam } from '@/lib/searchParams';
-import { useStockPages } from '@/lib/useStockPages';
 import { EmptyState } from '../EmptyState';
 import { ListHeader } from './ListHeader';
 import { SortSelect } from './SortSelect';
@@ -45,8 +43,14 @@ export function PagedStockList({ preset }: { preset: ListPreset }) {
                         <EmptyState
                             title={t('list.noMatchesFor', { query: preset.q })}
                             description={t('discover.tryTicker')}
-                            actionLabel={t('nav.markets')}
-                            action={DISCOVER_PATH}
+                            actionLabel={
+                                list.suggestion
+                                    ? t('discover.didYouMean', { name: list.suggestion })
+                                    : t('nav.markets')
+                            }
+                            action={
+                                list.suggestion ? listHref({ q: list.suggestion }) : DISCOVER_PATH
+                            }
                         />
                     ) : (
                         <p className="px-4 py-16 text-center text-text-weak">{t('list.none')}</p>

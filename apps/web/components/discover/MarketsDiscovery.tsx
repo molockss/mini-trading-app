@@ -1,7 +1,6 @@
 'use client';
 
-import { useTranslate } from '@trading/core/react';
-import { useMarketOverview } from '@/lib/useMarketOverview';
+import { useMarketOverview, useTranslate } from '@trading/core/react';
 import { ErrorState } from '../ErrorState';
 import { StockSearch } from '../search/StockSearch';
 import { StockListSkeleton } from '../Skeleton';
@@ -13,7 +12,7 @@ import { WatchlistPreview } from './WatchlistPreview';
 
 const WAITING_ROWS = 5;
 
-export function MarketsDiscovery() {
+export function MarketsDiscovery({ watchlistSize = 0 }: { watchlistSize?: number }) {
     const t = useTranslate();
     const overview = useMarketOverview();
 
@@ -22,7 +21,7 @@ export function MarketsDiscovery() {
             <StockSearch className="mb-4 lg:max-w-xl" />
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-8">
                 <div className="flex min-w-0 flex-col gap-6">
-                    <WatchlistPreview />
+                    <WatchlistPreview expectedSize={watchlistSize} />
                     {overview.data && <TopMovers {...overview.data} />}
                     {overview.isPending && (
                         <div className={STOCK_LIST_CARD}>

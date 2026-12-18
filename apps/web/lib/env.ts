@@ -1,6 +1,14 @@
-const DEFAULT_API_URL = 'http://localhost:4000';
-const DEFAULT_WS_URL = 'ws://localhost:4000/ws';
+import { resolveMarketEnv } from './marketEnv';
 
-export const publicApiUrl = process.env.NEXT_PUBLIC_MARKET_API_URL ?? DEFAULT_API_URL;
-export const publicWsUrl = process.env.NEXT_PUBLIC_MARKET_WS_URL ?? DEFAULT_WS_URL;
-export const serverApiUrl = process.env.MARKET_API_URL ?? publicApiUrl;
+export const { publicApiUrl, publicWsUrl, serverApiUrl, vitalsUrl } = resolveMarketEnv(
+    {
+        NEXT_PUBLIC_MARKET_API_URL: process.env.NEXT_PUBLIC_MARKET_API_URL,
+        NEXT_PUBLIC_MARKET_WS_URL: process.env.NEXT_PUBLIC_MARKET_WS_URL,
+        MARKET_API_URL: process.env.MARKET_API_URL,
+        NEXT_PUBLIC_VITALS_URL: process.env.NEXT_PUBLIC_VITALS_URL
+    },
+    {
+        production: process.env.NODE_ENV === 'production' && typeof window === 'undefined',
+        warn: console.warn
+    }
+);

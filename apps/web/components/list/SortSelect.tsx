@@ -1,18 +1,9 @@
 'use client';
 
 import type { StockSort } from '@trading/core';
-import { STOCK_SORTS, stockSortSchema } from '@trading/core';
+import { SORT_LABELS, STOCK_SORTS, stockSortSchema } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
-import type { MessageKey } from '@trading/translations';
 import { ChevronIcon } from '../icons';
-
-const LABELS: Record<StockSort, MessageKey> = {
-    marketCap: 'discover.sortMarketCap',
-    gain: 'discover.sortGain',
-    drop: 'discover.sortDrop',
-    active: 'discover.sortActive',
-    name: 'discover.sortName'
-};
 
 interface SortSelectProps {
     value: StockSort;
@@ -36,7 +27,7 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
             >
                 {STOCK_SORTS.map((sort) => (
                     <option key={sort} value={sort}>
-                        {t(LABELS[sort])}
+                        {t(SORT_LABELS[sort])}
                     </option>
                 ))}
             </select>

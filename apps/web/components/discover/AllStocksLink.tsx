@@ -1,8 +1,8 @@
 'use client';
 
+import { formatCount } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
 import Link from 'next/link';
-import { formatCount } from '@/lib/formatCount';
 import { listHref } from '@/lib/listPreset';
 import { ChevronIcon } from '../icons';
 

@@ -2,22 +2,26 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { MarketStatus } from '@trading/core';
-import { createMarketClient } from '@trading/core';
+import { createIdleCloser, createMarketClient, retryServerFaults } from '@trading/core';
 import {
     LocaleProvider,
     MarketProvider,
     marketStatusQuery,
-    useRefetchOnResync
+    useRefetchOnResync,
+    useRefetchOnSessionChange
 } from '@trading/core/react';
 import type { Locale } from '@trading/translations';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { publicApiUrl, publicWsUrl } from '@/lib/env';
 import { previewsNewInvestor, withNewInvestorPreview } from '@/lib/newInvestor';
-import { retryServerFaults } from '@/lib/queryRetry';
 import { localRecentSearchesStorage } from '@/lib/recentSearchesStorage';
+import { RememberWatchlistSize } from '@/components/RememberWatchlistSize';
+import { ThemeBoot } from '@/components/ThemeBoot';
 import { applyStoredTheme } from '@/lib/theme';
 import { localWatchlistStorage } from '@/lib/watchlistStorage';
+
+const HIDDEN_BEFORE_CLOSE_MS = 30_000;
 
 interface ProvidersProps {
     children: ReactNode;
@@ -25,8 +29,9 @@ interface ProvidersProps {
     marketStatus?: MarketStatus;
 }
 
-function RefetchOnResync() {
+function KeepQueriesFresh() {
     useRefetchOnResync();
+    useRefetchOnSessionChange();
     return null;
 }
 
@@ -56,14 +61,19 @@ export function Providers({ children, locale, marketStatus }: ProvidersProps) {
     useEffect(applyStoredTheme, []);
 
     useEffect(() => {
-        const retry = () => {
-            if (document.visibilityState === 'visible') market.socket.retryNow();
+        const idle = createIdleCloser(market, { delayMs: HIDDEN_BEFORE_CLOSE_MS });
+        const retry = () => market.socket.retryNow();
+        const onVisibility = () => {
+            if (document.visibilityState === 'hidden') return idle.hidden();
+            idle.visible();
+            retry();
         };
         window.addEventListener('online', retry);
-        document.addEventListener('visibilitychange', retry);
+        document.addEventListener('visibilitychange', onVisibility);
         return () => {
+            idle.dispose();
             window.removeEventListener('online', retry);
-            document.removeEventListener('visibilitychange', retry);
+            document.removeEventListener('visibilitychange', onVisibility);
         };
     }, [market]);
 
@@ -71,7 +81,9 @@ export function Providers({ children, locale, marketStatus }: ProvidersProps) {
         <QueryClientProvider client={queryClient}>
             <LocaleProvider locale={locale}>
                 <MarketProvider client={market}>
-                    <RefetchOnResync />
+                    <KeepQueriesFresh />
+                    <RememberWatchlistSize />
+                    <ThemeBoot />
                     {children}
                 </MarketProvider>
             </LocaleProvider>

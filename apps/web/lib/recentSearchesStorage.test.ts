@@ -15,14 +15,14 @@ describe('recent searches storage', () => {
         expect(await storage.read()).toEqual(['AAPL', 'MSFT']);
     });
 
-    it('reads nothing from an empty, corrupt or wrongly shaped entry', async () => {
+    it('reads nothing from an empty or corrupt entry and drops what is not a ticker', async () => {
         expect(await storage.read()).toEqual([]);
 
         localStorage.setItem(KEY, '{not json');
         expect(await storage.read()).toEqual([]);
 
         localStorage.setItem(KEY, JSON.stringify(['AAPL', 42]));
-        expect(await storage.read()).toEqual([]);
+        expect(await storage.read()).toEqual(['AAPL']);
     });
 
     it('lets the store survive a browser that refuses storage', async () => {

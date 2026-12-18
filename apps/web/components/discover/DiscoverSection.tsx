@@ -1,3 +1,4 @@
+import type { Route } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
@@ -6,7 +7,7 @@ import { ChevronIcon } from '../icons';
 
 interface DiscoverSectionProps {
     title: string;
-    href?: string;
+    href?: Route;
     linkLabel?: string;
     controls?: ReactNode;
     children: ReactNode;

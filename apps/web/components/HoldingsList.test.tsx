@@ -65,4 +65,11 @@ describe('HoldingsList', () => {
 
         expect(row('Apple')).toHaveTextContent(/عدد الأسهم: .?2\.5/);
     });
+
+    it('captions the change column as today and shows each share price', () => {
+        renderWithMarket(<HoldingsList stocks={stocks} holdings={holdings} />);
+
+        expect(screen.getByText('Today')).toBeInTheDocument();
+        expect(within(row('Apple')).getByText('$150.00')).toBeInTheDocument();
+    });
 });

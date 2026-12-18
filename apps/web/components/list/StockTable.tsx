@@ -12,7 +12,7 @@ import { WindowedRows } from './WindowedRows';
 
 const LOADING_MORE_ROWS = 3;
 
-export interface StockTableSource {
+interface StockTableSource {
     stocks: readonly StockSummary[];
     waiting: boolean;
     failed: boolean;

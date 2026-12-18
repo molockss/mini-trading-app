@@ -1,3 +1,4 @@
+import type { Route } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -9,7 +10,7 @@ interface EmptyStateProps {
     title: string;
     description: string;
     actionLabel: string;
-    action: string | (() => void);
+    action: Route | (() => void);
 }
 
 export function EmptyState({ icon, title, description, actionLabel, action }: EmptyStateProps) {

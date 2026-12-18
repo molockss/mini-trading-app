@@ -1,10 +1,14 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { marketUrl } from './servers';
+import { marketSocketUrl, marketUrl } from './servers';
 
 const PRICE = /\$[\d,]+\.\d{2}/g;
 const SILENCE_BEFORE_RECONNECT_MS = 30_000;
 const SETTLE_FRAMES = 45;
+const NAVIGATION_SETTLE_MS = 3_000;
+const MAX_WINDOWED_ROWS = 40;
+const SCROLLED_ROWS = 150;
+const BELOW_TOP_BAR_Y = 120;
 const VIEWPORTS = [
     { width: 1280, height: 800 },
     { width: 375, height: 667 }
@@ -46,9 +50,38 @@ function scrollAfterFrames(page: Page, frames: number): Promise<number> {
     );
 }
 
-test.afterEach(({ request }) => pauseFeed(request, false));
+const cspViolations: string[] = [];
 
-test('prices tick, the page admits a stalled feed, and recovers when it returns', async ({
+test.beforeEach(({ page }) => {
+    cspViolations.length = 0;
+    page.on('console', (message) => {
+        if (message.text().includes('Content Security Policy')) cspViolations.push(message.text());
+    });
+});
+
+test.afterEach(async ({ request }) => {
+    await pauseFeed(request, false);
+    expect(cspViolations).toEqual([]);
+});
+
+test('every page is sent with the security headers', async ({ request }) => {
+    const headers = (await request.get('/markets')).headers();
+    const policy = headers['content-security-policy'] ?? '';
+
+    expect(policy).toContain("default-src 'self'");
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(policy).toMatch(/script-src 'self' 'nonce-[\w+/=-]+' 'sha256-[\w+/=]+'(;|$)/);
+    expect(policy).toContain(
+        `connect-src 'self' ${marketUrl} ${marketSocketUrl.replace('/ws', '')}`
+    );
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()');
+    expect(headers['strict-transport-security']).toContain('max-age=');
+    expect(headers['x-powered-by']).toBeUndefined();
+});
+
+test('prices tick, every page admits a stalled feed, and the warning goes when it returns', async ({
     page,
     request
 }) => {
@@ -56,14 +89,25 @@ test('prices tick, the page admits a stalled feed, and recovers when it returns'
 
     await page.goto('/markets');
     await expect(page.getByRole('listitem').first()).toContainText(PRICE);
-    await expect(connection).toHaveText('Live');
+    await expect(page.getByRole('button', { name: /^Market open/ })).toBeVisible();
+    await expect(connection).toBeHidden();
     await expectPricesToMove(page);
 
     await pauseFeed(request, true);
     await expect(connection).toHaveText('Reconnecting', { timeout: SILENCE_BEFORE_RECONNECT_MS });
 
+    await page.getByRole('link', { name: 'Home', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Portfolio value' })).toBeVisible();
+    await page.waitForTimeout(NAVIGATION_SETTLE_MS);
+    await expect(connection).toHaveText('Reconnecting');
+
+    await page.getByRole('link', { name: 'Markets', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Top movers' })).toBeVisible();
+    await page.waitForTimeout(NAVIGATION_SETTLE_MS);
+    await expect(connection).toHaveText('Reconnecting');
+
     await pauseFeed(request, false);
-    await expect(connection).toHaveText('Live', { timeout: SILENCE_BEFORE_RECONNECT_MS });
+    await expect(connection).toBeHidden({ timeout: SILENCE_BEFORE_RECONNECT_MS });
     await expectPricesToMove(page);
 });
 
@@ -88,16 +132,12 @@ test('discovery arrives from the server with real prices and leads into the full
 test('home draws the portfolio chart and follows the chosen period', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Portfolio value' })).toBeVisible();
-    await expect(
-        page.getByRole('img', { name: 'Portfolio value over the past day' })
-    ).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Portfolio value, today' })).toBeVisible();
 
     await page.getByRole('radio', { name: 'past month' }).click();
 
     await expect(page).toHaveURL(/\?period=1M$/);
-    await expect(
-        page.getByRole('img', { name: 'Portfolio value over the past month' })
-    ).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Portfolio value, past month' })).toBeVisible();
 });
 
 test('searching a ticker opens the stock and remembers it', async ({ page }) => {
@@ -123,7 +163,7 @@ test('searching a ticker opens the stock and remembers it', async ({ page }) => 
 test('the new investor preview empties Home until it is switched off again', async ({ page }) => {
     const preview = page.getByRole('switch', { name: 'Show Home as a new investor' });
     const holdings = page.getByRole('region', { name: 'Holdings' });
-    const suggested = page.getByRole('region', { name: 'Most active today, to start with' });
+    const suggested = page.getByRole('region', { name: 'Most traded today, to start with' });
 
     await page.goto('/');
     await expect(holdings.getByRole('listitem').first()).toBeVisible();
@@ -157,6 +197,43 @@ test('the new investor preview empties Home until it is switched off again', asy
     await page.getByRole('link', { name: 'Home', exact: true }).click();
     await expect(holdings.getByRole('listitem').first()).toBeVisible();
     await expect(page.getByText('Nothing invested yet')).toBeHidden();
+});
+
+test('a long list keeps only the rows near the viewport mounted while it scrolls', async ({
+    page
+}) => {
+    const rows = page.getByRole('main').getByRole('listitem');
+    const rowBelowTopBar = () =>
+        page.evaluate((y) => {
+            const list = document.querySelector('main ul');
+            const row = list?.querySelector('li[aria-posinset]');
+            if (!list || !(row instanceof HTMLElement)) return undefined;
+            const { left, top } = list.getBoundingClientRect();
+            const shown = document.elementFromPoint(left + 40, y)?.closest('li[aria-posinset]');
+            return {
+                expected: Math.floor((y - top) / row.offsetHeight) + 1,
+                shown: Number(shown?.getAttribute('aria-posinset'))
+            };
+        }, BELOW_TOP_BAR_Y);
+
+    await page.goto('/markets/all');
+    await expect(rows.first()).toHaveAttribute('aria-posinset', '1');
+    const listSize = Number(await rows.first().getAttribute('aria-setsize'));
+    expect(listSize).toBeGreaterThan(SCROLLED_ROWS);
+
+    await page.mouse.move(640, 400);
+    await expect(async () => {
+        await page.mouse.wheel(0, 2_000);
+        expect(Number(await rows.first().getAttribute('aria-posinset'))).toBeGreaterThan(
+            SCROLLED_ROWS
+        );
+    }).toPass();
+
+    expect(await rows.count()).toBeLessThanOrEqual(MAX_WINDOWED_ROWS);
+    const top = await rowBelowTopBar();
+    expect(top?.shown).toBeGreaterThan(SCROLLED_ROWS);
+    expect(top?.shown).toBe(top?.expected);
+    await expect(rows.first()).toContainText(PRICE);
 });
 
 for (const viewport of VIEWPORTS) {

@@ -1,7 +1,7 @@
 'use client';
 
 import type { Direction, LiveQuote, Period, PricePoint } from '@trading/core';
-import { PERIODS, formatPrice, toDecimal, toMinorUnits } from '@trading/core';
+import { DEFAULT_PERIOD, PERIODS, formatPrice, toDecimal, toMinorUnits } from '@trading/core';
 import { colors, withAlpha } from '@trading/tokens';
 import type { IChartApi, IPriceLine, ISeriesApi, Time, UTCTimestamp } from 'lightweight-charts';
 import { AreaSeries, ColorType, LineStyle, createChart } from 'lightweight-charts';
@@ -9,10 +9,11 @@ import { useLocale } from '@trading/core/react';
 import type { Locale } from '@trading/translations';
 import { dateLocale } from '@trading/translations';
 import { useEffect, useRef, useState } from 'react';
+import { chartSeries } from '@/lib/chartSeries';
 import { cn } from '@/lib/cn';
 import { useResolvedTheme } from '@/lib/theme';
 
-interface PriceChartProps {
+export interface PriceChartProps {
     points: readonly PricePoint[];
     period: Period;
     direction: Direction;
@@ -21,7 +22,6 @@ interface PriceChartProps {
     baseline?: number | undefined;
     compact?: boolean;
     baselineLabel?: string;
-    className?: string;
 }
 
 interface Tooltip {
@@ -79,10 +79,6 @@ const LINE_COLOR = { up: 'positive', down: 'negative', flat: 'textWeak' } as con
 const GRADIENT_FILL = { top: 0.16, bottom: 0 };
 const FLAT_FILL = { top: 0.1, bottom: 0.1 };
 
-function toSeconds(ms: number): UTCTimestamp {
-    return Math.floor(ms / 1000) as UTCTimestamp;
-}
-
 export function PriceChart({
     points,
     period,
@@ -91,8 +87,7 @@ export function PriceChart({
     label,
     baseline,
     compact = false,
-    baselineLabel = '',
-    className
+    baselineLabel = ''
 }: PriceChartProps) {
     const locale = useLocale();
     const container = useRef<HTMLDivElement>(null);
@@ -179,13 +174,7 @@ export function PriceChart({
 
     useEffect(() => {
         if (!chart.current || !series.current) return;
-        const data: Array<{ time: UTCTimestamp; value: number }> = [];
-        for (const point of points) {
-            const time = toSeconds(point.t);
-            const previous = data.at(-1);
-            if (previous && time <= previous.time) continue;
-            data.push({ time, value: toDecimal(point.p) });
-        }
+        const data = chartSeries(points) as Array<{ time: UTCTimestamp; value: number }>;
         const last = data.at(-1);
         const shape = `${period}:${data.length}:${data[0]?.time}:${last?.time}`;
         if (last && shape === drawn.current) {
@@ -214,7 +203,7 @@ export function PriceChart({
             const x = chart.current.timeScale().timeToCoordinate(drawnLast.time);
             const y = series.current.priceToCoordinate(toDecimal(last.p));
             const baselineY =
-                period === '1D' && basePrice !== undefined
+                period === DEFAULT_PERIOD && basePrice !== undefined
                     ? series.current.priceToCoordinate(toDecimal(basePrice))
                     : null;
             setOverlay(x === null || y === null ? null : { x, y, baselineY });
@@ -229,7 +218,7 @@ export function PriceChart({
     }, [points, period, basePrice, compact]);
 
     useEffect(() => {
-        if (!series.current || period !== '1D' || basePrice === undefined) return;
+        if (!series.current || period !== DEFAULT_PERIOD || basePrice === undefined) return;
         const area = series.current;
         const line = area.createPriceLine({
             price: toDecimal(basePrice),
@@ -251,19 +240,14 @@ export function PriceChart({
     }, [live, points]);
 
     return (
-        <figure
-            role="img"
-            aria-label={label}
-            dir="ltr"
-            className={cn('relative h-60 w-full lg:h-80', className)}
-        >
+        <figure role="img" aria-label={label} dir="ltr" className="relative size-full">
             <div ref={container} className="absolute inset-0" />
             {compact && overlay && (
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
                     {baselineLabel && overlay.baselineY !== null && (
                         <span
                             style={{ top: overlay.baselineY }}
-                            className="absolute right-0 -translate-y-full pb-0.5 text-[11px] leading-4 text-text-weak"
+                            className="absolute right-0 -translate-y-1/2 rounded-sm bg-background px-1 text-[12px] leading-4 text-text-weak"
                         >
                             {baselineLabel}
                         </span>

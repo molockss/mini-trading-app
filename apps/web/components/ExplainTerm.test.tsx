@@ -21,7 +21,7 @@ describe('ExplainTerm', () => {
 
         await user.click(term);
 
-        const explanation = screen.getByRole('dialog', { name: 'What is Previous close?' });
+        const explanation = screen.getByRole('dialog', { name: 'What is previous close?' });
         expect(explanation).toHaveFocus();
         expect(explanation).toHaveTextContent(
             "The price at the end of the last trading day. Today's change is measured from it."
@@ -41,7 +41,7 @@ describe('ExplainTerm', () => {
         await user.click(screen.getByRole('button', { name: 'Market cap' }));
 
         expect(screen.getAllByRole('dialog')).toHaveLength(1);
-        expect(screen.getByRole('dialog')).toHaveTextContent('What is Market cap?');
+        expect(screen.getByRole('dialog')).toHaveTextContent('What is market cap?');
 
         await user.keyboard('{Escape}');
 

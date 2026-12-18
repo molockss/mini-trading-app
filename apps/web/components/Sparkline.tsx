@@ -1,28 +1,32 @@
-import { useId } from 'react';
+import type { PriceChange } from '@trading/core';
 import { cn } from '@/lib/cn';
 
 interface SparklineProps {
     points: readonly number[];
+    direction: PriceChange['direction'];
     width?: number;
     height?: number;
-    area?: boolean;
     className?: string;
 }
 
 const PADDING = 2;
 
-export function Sparkline({ points, width = 64, height = 24, area, className }: SparklineProps) {
-    const gradient = useId();
+export function Sparkline({
+    points,
+    direction,
+    width = 64,
+    height = 24,
+    className
+}: SparklineProps) {
     const first = points[0];
-    const last = points.at(-1);
-    if (first === undefined || last === undefined || points.length < 2) return null;
+    const drawn = points.length === 1 && first !== undefined ? [first, first] : points;
 
-    const low = Math.min(...points);
-    const range = Math.max(...points) - low || 1;
-    const x = (index: number) => (index / (points.length - 1)) * width;
+    const low = Math.min(...drawn);
+    const range = Math.max(...drawn) - low || 1;
+    const x = (index: number) => (index / Math.max(drawn.length - 1, 1)) * width;
     const y = (value: number) =>
         height - PADDING - ((value - low) / range) * (height - PADDING * 2);
-    const line = points
+    const line = drawn
         .map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`)
         .join(' ');
 
@@ -35,28 +39,14 @@ export function Sparkline({ points, width = 64, height = 24, area, className }: 
             aria-hidden="true"
             className={cn(
                 {
-                    'text-positive': last > first,
-                    'text-negative': last < first,
-                    'text-text-weak': last === first
+                    'text-positive': direction === 'up',
+                    'text-negative': direction === 'down',
+                    'text-text-weak': direction === 'flat'
                 },
                 className
             )}
         >
-            {area && (
-                <>
-                    <defs>
-                        <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-                            <stop offset="0" stopColor="currentColor" stopOpacity="0.28" />
-                            <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-                        </linearGradient>
-                    </defs>
-                    <polygon
-                        points={`0,${height} ${line} ${width},${height}`}
-                        fill={`url(#${gradient})`}
-                    />
-                </>
-            )}
-            {!area && (
+            {first !== undefined && (
                 <line
                     x1="0"
                     x2={width}
@@ -70,7 +60,7 @@ export function Sparkline({ points, width = 64, height = 24, area, className }: 
                 points={line}
                 fill="none"
                 stroke="currentColor"
-                strokeWidth={area ? 2 : 1.5}
+                strokeWidth={1.5}
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"

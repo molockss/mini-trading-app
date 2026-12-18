@@ -29,7 +29,7 @@ describe('NewInvestorHome', () => {
         expect(screen.getByText('≈ AED 0.00')).toBeInTheDocument();
         expect(screen.getByText('Nothing invested yet')).toBeInTheDocument();
 
-        const suggested = await section('Most active today, to start with');
+        const suggested = await section('Most traded today, to start with');
         expect(symbols(suggested)).toEqual(['AAPL', 'NVDA', 'GOOGL', 'KO', 'NFLX']);
         expect(within(suggested).getByRole('link', { name: 'See all' })).toHaveAttribute(
             'href',
@@ -46,7 +46,7 @@ describe('NewInvestorHome', () => {
     it('keeps every row where it is when one is starred', async () => {
         const user = userEvent.setup();
         const { client } = renderWithMarket(<NewInvestorHome />, { respond });
-        const suggested = await section('Most active today, to start with');
+        const suggested = await section('Most traded today, to start with');
 
         await user.click(within(suggested).getByRole('button', { name: 'Add NVDA to watchlist' }));
 
@@ -66,7 +66,7 @@ describe('NewInvestorHome', () => {
             'href',
             '/markets/all?view=watchlist'
         );
-        expect(symbols(await section('Most active today, to start with'))).toEqual([
+        expect(symbols(await section('Most traded today, to start with'))).toEqual([
             'AAPL',
             'GOOGL',
             'KO'

@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { marketOverview, stock, stockPage } from '@/test/fixtures';
+import { marketOverview, marketStatus, stock, stockPage } from '@/test/fixtures';
 import { renderWithMarket } from '@/test/renderWithMarket';
 import { MarketsDiscovery } from './MarketsDiscovery';
 
@@ -64,6 +64,21 @@ describe('MarketsDiscovery', () => {
         expect(within(movers).getByText('No stock is down right now.')).toBeInTheDocument();
     });
 
+    it('words an empty ranking as the last session once the market has closed', async () => {
+        const user = userEvent.setup();
+        renderWithMarket(<MarketsDiscovery />, {
+            respond,
+            market: marketStatus({ status: 'closed' })
+        });
+        const movers = await section('Top movers');
+
+        await user.click(within(movers).getByRole('button', { name: 'Losers' }));
+
+        expect(
+            within(movers).getByText('No stock finished down in the last session.')
+        ).toBeInTheDocument();
+    });
+
     it('offers every sector with its size, and the whole market with its total', async () => {
         renderWithMarket(<MarketsDiscovery />, { respond });
         const sectors = await section('Sectors');
@@ -95,7 +110,7 @@ describe('MarketsDiscovery', () => {
             within(watchlist).getByText('Tap the star on any stock to follow it here.')
         ).toBeInTheDocument();
         const suggested = await within(watchlist).findByRole('list', {
-            name: 'Most active today, to start with'
+            name: 'Most traded today, to start with'
         });
         expect(rowNames(suggested)).toEqual(['Tesla']);
 
@@ -109,14 +124,18 @@ describe('MarketsDiscovery', () => {
     });
 
     it('previews the first five starred stocks and links to the rest', async () => {
-        renderWithMarket(<MarketsDiscovery />, {
+        renderWithMarket(<MarketsDiscovery watchlistSize={6} />, {
             respond,
             watchlist: watched.map((item) => item.symbol)
         });
         const watchlist = await section('Watchlist');
 
+        expect(within(watchlist).getByLabelText('Loading stocks').children).toHaveLength(5);
+        expect(screen.queryByText('Most traded today, to start with')).not.toBeInTheDocument();
+
+        await within(watchlist).findAllByRole('listitem');
         expect(rowNames(watchlist)).toEqual(['A', 'B', 'C', 'D', 'E']);
-        expect(screen.queryByText('Most active today, to start with')).not.toBeInTheDocument();
+        expect(screen.queryByText('Most traded today, to start with')).not.toBeInTheDocument();
         expect(within(watchlist).getByRole('link', { name: 'Watchlist' })).toHaveAttribute(
             'href',
             '/markets/all?view=watchlist'

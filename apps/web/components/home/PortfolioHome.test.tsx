@@ -50,9 +50,7 @@ describe('PortfolioHome', () => {
         expect(screen.getByText('+20.00 (+2.94%)')).toBeInTheDocument();
         expect(screen.getByText('today')).toBeInTheDocument();
 
-        const chart = await screen.findByRole('figure', {
-            name: 'Portfolio value over the past day'
-        });
+        const chart = await screen.findByRole('figure', { name: 'Portfolio value, today' });
         expect(chart).toHaveTextContent('Previous close');
         expect(screen.getByText('+20.00 (+2.94%)')).toBeInTheDocument();
     });
@@ -80,7 +78,7 @@ describe('PortfolioHome', () => {
         await user.click(screen.getByRole('radio', { name: 'past week' }));
 
         expect(
-            await screen.findByRole('figure', { name: 'Portfolio value over the past week' })
+            await screen.findByRole('figure', { name: 'Portfolio value, past week' })
         ).toBeInTheDocument();
         expect(screen.getByText('+75.00 (+12.00%)')).toBeInTheDocument();
         expect(screen.queryByText('today')).not.toBeInTheDocument();

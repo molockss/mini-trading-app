@@ -37,7 +37,7 @@ export function PeriodSelector({ value, onChange, className }: PeriodSelectorPro
             role="radiogroup"
             aria-label={t('detail.chartPeriod')}
             onKeyDown={onKeyDown}
-            className={cn('grid auto-cols-fr grid-flow-col gap-1 lg:auto-cols-max', className)}
+            className={cn('flex gap-0.5 min-[360px]:gap-1', className)}
         >
             {PERIODS.map((period) => {
                 const selected = period === value;
@@ -52,7 +52,7 @@ export function PeriodSelector({ value, onChange, className }: PeriodSelectorPro
                         tabIndex={selected ? 0 : -1}
                         onClick={() => onChange(period)}
                         className={cn(
-                            'relative h-9 min-w-11 rounded-full px-3 text-[14px] leading-5 font-medium whitespace-nowrap text-text-weak transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-1 hover:text-text',
+                            'relative h-9 min-w-9 flex-auto rounded-full px-1 text-[13px] leading-5 font-medium whitespace-nowrap text-text-weak transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-1 hover:text-text min-[360px]:min-w-11 min-[360px]:px-2 min-[360px]:text-[14px] lg:flex-none lg:px-3',
                             {
                                 'bg-primary text-primary-foreground hover:text-primary-foreground':
                                     selected

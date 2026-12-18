@@ -20,7 +20,7 @@ export function StockListSkeleton({ rows = 8, more }: { rows?: number; more?: bo
             {Array.from({ length: rows }, (_, index) => (
                 <div
                     key={index}
-                    className="flex h-16 items-center gap-3 border-b border-border px-4 last:border-b-0"
+                    className="flex h-16 items-center gap-3 border-b border-border px-4 last:border-b-0 lg:h-14"
                 >
                     <Skeleton className="size-10 rounded-md" />
                     <div className="flex flex-1 flex-col gap-2">

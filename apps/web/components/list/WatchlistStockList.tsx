@@ -1,9 +1,8 @@
 'use client';
 
-import { useTranslate } from '@trading/core/react';
-import { formatCount } from '@/lib/formatCount';
+import { formatCount } from '@trading/core';
+import { useTranslate, useWatchedStocks } from '@trading/core/react';
 import { DISCOVER_PATH } from '@/lib/listPreset';
-import { useWatchedStocks } from '@/lib/useWatchedStocks';
 import { useWatchlistStartedEmpty } from '@/lib/useWatchlistStartedEmpty';
 import { SuggestedStocks } from '../discover/SuggestedStocks';
 import { EmptyState } from '../EmptyState';

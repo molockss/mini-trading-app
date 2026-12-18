@@ -6,8 +6,7 @@ import { useConnectionStatus, useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
 import { useMarketSession } from '@/lib/useMarketSession';
 import { ChangePill } from '../ChangePill';
-import { ConnectionStatus } from '../ConnectionStatus';
-import { MarketSession } from '../MarketSession';
+import { StatusChips } from '../StatusChips';
 
 interface PortfolioBalanceProps {
     value: number;
@@ -23,7 +22,6 @@ export function PortfolioBalance({
     const t = useTranslate();
     const stale = useConnectionStatus() === 'reconnecting';
     const closed = useMarketSession()?.status === 'closed';
-    const today = t(closed ? 'market.atClose' : 'portfolio.today');
 
     return (
         <div>
@@ -31,10 +29,7 @@ export function PortfolioBalance({
                 <h1 className="text-[14px] leading-5 font-medium text-text-weak">
                     {t('portfolio.value')}
                 </h1>
-                <div className="flex flex-wrap items-center gap-2">
-                    <MarketSession />
-                    <ConnectionStatus />
-                </div>
+                <StatusChips />
             </div>
             <p
                 dir="ltr"
@@ -52,7 +47,11 @@ export function PortfolioBalance({
                 <ChangePill
                     change={change}
                     showAmount
-                    suffix={period === '1D' ? today : t(`period.${period}.change`)}
+                    suffix={
+                        closed && period === DEFAULT_PERIOD
+                            ? t('market.atClose')
+                            : t(`period.${period}.change`)
+                    }
                     className="mt-2"
                 />
             ) : (

@@ -1,15 +1,17 @@
-import { themeStyleSheet } from '@trading/tokens';
+import { colors, themeStyleSheet } from '@trading/tokens';
 import { createTranslator, directionOf } from '@trading/translations';
 import type { Metadata, Viewport } from 'next';
 import { Readex_Pro } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ToastViewport } from '@/components/ToastViewport';
 import { TopBar } from '@/components/TopBar';
+import { WebVitals } from '@/components/WebVitals';
 import { getLocale, getTranslator } from '@/lib/locale';
 import { serverApi } from '@/lib/serverApi';
-import { themeBootScript } from '@/lib/themeScript';
 import './globals.css';
 import { Providers } from './providers';
+
+const MARKET_STATUS_TIMEOUT_MS = 800;
 
 const readex = Readex_Pro({
     subsets: ['latin', 'arabic'],
@@ -19,21 +21,27 @@ const readex = Readex_Pro({
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslator();
+    const description = t('meta.description');
     return {
         title: { default: 'Numo', template: '%s · Numo' },
-        description: t('meta.description')
+        description,
+        openGraph: { type: 'website', siteName: 'Numo', title: 'Numo', description }
     };
 }
 
 export const viewport: Viewport = {
     width: 'device-width',
-    initialScale: 1
+    initialScale: 1,
+    themeColor: [
+        { media: '(prefers-color-scheme: light)', color: colors.light.background },
+        { media: '(prefers-color-scheme: dark)', color: colors.dark.background }
+    ]
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
     const [locale, marketStatus] = await Promise.all([
         getLocale(),
-        serverApi.market().catch(() => undefined)
+        serverApi.market(AbortSignal.timeout(MARKET_STATUS_TIMEOUT_MS)).catch(() => undefined)
     ]);
     const t = createTranslator(locale);
 
@@ -46,7 +54,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
             <head>
                 <style dangerouslySetInnerHTML={{ __html: themeStyleSheet() }} />
-                <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
             </head>
             <body className="min-h-dvh">
                 <a
@@ -67,6 +74,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                         {t('disclaimer.text')}
                     </footer>
                     <ToastViewport />
+                    <WebVitals />
                 </Providers>
             </body>
         </html>

@@ -117,9 +117,13 @@ export function renderWithMarket(
         });
     }
 
+    function drop() {
+        act(() => sockets.at(-1)?.onclose?.(undefined as never));
+    }
+
     function resync() {
         act(() => resyncListeners.forEach((listener) => listener()));
     }
 
-    return { ...view, client, queryClient, requests, tick, resync };
+    return { ...view, client, queryClient, requests, tick, drop, resync };
 }

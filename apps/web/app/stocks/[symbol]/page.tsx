@@ -2,19 +2,23 @@ import { ApiError } from '@trading/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, cache } from 'react';
 import { ArrowLeftIcon } from '@/components/icons';
+import { PageLoadError } from '@/components/PageLoadError';
 import { StockDetail } from '@/components/StockDetail';
 import { getTranslator } from '@/lib/locale';
 import { serverApi } from '@/lib/serverApi';
+
+const loadStock = cache((ticker: string) => serverApi.stock(ticker));
 
 interface StockPageProps {
     params: Promise<{ symbol: string }>;
 }
 
 export async function generateMetadata({ params }: StockPageProps): Promise<Metadata> {
-    const { symbol } = await params;
-    return { title: symbol.toUpperCase() };
+    const ticker = (await params).symbol.toUpperCase();
+    const stock = await loadStock(ticker).catch(() => undefined);
+    return { title: stock ? `${stock.name} (${stock.symbol})` : ticker };
 }
 
 export default async function StockPage({ params }: StockPageProps) {
@@ -22,9 +26,9 @@ export default async function StockPage({ params }: StockPageProps) {
     const ticker = symbol.toUpperCase();
     const t = await getTranslator();
     const [stock, portfolio] = await Promise.all([
-        serverApi.stock(ticker).catch((error: unknown) => {
+        loadStock(ticker).catch((error: unknown) => {
             if (error instanceof ApiError && error.status === 404) notFound();
-            throw error;
+            return undefined;
         }),
         serverApi.portfolio().catch(() => undefined)
     ]);
@@ -38,12 +42,16 @@ export default async function StockPage({ params }: StockPageProps) {
                 <ArrowLeftIcon width={18} height={18} className="rtl:rotate-180" />
                 {t('nav.markets')}
             </Link>
-            <Suspense>
-                <StockDetail
-                    initialStock={stock}
-                    {...(portfolio ? { initialPortfolio: portfolio } : {})}
-                />
-            </Suspense>
+            {stock ? (
+                <Suspense>
+                    <StockDetail
+                        initialStock={stock}
+                        {...(portfolio ? { initialPortfolio: portfolio } : {})}
+                    />
+                </Suspense>
+            ) : (
+                <PageLoadError />
+            )}
         </>
     );
 }
