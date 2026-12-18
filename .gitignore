@@ -10,3 +10,4 @@ coverage
 *.tsbuildinfo
 .claude/settings.local.json
 next-env.d.ts
+.browse

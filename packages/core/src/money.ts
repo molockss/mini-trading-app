@@ -66,6 +66,12 @@ export function formatCompactNumber(value: number): string {
     return compact(value, 1);
 }
 
+const wholeNumber = new Intl.NumberFormat(LOCALE);
+
+export function formatCount(count: number): string {
+    return wholeNumber.format(count);
+}
+
 export function priceChange(current: number, base: number): PriceChange {
     const amount = current - base;
     const basisPoints = base === 0 ? 0 : Math.round((amount * 10_000) / base);

@@ -1,5 +1,5 @@
 import type { InfiniteData } from '@tanstack/react-query';
-import { ApiError } from '../api';
+import { ApiError } from './api';
 
 export const MAX_REFETCH_PAGES = 4;
 const EXPIRED_CURSOR_STATUS = 400;

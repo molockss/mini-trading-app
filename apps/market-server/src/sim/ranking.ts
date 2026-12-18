@@ -19,6 +19,42 @@ export function searchRank(needle: string, symbol: string, name: string): number
     return undefined;
 }
 
+export function editDistance(from: string, to: string): number {
+    let previous = Array.from({ length: to.length + 1 }, (_, column) => column);
+    for (let row = 1; row <= from.length; row += 1) {
+        const current = [row];
+        for (let column = 1; column <= to.length; column += 1) {
+            const substitution = from[row - 1] === to[column - 1] ? 0 : 1;
+            current.push(
+                Math.min(
+                    previous[column]! + 1,
+                    current[column - 1]! + 1,
+                    previous[column - 1]! + substitution
+                )
+            );
+        }
+        previous = current;
+    }
+    return previous[to.length]!;
+}
+
+export function typoBudget(needle: string): number {
+    if (needle.length < 3) return 0;
+    return needle.length < 5 ? 1 : 2;
+}
+
+export function typoDistance(needle: string, symbol: string, name: string): number | undefined {
+    const budget = typoBudget(needle);
+    const distances = [symbol, name, ...name.split(WORD_BREAK)]
+        .filter(
+            (candidate) =>
+                candidate[0] === needle[0] && Math.abs(candidate.length - needle.length) <= budget
+        )
+        .map((candidate) => editDistance(needle, candidate))
+        .filter((distance) => distance <= budget);
+    return distances.length > 0 ? Math.min(...distances) : undefined;
+}
+
 function compareKeys(a: SortKeys, b: SortKeys): number {
     for (let index = 0; index < a.length; index += 1) {
         const left = a[index]!;

@@ -17,7 +17,6 @@ import {
     marketStatusSchema,
     portfolioSchema,
     stockDetailSchema,
-    stockListSchema,
     stockPageSchema
 } from './contracts';
 
@@ -43,6 +42,7 @@ export interface StockPageRequest {
     sector?: Sector | undefined;
     cursor?: string | undefined;
     limit?: number | undefined;
+    paged?: boolean | undefined;
 }
 
 export function createMarketApi(baseUrl: string, fetchImpl: Fetch = fetch) {
@@ -62,6 +62,7 @@ export function createMarketApi(baseUrl: string, fetchImpl: Fetch = fetch) {
             if (request.sector) query.set('sector', request.sector);
             if (request.cursor) query.set('cursor', request.cursor);
             if (request.limit) query.set('limit', String(request.limit));
+            if (request.paged === false) query.set('paged', '0');
             return get(`/api/stocks?${query}`, stockPageSchema, signal);
         },
         stocksBySymbol: async (
@@ -75,8 +76,6 @@ export function createMarketApi(baseUrl: string, fetchImpl: Fetch = fetch) {
             }
             return (await Promise.all(pages)).flatMap((page) => page.items);
         },
-        movers: (limit = 4, signal?: AbortSignal): Promise<StockSummary[]> =>
-            get(`/api/movers?limit=${limit}`, stockListSchema, signal),
         overview: (signal?: AbortSignal): Promise<MarketOverview> =>
             get('/api/markets/overview', marketOverviewSchema, signal),
         market: (signal?: AbortSignal): Promise<MarketStatus> =>

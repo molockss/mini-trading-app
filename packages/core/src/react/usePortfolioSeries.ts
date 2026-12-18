@@ -2,7 +2,7 @@ import { keepPreviousData, useQueries } from '@tanstack/react-query';
 import type { Holding, Period } from '../contracts';
 import { portfolioSeries } from '../portfolioSeries';
 import { useMarketClient } from './MarketProvider';
-import { historyQuery } from './queries';
+import { historyQuery } from '../queries';
 
 export function usePortfolioSeries(
     holdings: readonly Holding[],

@@ -28,7 +28,7 @@
         "movers": "الأكثر تحركاً",
         "putIn": "ما استثمرته",
         "previousClose": "الإغلاق السابق",
-        "chartLabel": "قيمة المحفظة خلال {period}",
+        "chartLabel": "قيمة المحفظة، {period}",
         "chartFailed": "تعذّر تحميل الرسم البياني.",
         "firstStepTitle": "تابع شركة تعرفها",
         "firstStepBody": "اضغط على النجمة وسيتابع نمّو سعرها لك. لن يُخصم أي مبلغ.",
@@ -44,8 +44,9 @@
         "empty": "لا توجد أسهم مملوكة بعد",
         "rowLabel": "{name}، {shares}، {value}",
         "share": "عدد الأسهم: {count}",
-        "heading": "ممتلكاتك",
-        "companies": "عدد الشركات: {count}"
+        "heading": "استثماراتك",
+        "companies": "عدد الشركات: {count}",
+        "todayColumn": "اليوم"
     },
     "position": {
         "title": "مركزك",
@@ -118,7 +119,7 @@
     "period": {
         "1D": {
             "short": "يوم",
-            "change": "آخر يوم"
+            "change": "اليوم"
         },
         "1W": {
             "short": "أسبوع",
@@ -137,7 +138,7 @@
             "change": "آخر سنة"
         },
         "ALL": {
-            "short": "الكل",
+            "short": "5 سنوات",
             "change": "آخر 5 سنوات"
         }
     },
@@ -181,10 +182,12 @@
         "minutesOnly": "{minutes} د",
         "atClose": "عند الإغلاق",
         "hoursTitle": "ساعات السوق الأمريكية",
-        "hoursBody": "التداول الاعتيادي من {open} إلى {close} بتوقيتك، من الإثنين إلى الجمعة. عند إغلاق السوق تكون الأسعار من آخر إغلاق.",
+        "hoursBody": "التداول الاعتيادي من {open} إلى {close} بتوقيتك، من الإثنين إلى الجمعة. عند إغلاق السوق تكون الأسعار والتغيّرات من آخر جلسة.",
         "simulatedOpen": "جلسة تجريبية: السوق الفعلية مغلقة الآن.",
         "hoursClose": "إغلاق",
-        "daysHours": "{days} ي {hours} س"
+        "daysHours": "{days} ي {hours} س",
+        "opensAt": "تفتح {time}",
+        "closesAt": "تغلق {time}"
     },
     "currency": {
         "approx": "≈ {amount}",
@@ -228,7 +231,10 @@
         "tryTicker": "تحقّق من الكتابة أو جرّب رمز السهم.",
         "noGainers": "لا يوجد سهم مرتفع الآن.",
         "noLosers": "لا يوجد سهم منخفض الآن.",
-        "cancel": "إلغاء"
+        "cancel": "إلغاء",
+        "gainersAtClose": "لم يرتفع أي سهم في آخر جلسة.",
+        "losersAtClose": "لم ينخفض أي سهم في آخر جلسة.",
+        "didYouMean": "هل تقصد {name}؟"
     },
     "explain": {
         "previousClose": "السعر عند نهاية آخر يوم تداول. يُقاس تغيّر اليوم انطلاقاً منه.",
@@ -237,6 +243,13 @@
         "yearRange": "أدنى وأعلى سعر خلال آخر 52 أسبوعاً.",
         "volume": "عدد الأسهم التي تم تداولها اليوم.",
         "gotIt": "فهمت",
-        "about": "ما المقصود بـ {term}؟"
+        "about": "ما المقصود بـ {term}؟",
+        "term": {
+            "previousClose": "الإغلاق السابق",
+            "marketCap": "القيمة السوقية",
+            "dayRange": "نطاق اليوم",
+            "yearRange": "نطاق 52 أسبوعاً",
+            "volume": "حجم التداول"
+        }
     }
 }

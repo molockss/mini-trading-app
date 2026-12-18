@@ -51,7 +51,8 @@ export const MAX_STOCK_PAGE_SIZE = 100;
 export const stockPageSchema = z.object({
     items: stockListSchema,
     nextCursor: z.string().nullable(),
-    total: z.number().int().nonnegative()
+    total: z.number().int().nonnegative(),
+    suggestion: z.string().min(1).optional()
 });
 export type StockPage = z.infer<typeof stockPageSchema>;
 
@@ -146,7 +147,8 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
         type: z.literal('error'),
         code: z.enum(['bad_message', 'unknown_symbol', 'too_many_symbols']),
         message: z.string(),
-        symbol: symbolSchema.optional()
+        symbol: symbolSchema.optional(),
+        symbols: z.array(symbolSchema).optional()
     })
 ]);
 export type ServerMessage = z.infer<typeof serverMessageSchema>;

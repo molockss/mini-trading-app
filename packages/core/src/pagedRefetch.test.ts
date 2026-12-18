@@ -1,4 +1,4 @@
-import { ApiError } from '../api';
+import { ApiError } from './api';
 import { describe, expect, it } from 'vitest';
 import {
     MAX_REFETCH_PAGES,

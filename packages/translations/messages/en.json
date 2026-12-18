@@ -28,7 +28,7 @@
         "movers": "Top movers",
         "putIn": "You put in",
         "previousClose": "Previous close",
-        "chartLabel": "Portfolio value over the {period}",
+        "chartLabel": "Portfolio value, {period}",
         "chartFailed": "Couldn't load the chart.",
         "firstStepTitle": "Follow one company you already know",
         "firstStepBody": "Tap the star and Numo keeps an eye on its price for you. No money moves.",
@@ -45,7 +45,8 @@
         "rowLabel": "{name}, {shares}, {value}",
         "share": "{count} share",
         "heading": "Holdings",
-        "companies": "{count} companies"
+        "companies": "{count} companies",
+        "todayColumn": "Today"
     },
     "position": {
         "title": "Your position",
@@ -118,7 +119,7 @@
     "period": {
         "1D": {
             "short": "1D",
-            "change": "past day"
+            "change": "today"
         },
         "1W": {
             "short": "1W",
@@ -137,7 +138,7 @@
             "change": "past year"
         },
         "ALL": {
-            "short": "All",
+            "short": "5Y",
             "change": "past 5 years"
         }
     },
@@ -181,10 +182,12 @@
         "minutesOnly": "{minutes}m",
         "atClose": "at close",
         "hoursTitle": "US market hours",
-        "hoursBody": "Regular trading runs {open} to {close} your time, Monday to Friday. When the market is closed, prices are from the last close.",
+        "hoursBody": "Regular trading runs {open} to {close} your time, Monday to Friday. When the market is closed, prices and changes are from the last session.",
         "simulatedOpen": "Simulated session: the real market is closed now.",
         "hoursClose": "Close",
-        "daysHours": "{days}d {hours}h"
+        "daysHours": "{days}d {hours}h",
+        "opensAt": "opens {time}",
+        "closesAt": "closes {time}"
     },
     "currency": {
         "approx": "≈ {amount}",
@@ -224,11 +227,14 @@
         "sortDrop": "Biggest drop",
         "sortActive": "Most active",
         "sortName": "Name A–Z",
-        "suggested": "Most active today, to start with",
+        "suggested": "Most traded today, to start with",
         "tryTicker": "Check the spelling or try the ticker.",
         "noGainers": "No stock is up right now.",
         "noLosers": "No stock is down right now.",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "gainersAtClose": "No stock finished up in the last session.",
+        "losersAtClose": "No stock finished down in the last session.",
+        "didYouMean": "Did you mean {name}?"
     },
     "explain": {
         "previousClose": "The price at the end of the last trading day. Today's change is measured from it.",
@@ -237,6 +243,13 @@
         "yearRange": "The lowest and highest price over the past 52 weeks.",
         "volume": "How many shares changed hands today.",
         "gotIt": "Got it",
-        "about": "What is {term}?"
+        "about": "What is {term}?",
+        "term": {
+            "previousClose": "previous close",
+            "marketCap": "market cap",
+            "dayRange": "day range",
+            "yearRange": "52-week range",
+            "volume": "volume"
+        }
     }
 }

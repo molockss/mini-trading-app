@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { Period, StockDetail } from '../contracts';
 import { stockDetailView } from '../stockDetail';
 import { useMarketClient } from './MarketProvider';
-import { historyQuery } from './queries';
+import { historyQuery } from '../queries';
 import { useLivePrice } from './useLivePrice';
 
 export function useStockDetailView(stock: StockDetail, period: Period) {

@@ -1,11 +1,12 @@
-import type { ServerMessage } from '@trading/core';
+import type { Quote, ServerError, ServerMessage, SocketLike } from '@trading/core';
 import {
     MAX_SUBSCRIPTIONS,
+    createMarketSocket,
     marketOverviewSchema,
     marketStatusSchema,
     portfolioSchema,
+    priceChange,
     serverMessageSchema,
-    stockListSchema,
     stockPageSchema
 } from '@trading/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -134,15 +135,32 @@ describe('REST', () => {
         '/api/stocks?sector=crypto',
         '/api/stocks?symbols=aapl',
         `/api/stocks?symbols=${Array.from({ length: 101 }, () => 'AAPL').join(',')}`,
-        '/api/movers?limit=21'
+        '/api/stocks?paged=no'
     ])('answers 400 for %s', async (path) => {
         expect((await http(path)).status).toBe(400);
     });
 
-    it('serves top movers and the market session', async () => {
-        const movers = stockListSchema.parse(await (await http('/api/movers?limit=4')).json());
-        expect(movers).toHaveLength(4);
+    it('serves the first page alone for typeahead and suggests a name for a typo', async () => {
+        const scroll = stockPageSchema.parse(await (await http('/api/stocks?limit=10')).json());
 
+        for (let keystroke = 0; keystroke < 40; keystroke += 1) {
+            const response = await http('/api/stocks?q=a&limit=5&paged=0');
+            const results = stockPageSchema.parse(await response.json());
+            expect(results.items).toHaveLength(5);
+            expect(results.total).toBeGreaterThan(5);
+            expect(results.nextCursor).toBeNull();
+        }
+
+        expect((await http(`/api/stocks?limit=10&cursor=${scroll.nextCursor}`)).status).toBe(200);
+        const typo = stockPageSchema.parse(await (await http('/api/stocks?q=microsfot')).json());
+        expect(typo).toMatchObject({ items: [], total: 0, suggestion: 'Microsoft' });
+    });
+
+    it('no longer serves the movers route the overview replaced', async () => {
+        expect((await http('/api/movers')).status).toBe(404);
+    });
+
+    it('serves the market session', async () => {
         const session = marketStatusSchema.parse(await (await http('/api/market')).json());
         expect(session.status).toBe('open');
     });
@@ -179,7 +197,6 @@ describe('REST', () => {
 describe('chaos on REST', () => {
     const DATA_ROUTES = [
         '/api/market',
-        '/api/movers',
         '/api/portfolio',
         '/api/stocks',
         '/api/stocks?limit=10&sort=gain&sector=technology',
@@ -323,10 +340,116 @@ describe('WebSocket', () => {
         const symbols = createStocks(700, 'test').map((stock) => stock.symbol);
         for (let start = 0; start < 600; start += 100) subscribe(symbols.slice(start, start + 100));
 
-        await until((message) => message.type === 'error' && message.code === 'too_many_symbols');
+        const refusal = await until(
+            (message) => message.type === 'error' && message.code === 'too_many_symbols'
+        );
         await until((message) => message.type === 'ticks');
         expect(frames('ticks')[0]!.quotes).toHaveLength(MAX_SUBSCRIPTIONS);
+        expect(frames('error')).toHaveLength(1);
+        expect((refusal as ServerError).symbols).toEqual(symbols.slice(500, 600));
         socket.close();
+    });
+
+    it('lets a refused symbol in once an unsubscribe has made room', async () => {
+        const { socket, frames, until, subscribe } = await connect();
+        const symbols = createStocks(700, 'test').map((stock) => stock.symbol);
+        for (let start = 0; start < 500; start += 100) subscribe(symbols.slice(start, start + 100));
+        subscribe(['ZZZZZ', symbols[500]!]);
+        const refusal = await until(
+            (message) => message.type === 'error' && message.code === 'too_many_symbols'
+        );
+        expect((refusal as ServerError).symbols).toEqual([symbols[500]]);
+
+        socket.send(JSON.stringify({ type: 'unsubscribe', symbols: symbols.slice(0, 1) }));
+        subscribe([symbols[500]!]);
+
+        await until(
+            (message) =>
+                message.type === 'ticks' &&
+                message.quotes.some((quote) => quote.symbol === symbols[500])
+        );
+        expect(frames('error').filter((error) => error.code === 'too_many_symbols')).toHaveLength(
+            1
+        );
+        socket.close();
+    });
+
+    it('feeds the rows the shared client held back at the cap once others are released', async () => {
+        const quoted = new Set<string>();
+        const errors: ServerError[] = [];
+        const client = createMarketSocket({
+            url: `ws://localhost:${port}/ws`,
+            createSocket: (url) => new WebSocket(url) as unknown as SocketLike,
+            onQuotes: (quotes: Quote[]) => quotes.forEach((quote) => quoted.add(quote.symbol)),
+            onServerError: (error) => errors.push(error)
+        });
+        const symbols = createStocks(700, 'test')
+            .slice(0, 510)
+            .map((stock) => stock.symbol);
+        const releases = symbols.map((symbol) => client.subscribe(symbol));
+        const heldBack = symbols.slice(500);
+        const settled = async (count: number) => {
+            const deadline = Date.now() + 2_000;
+            while (quoted.size < count && Date.now() < deadline) await pause(5);
+            await pause(FLUSH_MS * 3);
+        };
+
+        await settled(500);
+        expect(quoted.size).toBe(500);
+        expect(heldBack.some((symbol) => quoted.has(symbol))).toBe(false);
+
+        releases.slice(0, 100).forEach((release) => release());
+        await settled(510);
+
+        expect(heldBack.every((symbol) => quoted.has(symbol))).toBe(true);
+        expect(errors).toEqual([]);
+        expect(client.getStatus()).toBe('live');
+        client.close();
+    });
+
+    it('drops a connection that stops answering pings and keeps one that answers', async () => {
+        await server.close();
+        server = createMarketServer({
+            market: new Market({ stocks: STOCKS, seed: 'test', alwaysOpen: true }),
+            pingIntervalMs: 20
+        });
+        port = await server.listen(0);
+        const alive = new WebSocket(`ws://localhost:${port}/ws`);
+        const dead = new WebSocket(`ws://localhost:${port}/ws`, { autoPong: false });
+        const dropped = new Promise((resolve) => dead.once('close', resolve));
+        await Promise.all(
+            [alive, dead].map((socket) => new Promise((resolve) => socket.once('open', resolve)))
+        );
+        expect(server.stats().connections).toBe(2);
+
+        await dropped;
+        await pause(100);
+
+        expect(alive.readyState).toBe(WebSocket.OPEN);
+        expect(server.stats().connections).toBe(1);
+        alive.close();
+    });
+
+    it('refuses a frame far larger than any subscribe message and keeps serving everyone else', async () => {
+        const bystander = await connect();
+        const { socket } = await connect();
+        const closed = new Promise<number>((resolve) => socket.once('close', resolve));
+
+        socket.send(
+            JSON.stringify({ type: 'subscribe', symbols: ['AAPL'], pad: 'x'.repeat(20_000) })
+        );
+
+        expect([1006, 1009]).toContain(await closed);
+        expect((await http('/health')).status).toBe(200);
+        bystander.subscribe(['AAPL']);
+        await bystander.until((message) => message.type === 'ticks');
+        const largest = JSON.stringify({
+            type: 'subscribe',
+            symbols: Array.from({ length: 100 }, () => 'ZZZZZ')
+        });
+        expect(largest.length).toBeLessThan((16 * 1024) / 10);
+        expect(server.stats().connections).toBe(1);
+        bystander.socket.close();
     });
 
     it('stops sending a symbol after unsubscribe', async () => {
@@ -360,5 +483,44 @@ describe('WebSocket', () => {
         const closed = new Promise((resolve) => socket.once('close', resolve));
         await http('/api/chaos/drop', { method: 'POST' });
         await closed;
+    });
+});
+
+describe('a closed market', () => {
+    const SATURDAY = Date.UTC(2026, 0, 17, 10);
+
+    beforeEach(async () => {
+        await server.close();
+        server = createMarketServer({
+            market: new Market({
+                stocks: createStocks(700, 'test'),
+                seed: 'test',
+                now: () => SATURDAY
+            })
+        });
+        port = await server.listen(0);
+    });
+
+    it('still shows what the last session did, in the list, the sorts and the overview', async () => {
+        const session = marketStatusSchema.parse(await (await http('/api/market')).json());
+        const list = stockPageSchema.parse(await (await http('/api/stocks?limit=100')).json());
+        const gain = stockPageSchema.parse(
+            await (await http('/api/stocks?sort=gain&limit=5')).json()
+        );
+        const overview = marketOverviewSchema.parse(
+            await (await http('/api/markets/overview')).json()
+        );
+        const moved = list.items.filter((stock) => stock.price !== stock.previousClose);
+
+        expect(session).toMatchObject({ status: 'closed', sessionDate: '2026-01-16' });
+        expect(moved.length).toBeGreaterThan(90);
+        expect(overview.gainers).toHaveLength(5);
+        expect(overview.losers).toHaveLength(5);
+        expect(gain.items.map((stock) => stock.symbol)).toEqual(
+            overview.gainers.map((stock) => stock.symbol)
+        );
+        expect(
+            priceChange(gain.items[0]!.price, gain.items[0]!.previousClose).amount
+        ).toBeGreaterThan(0);
     });
 });

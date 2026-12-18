@@ -6,7 +6,6 @@ import {
     marketStatusSchema,
     portfolioSchema,
     stockDetailSchema,
-    stockListSchema,
     stockPageSchema
 } from '@trading/core';
 import { PERIODS, priceChange } from '@trading/core';
@@ -48,7 +47,6 @@ describe('market simulation', () => {
     it('matches the shared contract for every response shape', () => {
         const { market } = createMarket();
         expect(() => stockPageSchema.parse(market.page({ limit: 100 }))).not.toThrow();
-        expect(() => stockListSchema.parse(market.movers(4))).not.toThrow();
         expect(() => marketOverviewSchema.parse(market.overview())).not.toThrow();
         expect(() => marketStatusSchema.parse(market.session())).not.toThrow();
         expect(() => portfolioSchema.parse(market.portfolio())).not.toThrow();
@@ -74,9 +72,10 @@ describe('market simulation', () => {
         }
     });
 
+    const windows = { '1D': 1, '1W': 7, '1M': 30, '3M': 90, '1Y': 365, ALL: 5 * 365 };
+
     it('returns points in time order inside the requested window', () => {
-        const { market, now } = createMarket();
-        const windows = { '1D': 1, '1W': 7, '1M': 30, '3M': 90, '1Y': 365, ALL: 5 * 365 };
+        const { market, now } = createMarket({ alwaysOpen: true });
         for (const period of PERIODS) {
             const { points } = market.history('TSLA', period)!;
             const times = points.map((point) => point.t);
@@ -85,6 +84,100 @@ describe('market simulation', () => {
             expect(points.length).toBeGreaterThan(100);
             expect(points.length).toBeLessThanOrEqual(300);
         }
+    });
+
+    const inSession = (time: number) => {
+        const date = new Date(time);
+        const minutes = date.getUTCHours() * 60 + date.getUTCMinutes();
+        const weekday = date.getUTCDay() >= 1 && date.getUTCDay() <= 5;
+        return weekday && minutes >= 14 * 60 + 30 && time % DAY_MS <= 21 * HOUR_MS;
+    };
+    const FRIDAY_OPEN = Date.UTC(2026, 0, 16, 14, 30);
+    const FRIDAY_CLOSE = Date.UTC(2026, 0, 16, 21);
+
+    it.each([
+        ['mid-session', THURSDAY_MIDDAY_SESSION, Date.UTC(2026, 0, 15, 14, 30), 5],
+        ['after the close', Date.UTC(2026, 0, 16, 23), FRIDAY_OPEN, 60],
+        ['on a weekend', Date.UTC(2026, 0, 17, 10), FRIDAY_OPEN, 60],
+        ['before Monday opens', Date.UTC(2026, 0, 19, 9), FRIDAY_OPEN, 60]
+    ])(
+        'draws 1D from the session open and never through closed hours, %s',
+        (_when, at, open, least) => {
+            const { market } = createMarket({}, at);
+            const { points } = market.history('TSLA', '1D')!;
+            const times = points.map((point) => point.t);
+
+            expect(times.every(inSession)).toBe(true);
+            expect(times[0]).toBeGreaterThanOrEqual(open);
+            expect(times[0]! - open).toBeLessThan(6 * 60_000);
+            expect(times).toEqual([...new Set(times)].sort((a, b) => a - b));
+            expect(points.length).toBeGreaterThanOrEqual(least);
+            expect(points.length).toBeLessThanOrEqual(80);
+        }
+    );
+
+    it('ends a closed 1D chart at the close, on the price and change the rows show', () => {
+        const { market } = createMarket({}, Date.UTC(2026, 0, 17, 10));
+        for (const seed of STOCKS) {
+            const row = market.bySymbols([seed.symbol])[0]!;
+            const day = market.history(seed.symbol, '1D')!.points;
+            const week = market.history(seed.symbol, '1W')!.points;
+            const thursday = week.filter((point) => point.t <= THURSDAY_CLOSE).at(-1)!;
+
+            expect(day.at(-1)).toEqual({ t: FRIDAY_CLOSE, p: row.price });
+            expect(row.sparkline.at(-1)).toBe(row.price);
+            expect(THURSDAY_CLOSE - thursday.t).toBeLessThan(45 * 60_000);
+            expect(Math.abs(thursday.p - row.previousClose)).toBeLessThan(row.price / 50);
+        }
+    });
+
+    it('keeps every period out of closed hours and weekends', () => {
+        for (const at of [THURSDAY_MIDDAY_SESSION, Date.UTC(2026, 0, 17, 10)]) {
+            const { market } = createMarket({}, at);
+            for (const period of PERIODS) {
+                const { points } = market.history('TSLA', period)!;
+                expect(points.map((point) => point.t).filter((time) => !inSession(time))).toEqual(
+                    []
+                );
+                expect(points.length).toBeGreaterThanOrEqual(period === '1D' ? 5 : 35);
+                expect(points.length).toBeLessThanOrEqual(300);
+            }
+        }
+    });
+
+    it('draws a live session from its open, starting at the previous close', () => {
+        const run = createMarket({}, Date.UTC(2026, 0, 17, 10));
+        const close = run.market.bySymbols(['AAPL'])[0]!.price;
+        const mondayOpen = Date.UTC(2026, 0, 19, 14, 30);
+        run.advance(mondayOpen - run.now());
+        run.market.step();
+
+        expect(run.market.history('AAPL', '1D')!.points).toEqual([
+            { t: mondayOpen, p: run.market.quote('AAPL')!.price }
+        ]);
+
+        trade(run, 2 * HOUR_MS);
+        const { points } = run.market.history('AAPL', '1D')!;
+        expect(points[0]!.t - mondayOpen).toBeLessThan(10 * 60_000);
+        expect(Math.abs(points[0]!.p - close)).toBeLessThan(close / 100);
+        expect(points.every((point) => point.t >= mondayOpen)).toBe(true);
+        expect(points.at(-1)).toEqual({ t: run.now(), p: run.market.quote('AAPL')!.price });
+        expect(run.market.bySymbols(['AAPL'])[0]!.previousClose).toBe(close);
+    });
+
+    it('keeps a rolling day that passes through the previous close when it is always open', () => {
+        const { market, now } = createMarket({ alwaysOpen: true });
+        const { points } = market.history('AAPL', '1D')!;
+        const wednesdayClose = THURSDAY_CLOSE - DAY_MS;
+        const atClose = points.reduce((nearest, point) =>
+            Math.abs(point.t - wednesdayClose) < Math.abs(nearest.t - wednesdayClose)
+                ? point
+                : nearest
+        );
+
+        expect(points[0]!.t).toBeGreaterThanOrEqual(now() - DAY_MS);
+        expect(points.length).toBeGreaterThan(200);
+        expect(atClose.p).toBe(market.bySymbols(['AAPL'])[0]!.previousClose);
     });
 
     it('keeps history strictly ordered after hours of live trading', () => {
@@ -104,22 +197,44 @@ describe('market simulation', () => {
         }
     });
 
-    it('keeps the 52-week range around the day range for every stock', () => {
-        const { market } = createMarket();
-        for (const stock of STOCKS) {
-            const { stats } = market.detail(stock.symbol)!;
-            expect(stats.yearHigh).toBeGreaterThanOrEqual(stats.dayHigh);
+    it('keeps low, day low, price, day high and high in order, a believable distance apart', () => {
+        const stocks = createStocks(5_000, 'test');
+        const sample = [...STOCKS, ...stocks.filter((_stock, index) => index % 25 === 0)];
+        const market = new Market({ stocks, now: () => THURSDAY_MIDDAY_SESSION, seed: 'test' });
+        for (let step = 0; step < 200; step += 1) market.step();
+
+        for (const stock of sample) {
+            const { price, stats } = market.detail(stock.symbol)!;
+            const year = market.history(stock.symbol, '1Y')!.points.map((point) => point.p);
+
             expect(stats.yearLow).toBeLessThanOrEqual(stats.dayLow);
+            expect(stats.dayLow).toBeLessThanOrEqual(price);
+            expect(price).toBeLessThanOrEqual(stats.dayHigh);
+            expect(stats.dayHigh).toBeLessThanOrEqual(stats.yearHigh);
+            expect(stats.yearLow).toBe(Math.min(stats.dayLow, ...year));
+            expect(stats.yearHigh).toBe(Math.max(stats.dayHigh, ...year));
+            expect(stats.yearHigh).toBeLessThan(3 * stats.yearLow);
+            expect(stats.yearHigh).toBeGreaterThan(1.05 * stats.yearLow);
         }
     });
 
-    it('keeps coarser periods consistent with finer ones', () => {
+    it('does not pin the 52-week low to the day low across the curated list', () => {
         const { market } = createMarket();
+        const pinned = STOCKS.filter((stock) => {
+            const { stats } = market.detail(stock.symbol)!;
+            return stats.yearLow === stats.dayLow;
+        });
+
+        expect(pinned.length).toBeLessThan(STOCKS.length / 4);
+    });
+
+    it('keeps coarser periods consistent with finer ones', () => {
+        const { market } = createMarket({}, Date.UTC(2026, 0, 17, 10));
         const week = new Map(
             market.history('MSFT', '1W')!.points.map((point) => [point.t, point.p])
         );
         const shared = market.history('MSFT', '1D')!.points.filter((point) => week.has(point.t));
-        expect(shared.length).toBeGreaterThan(10);
+        expect(shared.length).toBeGreaterThan(5);
         for (const point of shared) expect(week.get(point.t)).toBe(point.p);
     });
 
@@ -167,7 +282,7 @@ describe('market simulation', () => {
     });
 
     it('reads the previous close off the generated series at the last official close', () => {
-        const { market } = createMarket();
+        const { market } = createMarket({ alwaysOpen: true });
         const wednesdayClose = THURSDAY_CLOSE - DAY_MS;
         const { points } = market.history('AAPL', '1D')!;
         const atClose = points.reduce((nearest, point) =>
@@ -180,22 +295,59 @@ describe('market simulation', () => {
         expect(market.bySymbols(['AAPL'])[0]!.previousClose).toBe(atClose.p);
     });
 
-    it('takes a new previous close at the close, then stops the feed until the next open', () => {
+    const everyStock = (market: Market) => market.bySymbols(STOCKS.map((seed) => seed.symbol));
+    const changes = (market: Market) =>
+        everyStock(market).map((stock) => priceChange(stock.price, stock.previousClose).amount);
+
+    it('keeps the session change while closed, then measures from that close at the next open', () => {
         const run = createMarket();
+        const wednesdayClose = run.market.bySymbols(['AAPL'])[0]!.previousClose;
         trade(run, 6 * HOUR_MS);
         expect(run.now()).toBe(THURSDAY_CLOSE);
         const atClose = run.market.quote('AAPL')!.price;
+        const sessionChanges = changes(run.market);
 
         expect(trade(run, 17 * HOUR_MS).size).toBe(0);
 
-        const stock = run.market.bySymbols(['AAPL'])[0]!;
-        expect(run.market.session().status).toBe('closed');
-        expect(stock.price).toBe(atClose);
-        expect(stock.previousClose).toBe(atClose);
+        const closed = run.market.bySymbols(['AAPL'])[0]!;
+        expect(run.market.session()).toMatchObject({ status: 'closed', sessionDate: '2026-01-15' });
+        expect(closed.price).toBe(atClose);
+        expect(closed.previousClose).toBe(wednesdayClose);
+        expect(changes(run.market)).toEqual(sessionChanges);
+        expect(sessionChanges.filter((amount) => amount !== 0).length).toBeGreaterThan(10);
         expect(run.market.history('AAPL', '1D')!.points.at(-1)!.p).toBe(atClose);
+
+        trade(run, 30 * 60_000, 30 * 60_000);
+        expect(run.market.session()).toMatchObject({ status: 'open', sessionDate: '2026-01-16' });
+        expect(run.market.bySymbols(['AAPL'])[0]!.previousClose).toBe(atClose);
 
         expect(trade(run, HOUR_MS).size).toBeGreaterThan(0);
         expect(run.market.bySymbols(['AAPL'])[0]!.previousClose).toBe(atClose);
+    });
+
+    it('lists gainers and losers in the same order all through the closed period', () => {
+        const run = createMarket();
+        trade(run, 6 * HOUR_MS);
+        const ranked = () => ({
+            overview: run.market.overview(),
+            gain: run.market.page({ sort: 'gain', limit: 20 })!.items.map(basisPoints),
+            drop: run.market.page({ sort: 'drop', limit: 20 })!.items.map(basisPoints)
+        });
+        const atClose = ranked();
+
+        trade(run, 17 * HOUR_MS);
+        const beforeOpen = ranked();
+
+        expect(atClose.overview.gainers.length).toBeGreaterThan(0);
+        expect(atClose.overview.losers.length).toBeGreaterThan(0);
+        expect(beforeOpen.overview.gainers.map(basisPoints)).toEqual(
+            atClose.overview.gainers.map(basisPoints)
+        );
+        expect(beforeOpen.gain).toEqual(atClose.gain);
+        expect(beforeOpen.drop).toEqual(atClose.drop);
+        expect(beforeOpen.gain).toEqual([...beforeOpen.gain].sort((a, b) => b - a));
+        expect(beforeOpen.gain[0]).toBe(basisPoints(beforeOpen.overview.gainers[0]!));
+        expect(beforeOpen.drop[0]).toBe(basisPoints(beforeOpen.overview.losers[0]!));
     });
 
     it('keeps ticking through the close when it is always open, and says so', () => {
@@ -209,19 +361,43 @@ describe('market simulation', () => {
         expect(run.market.bySymbols(['AAPL'])[0]!.previousClose).toBe(atClose);
     });
 
-    it('shows no change when it starts while the market is closed', () => {
+    it('shows the last session change when it starts while the market is closed', () => {
         const saturday = Date.UTC(2026, 0, 17, 10);
         const run = createMarket({}, saturday);
+        const thursdayClose = THURSDAY_CLOSE;
+        const { points } = run.market.history('AAPL', '1W')!;
+        const nearThursdayClose = points.reduce((nearest, point) =>
+            Math.abs(point.t - thursdayClose) < Math.abs(nearest.t - thursdayClose)
+                ? point
+                : nearest
+        );
+        const started = changes(run.market);
+        const frozen = run.market.bySymbols(['AAPL'])[0]!;
 
-        for (const stock of run.market.bySymbols(STOCKS.map((seed) => seed.symbol))) {
-            expect(stock.previousClose).toBe(stock.price);
-        }
-        const frozen = run.market.bySymbols(['AAPL'])[0]!.price;
+        expect(started.filter((amount) => amount !== 0).length).toBeGreaterThan(15);
+        expect(Math.abs(frozen.previousClose - nearThursdayClose.p)).toBeLessThan(
+            frozen.price / 100
+        );
+        expect(Math.abs(priceChange(frozen.price, frozen.previousClose).basisPoints)).toBeLessThan(
+            1_500
+        );
+        expect(run.market.overview().gainers.length).toBeGreaterThan(0);
+        expect(run.market.overview().losers.length).toBeGreaterThan(0);
 
         expect(trade(run, 52 * HOUR_MS).size).toBe(0);
+        expect(changes(run.market)).toEqual(started);
+
         expect(trade(run, 3 * HOUR_MS).has('AAPL')).toBe(true);
         expect(run.market.session().status).toBe('open');
-        expect(run.market.bySymbols(['AAPL'])[0]!.previousClose).toBe(frozen);
+        expect(run.market.bySymbols(['AAPL'])[0]!.previousClose).toBe(frozen.price);
+    });
+
+    it('starts the same closed market with the same changes every time', () => {
+        const saturday = Date.UTC(2026, 0, 17, 10);
+
+        expect(changes(createMarket({}, saturday).market)).toEqual(
+            changes(createMarket({}, saturday).market)
+        );
     });
 
     it('still reads the close off the generated series when it starts always open', () => {
@@ -245,7 +421,14 @@ describe('market simulation', () => {
         expect(saturday).toMatchObject({
             status: 'closed',
             opensAt: '2026-01-19T14:30:00.000Z',
-            sessionDate: '2026-01-19'
+            sessionDate: '2026-01-16'
+        });
+
+        const simulated = createMarket({ alwaysOpen: true }, Date.UTC(2026, 0, 17, 10));
+        expect(simulated.market.session()).toMatchObject({
+            status: 'open',
+            sessionDate: '2026-01-19',
+            simulated: true
         });
     });
 });
@@ -287,6 +470,22 @@ describe('live sample retention', () => {
 
         expect(olderLive('AAPL').length).toBeGreaterThan(0);
         expect(olderLive('MSFT')).toEqual([]);
+    });
+
+    it('caches a bounded number of generated days however much history is asked for', () => {
+        const market = new Market({
+            stocks: STOCKS,
+            now: () => THURSDAY_MIDDAY_SESSION,
+            seed: 'test'
+        });
+        const before = market.history('AAPL', '3M');
+
+        for (const stock of STOCKS) {
+            for (const period of PERIODS) market.history(stock.symbol, period);
+        }
+
+        expect(market.stats().cachedDays).toBeLessThanOrEqual(STOCKS.length * 8);
+        expect(market.history('AAPL', '3M')).toEqual(before);
     });
 
     it('answers the list and the 1D chart the same with or without the older samples', () => {
@@ -363,22 +562,6 @@ describe('a market of thousands', () => {
     it('fetches specific symbols in the order asked and skips unknown ones', () => {
         const found = market.bySymbols(['KO', 'NOPE', 'AAPL']);
         expect(found.map((stock) => stock.symbol)).toEqual(['KO', 'AAPL']);
-    });
-
-    it('ranks movers by the size of their move since the previous close', () => {
-        const moves = market
-            .movers(10)
-            .map((stock) => Math.abs((stock.price - stock.previousClose) / stock.previousClose));
-
-        expect(moves).toHaveLength(10);
-        expect(moves).toEqual([...moves].sort((a, b) => b - a));
-        const everyone = market.page({ limit: 100 })!.items;
-        const largestOnFirstPage = Math.max(
-            ...everyone.map((stock) =>
-                Math.abs((stock.price - stock.previousClose) / stock.previousClose)
-            )
-        );
-        expect(moves[0]).toBeGreaterThanOrEqual(largestOnFirstPage);
     });
 
     it('steps the whole market quickly', () => {
@@ -588,13 +771,37 @@ describe('cursors while prices move', () => {
         const oldest = market.page({ limit: 10 })!.nextCursor!;
         const kept = market.page({ limit: 10 })!.nextCursor!;
 
-        for (let scroll = 0; scroll < 199; scroll += 1) {
+        for (let scroll = 0; scroll < 499; scroll += 1) {
             market.page({ limit: 10 });
             market.page({ limit: 10, cursor: kept });
         }
 
         expect(market.page({ limit: 10, cursor: oldest })).toBeUndefined();
         expect(market.page({ limit: 10, cursor: kept })).toBeDefined();
+    });
+
+    it('keeps a scroll alive through any number of typeahead searches', () => {
+        const { market } = liveMarket(700);
+        const scroll = market.page({ limit: 10 })!.nextCursor!;
+
+        for (let keystroke = 0; keystroke < 600; keystroke += 1) {
+            const results = market.page({ q: 'a', limit: 10, paged: false })!;
+            expect(results.items).toHaveLength(10);
+            expect(results.total).toBeGreaterThan(10);
+            expect(results.nextCursor).toBeNull();
+        }
+
+        expect(market.stats().savedOrders).toBe(1);
+        expect(market.page({ limit: 10, cursor: scroll })).toBeDefined();
+    });
+
+    it('saves no order for a result that fits on one page', () => {
+        const { market } = liveMarket(150);
+
+        expect(market.page({ q: 'apple', limit: 10 })!.nextCursor).toBeNull();
+        expect(market.page({ limit: 100 })!.nextCursor).not.toBeNull();
+        expect(market.page({ limit: 100, paged: false })!.nextCursor).toBeNull();
+        expect(market.stats().savedOrders).toBe(1);
     });
 });
 
@@ -649,11 +856,14 @@ describe('markets overview', () => {
         ]);
     });
 
-    it('has no gainers or losers when nothing has moved since the close', () => {
+    it('still has gainers and losers when it starts while the market is closed', () => {
         const saturday = Date.UTC(2026, 0, 17, 15);
-        const closed = new Market({ stocks: STOCKS, now: () => saturday, seed: 'test' });
+        const closed = new Market({ stocks, now: () => saturday, seed: 'test' }).overview();
 
-        expect(closed.overview()).toMatchObject({ gainers: [], losers: [] });
-        expect(closed.overview().mostActive).toHaveLength(5);
+        expect(closed.gainers).toHaveLength(5);
+        expect(closed.losers).toHaveLength(5);
+        expect(closed.gainers.every((stock) => basisPoints(stock) > 0)).toBe(true);
+        expect(closed.losers.every((stock) => basisPoints(stock) < 0)).toBe(true);
+        expect(closed.mostActive).toHaveLength(5);
     });
 });

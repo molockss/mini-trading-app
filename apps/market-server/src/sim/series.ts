@@ -5,19 +5,20 @@ export const HISTORY_DAYS = 5 * 365;
 export const INTRADAY_STEPS = 256;
 
 const DAILY_DRIFT = 0.0003;
+const DAILY_REVERSION = 0.02;
 
 export type Anchors = (day: number) => number;
 
 export function createAnchors(seed: string, latestPrice: number, volatility: number): Anchors {
     const random = createRandom(`${seed}:daily`);
-    const newestFirst = [latestPrice];
+    const deviations = [0];
     return (day) => {
         const age = HISTORY_DAYS - day;
-        while (newestFirst.length <= age) {
-            const step = DAILY_DRIFT + volatility * gaussian(random);
-            newestFirst.push(newestFirst.at(-1)! / Math.exp(step));
+        while (deviations.length <= age) {
+            const pulledBack = deviations.at(-1)! * (1 - DAILY_REVERSION);
+            deviations.push(pulledBack + volatility * gaussian(random));
         }
-        return newestFirst[age]!;
+        return latestPrice * Math.exp(deviations[age]! - DAILY_DRIFT * age);
     };
 }
 
@@ -43,6 +44,6 @@ export function intradayPath(
     return path.map(Math.exp);
 }
 
-export function toMinorUnits(price: number): number {
+export function toPositiveMinorUnits(price: number): number {
     return Math.max(1, Math.round(price * 100));
 }

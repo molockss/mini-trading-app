@@ -14,10 +14,25 @@ function isWeekday(dayStart: number): boolean {
     return weekday >= 1 && weekday <= 5;
 }
 
+export function isSessionTime(time: number): boolean {
+    const day = startOfDay(time);
+    return isWeekday(day) && time >= day + OPEN_OFFSET_MS && time <= day + CLOSE_OFFSET_MS;
+}
+
 export function lastCloseAt(now: number): number {
     let day = startOfDay(now);
     while (!isWeekday(day) || day + CLOSE_OFFSET_MS > now) day -= DAY_MS;
     return day + CLOSE_OFFSET_MS;
+}
+
+export function lastOpenAt(now: number): number {
+    let day = startOfDay(now);
+    while (!isWeekday(day) || day + OPEN_OFFSET_MS > now) day -= DAY_MS;
+    return day + OPEN_OFFSET_MS;
+}
+
+export function sessionStartAt(now: number, alwaysOpen = false): number {
+    return alwaysOpen ? lastCloseAt(now) : lastOpenAt(now);
 }
 
 export function sessionAt(now: number, alwaysOpen = false): MarketStatus {
@@ -25,11 +40,12 @@ export function sessionAt(now: number, alwaysOpen = false): MarketStatus {
     while (!isWeekday(day) || day + CLOSE_OFFSET_MS <= now) day += DAY_MS;
     const opensAt = day + OPEN_OFFSET_MS;
     const open = now >= opensAt;
+    const quotedDay = open || alwaysOpen ? day : startOfDay(lastOpenAt(now));
     return {
         status: open || alwaysOpen ? 'open' : 'closed',
         opensAt: new Date(opensAt).toISOString(),
         closesAt: new Date(day + CLOSE_OFFSET_MS).toISOString(),
-        sessionDate: new Date(day).toISOString().slice(0, 10),
+        sessionDate: new Date(quotedDay).toISOString().slice(0, 10),
         simulated: alwaysOpen && !open
     };
 }

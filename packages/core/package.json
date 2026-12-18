@@ -6,7 +6,7 @@
     "exports": {
         ".": "./src/index.ts",
         "./react": "./src/react/index.ts",
-        "./queries": "./src/react/queries.ts"
+        "./queries": "./src/queries.ts"
     },
     "scripts": {
         "lint": "eslint . --max-warnings 0",
@@ -23,11 +23,15 @@
     },
     "devDependencies": {
         "@tanstack/react-query": "catalog:",
+        "@testing-library/react": "^16.3.3",
         "@trading/eslint-config": "workspace:*",
         "@trading/typescript-config": "workspace:*",
         "@types/react": "catalog:",
+        "@types/react-dom": "^19.3.0",
         "eslint": "catalog:",
+        "jsdom": "^31.3.0",
         "react": "catalog:",
+        "react-dom": "catalog:",
         "typescript": "catalog:",
         "vitest": "catalog:"
     }

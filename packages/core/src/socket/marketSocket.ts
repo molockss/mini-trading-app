@@ -1,7 +1,18 @@
 import type { ClientMessage, Quote, ServerError } from '../contracts';
-import { HEARTBEAT_INTERVAL_MS, MAX_SYMBOLS_PER_MESSAGE, serverMessageSchema } from '../contracts';
+import {
+    HEARTBEAT_INTERVAL_MS,
+    MAX_SUBSCRIPTIONS,
+    MAX_SYMBOLS_PER_MESSAGE,
+    serverMessageSchema
+} from '../contracts';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'live' | 'reconnecting';
+
+export function connectionNotice(
+    status: ConnectionStatus
+): 'connecting' | 'reconnecting' | undefined {
+    return status === 'connecting' || status === 'reconnecting' ? status : undefined;
+}
 
 export interface SocketLike {
     readyState: number;
@@ -82,14 +93,14 @@ export function createMarketSocket(options: MarketSocketOptions) {
     function sync() {
         syncQueued = false;
         if (!socket || socket.readyState !== OPEN) return;
-        const added = [...counts.keys()].filter(
-            (symbol) => !sent.has(symbol) && !rejected.has(symbol)
-        );
         const removed = [...sent].filter((symbol) => !counts.has(symbol));
-        send('subscribe', added);
         send('unsubscribe', removed);
-        added.forEach((symbol) => sent.add(symbol));
         removed.forEach((symbol) => sent.delete(symbol));
+        const added = [...counts.keys()]
+            .filter((symbol) => !sent.has(symbol) && !rejected.has(symbol))
+            .slice(0, MAX_SUBSCRIPTIONS - sent.size);
+        send('subscribe', added);
+        added.forEach((symbol) => sent.add(symbol));
     }
 
     function queueSync() {
@@ -120,6 +131,9 @@ export function createMarketSocket(options: MarketSocketOptions) {
         if (error.code === 'unknown_symbol' && error.symbol !== undefined) {
             sent.delete(error.symbol);
             rejected.add(error.symbol);
+        }
+        if (error.code === 'too_many_symbols') {
+            error.symbols?.forEach((symbol) => sent.delete(symbol));
         }
         errorListeners.forEach((listener) => listener(error));
     }
@@ -223,6 +237,23 @@ export function createMarketSocket(options: MarketSocketOptions) {
             if (socket) abandon(socket);
             attempt = 0;
             connect();
+        },
+        close() {
+            clearTimeout(reconnectTimer);
+            clearTimeout(resyncTimer);
+            clearTimeout(silenceTimer);
+            reconnectTimer = undefined;
+            resyncTimer = undefined;
+            if (socket) {
+                const current = socket;
+                socket = null;
+                current.onopen = current.onmessage = current.onclose = current.onerror = null;
+                current.close();
+            }
+            sent.clear();
+            attempt = 0;
+            awaitingHeartbeat = false;
+            setStatus('idle');
         },
         onResync(listener: () => void): () => void {
             resyncListeners.add(listener);

@@ -1,6 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
-import type { MarketApi } from '../api';
-import type { Period, Sector, StockSort } from '../contracts';
+import type { MarketApi } from './api';
+import type { Period, Sector, StockSort } from './contracts';
+import { nextSessionCheckIn } from './session';
 
 const MINUTE = 60_000;
 
@@ -36,12 +37,12 @@ export function stocksBySymbolQuery(api: MarketApi, symbols: readonly string[]) 
     });
 }
 
-export function moversQuery(api: MarketApi, limit = 4) {
+export function stockSearchQuery(api: MarketApi, q: string, limit?: number) {
+    const search = q.trim();
     return queryOptions({
-        queryKey: ['movers', limit] as const,
-        queryFn: ({ signal }) => api.movers(limit, signal),
-        staleTime: MINUTE / 2,
-        refetchInterval: MINUTE / 2
+        queryKey: ['stocks', 'search', search, limit ?? null] as const,
+        queryFn: ({ signal }) => api.stocks({ q: search, limit, paged: false }, signal),
+        staleTime: MINUTE
     });
 }
 
@@ -59,7 +60,7 @@ export function marketStatusQuery(api: MarketApi) {
         queryKey: ['market'] as const,
         queryFn: ({ signal }) => api.market(signal),
         staleTime: MINUTE,
-        refetchInterval: MINUTE
+        refetchInterval: (query) => nextSessionCheckIn(query.state.data, Date.now())
     });
 }
 

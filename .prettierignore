@@ -6,3 +6,4 @@ dist
 coverage
 .turbo
 next-env.d.ts
+.browse

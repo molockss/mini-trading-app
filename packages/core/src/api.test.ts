@@ -42,6 +42,18 @@ describe('market api', () => {
         expect(urls).toEqual(['http://api/api/stocks?sort=marketCap&sector=financials']);
     });
 
+    it('asks for a first page with no cursor behind it only when told to', async () => {
+        const { api, urls } = setup({ items: [stock], nextCursor: null, total: 9 });
+
+        await api.stocks({ q: 'app', limit: 6, paged: false });
+        await api.stocks({ q: 'app', limit: 6, paged: true });
+
+        expect(urls).toEqual([
+            'http://api/api/stocks?q=app&limit=6&paged=0',
+            'http://api/api/stocks?q=app&limit=6'
+        ]);
+    });
+
     it('fetches the markets overview', async () => {
         const overview = {
             gainers: [stock],

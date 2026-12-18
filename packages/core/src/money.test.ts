@@ -6,6 +6,7 @@ import {
     formatChangeAmount,
     formatCompactCurrency,
     formatCompactNumber,
+    formatCount,
     formatPercent,
     formatPrice,
     priceChange
@@ -92,5 +93,13 @@ describe('dirham equivalent', () => {
 
     it('formats with the currency code', () => {
         expect(formatAed(2_803_625)).toBe('AED 102,963.13');
+    });
+});
+
+describe('formatCount', () => {
+    it('groups thousands with Latin digits', () => {
+        expect(formatCount(0)).toBe('0');
+        expect(formatCount(5000)).toBe('5,000');
+        expect(formatCount(1234567)).toBe('1,234,567');
     });
 });

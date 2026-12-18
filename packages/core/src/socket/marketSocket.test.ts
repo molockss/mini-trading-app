@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Quote, ServerError } from '../contracts';
 import type { SocketLike } from './marketSocket';
-import { createMarketSocket } from './marketSocket';
+import { connectionNotice, createMarketSocket } from './marketSocket';
 
 class FakeSocket implements SocketLike {
     readyState = 0;
@@ -316,8 +316,8 @@ describe('market socket', () => {
         await Promise.resolve();
 
         expect(latest().sent).toEqual([
-            { type: 'subscribe', symbols: ['AE', 'AF'] },
-            { type: 'unsubscribe', symbols: ['AA', 'AB'] }
+            { type: 'unsubscribe', symbols: ['AA', 'AB'] },
+            { type: 'subscribe', symbols: ['AE', 'AF'] }
         ]);
     });
 
@@ -548,5 +548,180 @@ describe('market socket', () => {
         latest().open();
 
         expect(latest().sent).toEqual([{ type: 'subscribe', symbols: ['NOPE'] }]);
+    });
+
+    const names = (count: number) =>
+        Array.from({ length: count }, (_, index) =>
+            String.fromCharCode(65 + Math.floor(index / 26), 65 + (index % 26))
+        );
+    const sentSymbols = (socket: FakeSocket, type: string) =>
+        (socket.sent as { type: string; symbols: string[] }[])
+            .filter((frame) => frame.type === type)
+            .flatMap((frame) => frame.symbols);
+
+    it('asks the server for no more symbols than one connection may hold', () => {
+        const { market, latest } = setup();
+        const wanted = names(510);
+        wanted.forEach((symbol) => market.subscribe(symbol));
+        latest().open();
+
+        expect(sentSymbols(latest(), 'subscribe')).toEqual(wanted.slice(0, 500));
+    });
+
+    it('subscribes the symbols it held back as soon as others are released', async () => {
+        const { market, latest } = setup();
+        const wanted = names(510);
+        const releases = wanted.map((symbol) => market.subscribe(symbol));
+        latest().open();
+        latest().sent.length = 0;
+
+        releases.slice(0, 100).forEach((release) => release());
+        await Promise.resolve();
+
+        expect(latest().sent[0]).toEqual({ type: 'unsubscribe', symbols: wanted.slice(0, 100) });
+        expect(sentSymbols(latest(), 'subscribe')).toEqual(wanted.slice(500));
+    });
+
+    it('asks again for symbols the server refused for being over its cap', async () => {
+        const { market, latest, serverErrors } = setup();
+        const release = market.subscribe('AAPL');
+        market.subscribe('MSFT');
+        market.subscribe('TSLA');
+        latest().open();
+        latest().receive({
+            type: 'error',
+            code: 'too_many_symbols',
+            message: 'At most 1 subscriptions',
+            symbols: ['MSFT', 'TSLA']
+        });
+        expect(serverErrors).toHaveLength(1);
+        expect(market.getStatus()).toBe('live');
+        latest().sent.length = 0;
+
+        release();
+        await Promise.resolve();
+
+        expect(latest().sent).toEqual([
+            { type: 'unsubscribe', symbols: ['AAPL'] },
+            { type: 'subscribe', symbols: ['MSFT', 'TSLA'] }
+        ]);
+    });
+
+    it('asks again for refused symbols on a new connection', () => {
+        const { market, latest } = setup();
+        market.subscribe('AAPL');
+        market.subscribe('MSFT');
+        latest().open();
+        latest().receive({
+            type: 'error',
+            code: 'too_many_symbols',
+            message: 'At most 1 subscriptions',
+            symbols: ['MSFT']
+        });
+
+        latest().close();
+        vi.advanceTimersByTime(100);
+        latest().open();
+
+        expect(latest().sent).toEqual([{ type: 'subscribe', symbols: ['AAPL', 'MSFT'] }]);
+    });
+
+    it('waits out two missed 5 s heartbeats before reconnecting, so one late beat is not an outage', () => {
+        const sockets: FakeSocket[] = [];
+        const market = createMarketSocket({
+            url: 'ws://test',
+            onQuotes: () => undefined,
+            createSocket: () => {
+                const socket = new FakeSocket();
+                sockets.push(socket);
+                return socket;
+            }
+        });
+        market.subscribe('AAPL');
+        sockets[0]!.open();
+        sockets[0]!.receive(heartbeat(0));
+
+        vi.advanceTimersByTime(9_000);
+        sockets[0]!.receive(heartbeat(0));
+        vi.advanceTimersByTime(12_499);
+        expect(market.getStatus()).toBe('live');
+
+        vi.advanceTimersByTime(1);
+        expect(market.getStatus()).toBe('reconnecting');
+    });
+
+    it('closes the connection, stops every timer and goes idle', () => {
+        const { market, sockets, latest } = setup();
+        const statuses: string[] = [];
+        market.subscribeStatus(() => statuses.push(market.getStatus()));
+        market.subscribe('AAPL');
+        latest().open();
+        const open = latest();
+
+        market.close();
+
+        expect(open.readyState).toBe(3);
+        expect(open.onmessage).toBeNull();
+        expect(statuses.at(-1)).toBe('idle');
+        expect(vi.getTimerCount()).toBe(0);
+        vi.advanceTimersByTime(60_000);
+        expect(sockets).toHaveLength(1);
+        expect(market.getStatus()).toBe('idle');
+    });
+
+    it('cancels a pending reconnect and a pending resync when closed', () => {
+        const { market, sockets, latest, resyncs } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        latest().receive(ticks(2, aapl(100)));
+        latest().receive(ticks(4, aapl(101)));
+        expect(resyncs).toHaveBeenCalledTimes(1);
+        latest().close();
+        expect(market.getStatus()).toBe('reconnecting');
+
+        market.close();
+        vi.advanceTimersByTime(60_000);
+
+        expect(sockets).toHaveLength(1);
+        expect(resyncs).toHaveBeenCalledTimes(1);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('connects again after a close as soon as something subscribes', () => {
+        const { market, sockets, latest } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        market.close();
+
+        market.subscribe('MSFT');
+        latest().open();
+
+        expect(sockets).toHaveLength(2);
+        expect(market.getStatus()).toBe('live');
+        expect(latest().sent).toEqual([{ type: 'subscribe', symbols: ['AAPL', 'MSFT'] }]);
+    });
+});
+
+describe('connectionNotice', () => {
+    it('has something to say only while connecting or reconnecting', () => {
+        expect(connectionNotice('connecting')).toBe('connecting');
+        expect(connectionNotice('reconnecting')).toBe('reconnecting');
+        expect(connectionNotice('live')).toBeUndefined();
+    });
+
+    it('treats a connection closed on purpose as nothing to report, then as connecting', () => {
+        vi.useFakeTimers();
+        const { market, latest } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+
+        market.close();
+        expect(connectionNotice(market.getStatus())).toBeUndefined();
+
+        market.retryNow();
+        expect(connectionNotice(market.getStatus())).toBe('connecting');
+        latest().open();
+        expect(connectionNotice(market.getStatus())).toBeUndefined();
+        vi.useRealTimers();
     });
 });

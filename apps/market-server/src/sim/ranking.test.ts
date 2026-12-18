@@ -2,7 +2,7 @@ import type { StockSummary } from '@trading/core';
 import { describe, expect, it } from 'vitest';
 import { createStocks } from '../syntheticStocks';
 import { Market } from './market';
-import { SEARCH_RANKS, searchRank, sortByKeys } from './ranking';
+import { SEARCH_RANKS, editDistance, searchRank, sortByKeys, typoDistance } from './ranking';
 
 describe('search rank', () => {
     it.each([
@@ -136,5 +136,68 @@ describe('ranked search over 5,000 stocks', () => {
 
         expect(page.total).toBeGreaterThan(0);
         expect(page.items.every((item) => item.sector === 'financials')).toBe(true);
+    });
+});
+
+describe('typo distance', () => {
+    it('counts the edits between two words', () => {
+        expect(editDistance('aple', 'apple')).toBe(1);
+        expect(editDistance('microsfot', 'microsoft')).toBe(2);
+        expect(editDistance('tesla', 'tesla')).toBe(0);
+        expect(editDistance('', 'abc')).toBe(3);
+    });
+
+    it('allows one slip in a short word, two in a longer one and none in a fragment', () => {
+        expect(typoDistance('aple', 'aapl', 'apple')).toBe(1);
+        expect(typoDistance('nvidai', 'nvda', 'nvidia')).toBe(2);
+        expect(typoDistance('appel', 'aapl', 'apple')).toBe(2);
+        expect(typoDistance('aplx', 'aapl', 'apple')).toBeUndefined();
+        expect(typoDistance('ap', 'aapl', 'apple')).toBeUndefined();
+    });
+
+    it('matches a ticker or any word of the name, but only on the same first letter', () => {
+        expect(typoDistance('platfroms', 'meta', 'meta platforms')).toBe(2);
+        expect(typoDistance('mxft', 'msft', 'microsoft')).toBe(1);
+        expect(typoDistance('bpple', 'aapl', 'apple')).toBeUndefined();
+    });
+});
+
+describe('search suggestion', () => {
+    const stocks = createStocks(5_000, 'test');
+    const market = new Market({ stocks, now: () => Date.UTC(2026, 0, 15, 15), seed: 'test' });
+    const curated = new Market({ stocks: createStocks(20, 'test'), seed: 'test' });
+    const suggestionFor = (q: string, listed = market) =>
+        listed.page({ q, limit: 10, paged: false })!;
+
+    it('offers the closest name when a search finds nothing', () => {
+        expect(suggestionFor('aple', curated)).toMatchObject({ total: 0, suggestion: 'Apple' });
+        expect(suggestionFor('Microsfot', curated).suggestion).toBe('Microsoft');
+        expect(suggestionFor('nvdia', curated).suggestion).toBe('NVIDIA');
+        expect(suggestionFor('mxft', curated).suggestion).toBe('Microsoft');
+    });
+
+    it('offers a name that the same search then finds', () => {
+        for (const q of ['aple', 'tesal', 'netflx', 'coinbsae']) {
+            const { suggestion } = suggestionFor(q, curated);
+            expect(suggestionFor(suggestion!, curated).total).toBeGreaterThan(0);
+        }
+    });
+
+    it('prefers the closest match, then the larger company', () => {
+        const typo = suggestionFor('sofware').suggestion!;
+        const sameWord = market.page({ q: 'software', sort: 'marketCap', limit: 1 })!.items[0]!;
+
+        expect(typo).toBe(sameWord.name);
+    });
+
+    it('offers nothing when results exist, nothing is close or the sector has no such stock', () => {
+        expect(suggestionFor('apple')).not.toHaveProperty('suggestion');
+        expect(suggestionFor('aple').total).toBeGreaterThan(0);
+        expect(suggestionFor('aple')).not.toHaveProperty('suggestion');
+        expect(suggestionFor('zzzzqqq')).not.toHaveProperty('suggestion');
+        expect(suggestionFor('xq', curated)).not.toHaveProperty('suggestion');
+        expect(market.page({ q: 'aple', sector: 'energy', limit: 10 })).not.toHaveProperty(
+            'suggestion'
+        );
     });
 });

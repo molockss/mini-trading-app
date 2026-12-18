@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketStatus } from './contracts';
-import { marketCountdown } from './session';
+import { marketCountdown, nextSessionCheckIn } from './session';
 
 const session: MarketStatus = {
     status: 'open',
@@ -29,5 +29,26 @@ describe('marketCountdown', () => {
         const close = Date.UTC(2026, 0, 15, 21);
         expect(marketCountdown(session, close - 1)).toMatchObject({ hours: 0, minutes: 1 });
         expect(marketCountdown(session, close + 60_000)).toMatchObject({ hours: 0, minutes: 0 });
+    });
+});
+
+describe('nextSessionCheckIn', () => {
+    const close = Date.UTC(2026, 0, 15, 21);
+
+    it('waits a minute when the next open or close is further away than that', () => {
+        expect(nextSessionCheckIn(session, close - 3 * 60_000)).toBe(60_000);
+        expect(nextSessionCheckIn(undefined, close)).toBe(60_000);
+    });
+
+    it('lands on the close while open and on the open while closed', () => {
+        const open = Date.UTC(2026, 0, 15, 14, 30);
+
+        expect(nextSessionCheckIn(session, close - 25_000)).toBe(25_000);
+        expect(nextSessionCheckIn({ ...session, status: 'closed' }, open - 40_000)).toBe(40_000);
+    });
+
+    it('keeps asking every few seconds once the boundary has passed', () => {
+        expect(nextSessionCheckIn(session, close - 1_000)).toBe(5_000);
+        expect(nextSessionCheckIn(session, close + 10 * 60_000)).toBe(5_000);
     });
 });

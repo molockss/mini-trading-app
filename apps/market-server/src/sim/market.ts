@@ -18,7 +18,7 @@ import type { StockSeed } from '../stocks';
 import type { Random } from './prng';
 import { createRandom, gaussian } from './prng';
 import type { SortKeys } from './ranking';
-import { searchRank, sortByKeys } from './ranking';
+import { searchRank, sortByKeys, typoBudget, typoDistance } from './ranking';
 import type { Anchors } from './series';
 import {
     DAY_MS,
@@ -26,9 +26,9 @@ import {
     INTRADAY_STEPS,
     createAnchors,
     intradayPath,
-    toMinorUnits
+    toPositiveMinorUnits
 } from './series';
-import { lastCloseAt, sessionAt } from './session';
+import { isSessionTime, lastCloseAt, lastOpenAt, sessionAt, sessionStartAt } from './session';
 
 const LIVE_SAMPLE_MS = 5 * 60 * 1000;
 const LIVE_RETENTION_MS = 30 * DAY_MS;
@@ -40,7 +40,8 @@ const MEAN_REVERSION = 0.0005;
 const MOVE_PROBABILITY = 0.1;
 const STEP_MS = DAY_MS / INTRADAY_STEPS;
 const LAST_STEP = HISTORY_DAYS * INTRADAY_STEPS;
-const MAX_SAVED_ORDERS = 200;
+const MAX_SAVED_ORDERS = 500;
+const MAX_CACHED_DAYS = 8;
 const DEMO_POSITIONS = [
     { symbol: 'AAPL', quantity: 30_000_000, costRatio: 0.82 },
     { symbol: 'MSFT', quantity: 2_500_000, costRatio: 0.9 },
@@ -89,26 +90,27 @@ export interface StockFilter {
 export interface PageRequest extends StockFilter {
     cursor?: string | undefined;
     limit: number;
+    paged?: boolean | undefined;
 }
 
 export class Market {
     private readonly instruments = new Map<string, Instrument>();
     private readonly orders = new Map<string, readonly Instrument[]>();
-    private readonly startedAt: number;
+    private readonly pathEndsAt: number;
     private readonly now: () => number;
     private readonly random: Random;
     private readonly alwaysOpen: boolean;
-    private closedAt: number;
+    private sessionStartedAt: number;
 
     constructor(options: MarketOptions) {
         const seed = options.seed ?? 'market';
         this.now = options.now ?? Date.now;
-        this.startedAt = this.now();
         this.alwaysOpen = options.alwaysOpen ?? false;
-        this.closedAt = lastCloseAt(this.startedAt);
+        this.pathEndsAt = this.quotedAt();
+        this.sessionStartedAt = sessionStartAt(this.pathEndsAt, this.alwaysOpen);
         this.random = createRandom(`${seed}:ticks`);
-        const closeStep = Math.round((this.closedAt - this.anchorTime(0)) / STEP_MS);
-        const startedClosed = this.session().status === 'closed';
+        const previousCloseAt = lastCloseAt(this.sessionStartedAt);
+        const closeStep = Math.round((previousCloseAt - this.anchorTime(0)) / STEP_MS);
         const charted = options.stocks.length <= FULL_RETENTION_MARKET_SIZE;
         for (const stock of options.stocks) {
             const key = `${seed}:${stock.symbol}`;
@@ -128,8 +130,8 @@ export class Market {
                 previousClose: 0,
                 random: createRandom(`${key}:live`)
             };
-            instrument.previousClose = toMinorUnits(
-                startedClosed ? instrument.price : this.priceAtStep(instrument, closeStep)
+            instrument.previousClose = toPositiveMinorUnits(
+                this.priceAtStep(instrument, closeStep)
             );
             this.instruments.set(stock.symbol, instrument);
         }
@@ -137,6 +139,12 @@ export class Market {
 
     get size(): number {
         return this.instruments.size;
+    }
+
+    stats() {
+        let cachedDays = 0;
+        for (const instrument of this.instruments.values()) cachedDays += instrument.paths.size;
+        return { savedOrders: this.orders.size, cachedDays };
     }
 
     has(symbol: string): boolean {
@@ -150,40 +158,42 @@ export class Market {
     quote(symbol: string): Quote | undefined {
         const instrument = this.instruments.get(symbol);
         if (!instrument) return undefined;
-        return { symbol, price: toMinorUnits(instrument.price), ts: this.now() };
+        return { symbol, price: toPositiveMinorUnits(instrument.price), ts: this.now() };
     }
 
     step(): string[] {
         const ts = this.now();
-        this.rollClose(ts);
+        this.rollSession(ts);
         if (this.session().status === 'closed') return [];
 
         const moved: string[] = [];
         for (const [symbol, instrument] of this.instruments) {
             if (this.random() > MOVE_PROBABILITY) continue;
-            const before = toMinorUnits(instrument.price);
+            const before = toPositiveMinorUnits(instrument.price);
             const pull = (instrument.stock.basePrice - instrument.price) * MEAN_REVERSION;
             const shock = Math.exp(TICK_VOLATILITY * gaussian(instrument.random));
             instrument.price = Math.max(0.01, (instrument.price + pull) * shock);
             this.record(instrument, ts);
-            if (toMinorUnits(instrument.price) !== before) moved.push(symbol);
+            if (toPositiveMinorUnits(instrument.price) !== before) moved.push(symbol);
         }
         return moved;
     }
 
-    page({ cursor, limit, ...filter }: PageRequest): StockPage | undefined {
+    page({ cursor, limit, paged = true, ...filter }: PageRequest): StockPage | undefined {
         const [id = '', offset = ''] = cursor?.split(':') ?? [randomUUID(), '0'];
         const order = cursor === undefined ? this.ranked(filter) : this.orders.get(id);
         const start = Number(offset);
         if (!order || !Number.isInteger(start) || start < 0) return undefined;
 
         const end = start + limit;
-        const hasMore = end < order.length;
+        const hasMore = paged && end < order.length;
         if (hasMore) this.remember(id, order);
+        const suggestion = order.length === 0 ? this.suggestion(filter) : undefined;
         return {
             items: order.slice(start, end).map((instrument) => this.summary(instrument)),
             nextCursor: hasMore ? `${id}:${end}` : null,
-            total: order.length
+            total: order.length,
+            ...(suggestion === undefined ? {} : { suggestion })
         };
     }
 
@@ -220,17 +230,6 @@ export class Market {
         });
     }
 
-    movers(limit: number): StockSummary[] {
-        const move = (instrument: Instrument) =>
-            Math.abs(
-                priceChange(toMinorUnits(instrument.price), instrument.previousClose).basisPoints
-            );
-        return [...this.instruments.values()]
-            .sort((a, b) => move(b) - move(a))
-            .slice(0, limit)
-            .map((instrument) => this.summary(instrument));
-    }
-
     detail(symbol: string): StockDetail | undefined {
         const instrument = this.instruments.get(symbol);
         if (!instrument) return undefined;
@@ -259,7 +258,7 @@ export class Market {
             holdings: DEMO_POSITIONS.flatMap(({ symbol, quantity, costRatio }) => {
                 const instrument = this.instruments.get(symbol);
                 if (!instrument) return [];
-                const averageCost = toMinorUnits(instrument.stock.basePrice * costRatio);
+                const averageCost = toPositiveMinorUnits(instrument.stock.basePrice * costRatio);
                 return [{ symbol, quantity, averageCost }];
             })
         };
@@ -281,7 +280,7 @@ export class Market {
             exchange: stock.exchange,
             sector: stock.sector,
             currency: 'USD',
-            price: toMinorUnits(instrument.price),
+            price: toPositiveMinorUnits(instrument.price),
             previousClose: instrument.previousClose,
             marketCap: this.marketCap(instrument),
             volume: instrument.volume,
@@ -313,6 +312,23 @@ export class Market {
         );
     }
 
+    private suggestion({ q = '', sector }: StockFilter): string | undefined {
+        const needle = q.trim().toLowerCase();
+        if (typoBudget(needle) === 0) return undefined;
+        const close = new Map<Instrument, number>();
+        for (const instrument of this.instruments.values()) {
+            if (sector && instrument.stock.sector !== sector) continue;
+            const distance = typoDistance(needle, instrument.symbol, instrument.name);
+            if (distance !== undefined) close.set(instrument, distance);
+        }
+        const [closest] = sortByKeys([...close.keys()], (instrument) => [
+            close.get(instrument)!,
+            -this.marketCap(instrument),
+            instrument.symbol
+        ]);
+        return closest?.stock.name;
+    }
+
     private sortKeys(instrument: Instrument, sort: StockSort): SortKeys {
         const { symbol } = instrument;
         switch (sort) {
@@ -330,11 +346,14 @@ export class Market {
     }
 
     private changeBasisPoints(instrument: Instrument): number {
-        return priceChange(toMinorUnits(instrument.price), instrument.previousClose).basisPoints;
+        return priceChange(toPositiveMinorUnits(instrument.price), instrument.previousClose)
+            .basisPoints;
     }
 
     private marketCap(instrument: Instrument): number {
-        return Math.round(instrument.stock.sharesOutstanding * toMinorUnits(instrument.price));
+        return Math.round(
+            instrument.stock.sharesOutstanding * toPositiveMinorUnits(instrument.price)
+        );
     }
 
     private remember(id: string, order: readonly Instrument[]) {
@@ -345,19 +364,19 @@ export class Market {
         }
     }
 
-    private rollClose(ts: number) {
-        const close = lastCloseAt(ts);
-        if (close <= this.closedAt) return;
-        this.closedAt = close;
+    private rollSession(ts: number) {
+        const started = sessionStartAt(ts, this.alwaysOpen);
+        if (started <= this.sessionStartedAt) return;
+        this.sessionStartedAt = started;
         for (const instrument of this.instruments.values()) {
-            instrument.previousClose = toMinorUnits(instrument.price);
+            instrument.previousClose = toPositiveMinorUnits(instrument.price);
         }
     }
 
     private record(instrument: Instrument, ts: number) {
         const last = instrument.live.at(-1);
         if (last && ts - last.t < LIVE_SAMPLE_MS) return;
-        instrument.live.push({ t: ts, p: toMinorUnits(instrument.price) });
+        instrument.live.push({ t: ts, p: toPositiveMinorUnits(instrument.price) });
         const cutoff = ts - (instrument.charted ? LIVE_RETENTION_MS : DAY_MS);
         while (instrument.live[0] && instrument.live[0].t < cutoff) instrument.live.shift();
     }
@@ -373,6 +392,9 @@ export class Market {
                 instrument.stock.dailyVolatility
             );
             instrument.paths.set(day, path);
+            if (instrument.paths.size > MAX_CACHED_DAYS) {
+                instrument.paths.delete(instrument.paths.keys().next().value!);
+            }
         }
         return path;
     }
@@ -383,19 +405,24 @@ export class Market {
         return offset === 0 ? instrument.anchors(day) : this.path(instrument, day)[offset]!;
     }
 
-    private points(instrument: Instrument, period: Period): PricePoint[] {
+    private quotedAt(): number {
         const now = this.now();
+        return this.session().status === 'closed' ? lastCloseAt(now) : now;
+    }
+
+    private points(instrument: Instrument, period: Period): PricePoint[] {
+        const now = this.quotedAt();
+        const sessionOnly = !this.alwaysOpen;
         const { days, stride } = WINDOWS[period];
-        const from = now - days * DAY_MS;
+        const from = sessionOnly && period === '1D' ? lastOpenAt(now) : now - days * DAY_MS;
         const points: PricePoint[] = [];
 
         const firstStep = Math.max(0, Math.ceil((from - this.anchorTime(0)) / STEP_MS));
-        const alignedFirst = Math.ceil(firstStep / stride) * stride;
+        const alignedFirst = LAST_STEP - Math.floor((LAST_STEP - firstStep) / stride) * stride;
         for (let step = alignedFirst; step < LAST_STEP; step += stride) {
-            points.push({
-                t: Math.round(this.anchorTime(0) + step * STEP_MS),
-                p: toMinorUnits(this.priceAtStep(instrument, step))
-            });
+            const t = Math.round(this.anchorTime(0) + step * STEP_MS);
+            if (sessionOnly && !isSessionTime(t)) continue;
+            points.push({ t, p: toPositiveMinorUnits(this.priceAtStep(instrument, step)) });
         }
 
         const liveStride = Math.max(1, Math.round((stride * STEP_MS) / LIVE_SAMPLE_MS));
@@ -403,14 +430,17 @@ export class Market {
         for (let index = 0; index < live.length; index += liveStride) points.push(live[index]!);
 
         const sampled = downsample(points, MAX_POINTS - 1);
-        const current = { t: now, p: toMinorUnits(instrument.price) };
+        const current = { t: now, p: toPositiveMinorUnits(instrument.price) };
         const tail = sampled.at(-1);
         if (tail && tail.t >= now) sampled.pop();
+        if (sampled.length === 0 && from < now && period === '1D') {
+            sampled.push({ t: from, p: instrument.previousClose });
+        }
         return [...sampled, current];
     }
 
     private anchorTime(day: number): number {
-        return this.startedAt - (HISTORY_DAYS - day) * DAY_MS;
+        return this.pathEndsAt - (HISTORY_DAYS - day) * DAY_MS;
     }
 }
 

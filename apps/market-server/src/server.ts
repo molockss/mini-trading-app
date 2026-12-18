@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { ServerError } from '@trading/core';
 import {
     FLUSH_INTERVAL_MS,
     HEARTBEAT_INTERVAL_MS,
@@ -28,11 +29,14 @@ export interface MarketServerOptions {
     flushIntervalMs?: number;
     heartbeatIntervalMs?: number;
     chaos?: boolean;
+    pingIntervalMs?: number;
     maxBufferedBytes?: number;
     random?: () => number;
 }
 
-const MAX_MOVERS = 20;
+const PING_INTERVAL_MS = 15_000;
+const MAX_MISSED_PINGS = 2;
+const MAX_FRAME_BYTES = 16 * 1024;
 
 const pageQuerySchema = z.object({
     q: z.string().max(50).optional(),
@@ -40,15 +44,15 @@ const pageQuerySchema = z.object({
     sort: stockSortSchema.optional(),
     sector: sectorSchema.optional(),
     limit: z.coerce.number().int().min(1).max(MAX_STOCK_PAGE_SIZE).default(STOCK_PAGE_SIZE),
+    paged: z
+        .enum(['0', '1'])
+        .transform((flag) => flag === '1')
+        .optional(),
     symbols: z
         .string()
         .transform((list) => list.split(','))
         .pipe(z.array(symbolSchema).max(MAX_STOCK_PAGE_SIZE))
         .optional()
-});
-
-const moversQuerySchema = z.object({
-    limit: z.coerce.number().int().min(1).max(MAX_MOVERS).default(4)
 });
 
 const CORS = {
@@ -63,11 +67,13 @@ export function createMarketServer(options: MarketServerOptions) {
         tickIntervalMs = 100,
         flushIntervalMs = FLUSH_INTERVAL_MS,
         heartbeatIntervalMs = HEARTBEAT_INTERVAL_MS,
+        pingIntervalMs = PING_INTERVAL_MS,
         maxBufferedBytes = MAX_BUFFERED_BYTES,
         random = Math.random
     } = options;
     const chaos: Chaos = createChaos(options.chaos ?? false);
     const connections = new Map<WebSocket, Connection>();
+    const missedPings = new Map<WebSocket, number>();
     const moved = new Set<string>();
     let skippedFlushes = 0;
 
@@ -175,12 +181,6 @@ export function createMarketServer(options: MarketServerOptions) {
                 if (await injectChaos(response)) return;
                 return json(response, 200, market.overview());
             }
-            if (request.method === 'GET' && path === '/api/movers') {
-                if (await injectChaos(response)) return;
-                const parsed = moversQuerySchema.safeParse(Object.fromEntries(url.searchParams));
-                if (!parsed.success) return json(response, 400, { error: 'Invalid limit' });
-                return json(response, 200, market.movers(parsed.data.limit));
-            }
             if (
                 request.method === 'GET' &&
                 (path === '/api/stocks' || path.startsWith('/api/stocks/'))
@@ -192,17 +192,14 @@ export function createMarketServer(options: MarketServerOptions) {
         route().catch(() => json(response, 500, { error: 'Internal error' }));
     });
 
-    const sockets = new WebSocketServer({ server: http, path: '/ws' });
+    const sockets = new WebSocketServer({ server: http, path: '/ws', maxPayload: MAX_FRAME_BYTES });
 
     sockets.on('connection', (socket) => {
         const connection: Connection = { symbols: new Set(), fresh: new Set(), seq: 0 };
         connections.set(socket, connection);
+        missedPings.set(socket, 0);
 
-        const reject = (
-            code: 'bad_message' | 'unknown_symbol' | 'too_many_symbols',
-            text: string,
-            symbol?: string
-        ) =>
+        const reject = (code: ServerError['code'], text: string, symbol?: string) =>
             sendMessage(socket, {
                 type: 'error',
                 code,
@@ -221,6 +218,7 @@ export function createMarketServer(options: MarketServerOptions) {
             if (!parsed.success) {
                 return reject('bad_message', 'Message does not match the contract');
             }
+            const overCap: string[] = [];
             for (const symbol of parsed.data.symbols) {
                 if (parsed.data.type === 'unsubscribe') {
                     connection.symbols.delete(symbol);
@@ -230,15 +228,27 @@ export function createMarketServer(options: MarketServerOptions) {
                     !connection.symbols.has(symbol) &&
                     connection.symbols.size >= MAX_SUBSCRIPTIONS
                 ) {
-                    reject('too_many_symbols', `At most ${MAX_SUBSCRIPTIONS} subscriptions`);
+                    overCap.push(symbol);
                 } else {
                     connection.symbols.add(symbol);
                     connection.fresh.add(symbol);
                 }
             }
+            if (overCap.length > 0) {
+                sendMessage(socket, {
+                    type: 'error',
+                    code: 'too_many_symbols',
+                    message: `At most ${MAX_SUBSCRIPTIONS} subscriptions`,
+                    symbols: overCap
+                });
+            }
         });
 
-        socket.on('close', () => connections.delete(socket));
+        socket.on('pong', () => missedPings.set(socket, 0));
+        socket.on('close', () => {
+            connections.delete(socket);
+            missedPings.delete(socket);
+        });
         socket.on('error', () => socket.terminate());
     });
 
@@ -258,6 +268,14 @@ export function createMarketServer(options: MarketServerOptions) {
         );
     }, heartbeatIntervalMs);
 
+    const pingTimer = setInterval(() => {
+        missedPings.forEach((missed, socket) => {
+            if (missed >= MAX_MISSED_PINGS) return socket.terminate();
+            missedPings.set(socket, missed + 1);
+            socket.ping();
+        });
+    }, pingIntervalMs);
+
     return {
         listen(port: number): Promise<number> {
             return new Promise((resolve) => {
@@ -271,6 +289,7 @@ export function createMarketServer(options: MarketServerOptions) {
             clearInterval(tickTimer);
             clearInterval(flushTimer);
             clearInterval(heartbeatTimer);
+            clearInterval(pingTimer);
             connections.forEach((_connection, socket) => socket.terminate());
             return new Promise((resolve) => sockets.close(() => http.close(() => resolve())));
         }

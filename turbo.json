@@ -9,7 +9,16 @@
         "typecheck": {},
         "test": {},
         "dev": {
-            "passThroughEnv": ["MARKET_SIZE"],
+            "passThroughEnv": [
+                "MARKET_SIZE",
+                "PORT",
+                "WEB_PORT",
+                "CHAOS",
+                "ALWAYS_OPEN",
+                "MARKET_API_URL",
+                "NEXT_PUBLIC_MARKET_API_URL",
+                "NEXT_PUBLIC_MARKET_WS_URL"
+            ],
             "cache": false,
             "persistent": true
         }
