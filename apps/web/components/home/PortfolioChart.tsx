@@ -5,6 +5,7 @@ import { useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
 import { ErrorState } from '../ErrorState';
 import { PeriodSelector } from '../PeriodSelector';
+import { useStale } from '@/lib/useStaleNotice';
 import { LazyPriceChart } from '../LazyPriceChart';
 import { Skeleton } from '../Skeleton';
 
@@ -28,6 +29,7 @@ export function PortfolioChart({
     onRetry
 }: PortfolioChartProps) {
     const t = useTranslate();
+    const stale = useStale();
 
     return (
         <div>
@@ -38,6 +40,7 @@ export function PortfolioChart({
                 >
                     <LazyPriceChart
                         compact
+                        stale={stale}
                         points={series.points}
                         period={series.period}
                         direction={series.change.direction}

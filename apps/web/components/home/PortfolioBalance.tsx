@@ -2,11 +2,12 @@
 
 import type { Period, PriceChange } from '@trading/core';
 import { DEFAULT_PERIOD, formatAed, formatPrice } from '@trading/core';
-import { useConnectionStatus, useLocale, useTranslate } from '@trading/core/react';
+import { useLocale, useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
 import { sessionClock } from '@/lib/sessionClock';
 import { useCurrentMinute } from '@/lib/useCurrentMinute';
 import { useMarketSession } from '@/lib/useMarketSession';
+import { useStale } from '@/lib/useStaleNotice';
 import { ChangePill } from '../ChangePill';
 import { StatusChips } from '../StatusChips';
 
@@ -22,7 +23,7 @@ export function PortfolioBalance({
     period = DEFAULT_PERIOD
 }: PortfolioBalanceProps) {
     const t = useTranslate();
-    const stale = useConnectionStatus() === 'reconnecting';
+    const stale = useStale();
     const market = useMarketSession();
     const minute = useCurrentMinute();
     const locale = useLocale();
@@ -40,7 +41,7 @@ export function PortfolioBalance({
                 dir="ltr"
                 className={cn(
                     'mt-1 w-fit font-display text-[40px] leading-12 font-semibold tracking-tight tabular-nums',
-                    { 'text-text-weak': stale }
+                    { 'text-stale': stale }
                 )}
             >
                 {formatPrice(value)}

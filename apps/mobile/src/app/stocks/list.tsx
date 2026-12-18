@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { PagedStockList } from '@/components/list/PagedStockList';
 import { WatchedStockList } from '@/components/list/WatchedStockList';
 import { StackHeader } from '@/components/StackHeader';
+import { StaleStrip } from '@/components/StaleStrip';
 
 export default function StockListScreen() {
     const t = useTranslate();
@@ -13,6 +14,7 @@ export default function StockListScreen() {
     return (
         <View style={styles.screen}>
             <StackHeader title={listTitle(preset, t)} />
+            <StaleStrip />
             {preset.watching ? <WatchedStockList /> : <PagedStockList preset={preset} />}
         </View>
     );

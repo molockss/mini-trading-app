@@ -1,4 +1,3 @@
-import { render } from '@testing-library/react';
 import { lightColors } from '@trading/tokens';
 import type { PricePoint } from '@trading/core';
 import { LocaleProvider } from '@trading/core/react';
@@ -6,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { PortfolioChart } from '@/components/home/PortfolioChart';
 import { LineChart } from '@/components/LineChart';
 import { Sparkline } from '@/components/Sparkline';
+import { renderWithMarket } from './renderWithMarket';
 
 const OPEN = Date.UTC(2026, 11, 18, 14, 30);
 const MINUTE = 60_000;
@@ -34,7 +34,7 @@ function expectSound({ paths, dots }: ReturnType<typeof drawn>) {
 
 describe('Sparkline early in a session', () => {
     it.each(COUNTS)('draws %i points as one sound line', (count) => {
-        const { container } = render(
+        const { container } = renderWithMarket(
             <Sparkline
                 points={session(count).map((point) => point.p)}
                 direction="up"
@@ -49,7 +49,7 @@ describe('Sparkline early in a session', () => {
     });
 
     it('draws a single point as a flat line and nothing at all for an empty series', () => {
-        const one = render(
+        const one = renderWithMarket(
             <Sparkline
                 points={[15_000]}
                 direction="flat"
@@ -59,7 +59,7 @@ describe('Sparkline early in a session', () => {
             />
         );
         expect(drawn(one.container).paths).toEqual(['M0.0 22.0 L56.0 22.0']);
-        const none = render(
+        const none = renderWithMarket(
             <Sparkline points={[]} direction="flat" palette={lightColors} width={56} height={24} />
         );
         expect(none.container.querySelector('svg')).toBeNull();
@@ -68,7 +68,7 @@ describe('Sparkline early in a session', () => {
 
 describe('LineChart early in a session', () => {
     it.each(COUNTS)('draws %i points with a line, an area and an end dot', (count) => {
-        const { container } = render(
+        const { container } = renderWithMarket(
             <LocaleProvider locale="en">
                 <LineChart points={session(count)} period="1D" direction="up" label="Apple" />
             </LocaleProvider>
@@ -80,7 +80,7 @@ describe('LineChart early in a session', () => {
     });
 
     it.each(COUNTS)('draws %i unchanged prices as a flat line', (count) => {
-        const { container } = render(
+        const { container } = renderWithMarket(
             <LocaleProvider locale="en">
                 <LineChart points={session(count, 0)} period="1D" direction="flat" label="Apple" />
             </LocaleProvider>
@@ -91,7 +91,7 @@ describe('LineChart early in a session', () => {
     });
 
     it('draws nothing for an empty series', () => {
-        const { container } = render(
+        const { container } = renderWithMarket(
             <LocaleProvider locale="en">
                 <LineChart points={[]} period="1D" direction="flat" label="Apple" />
             </LocaleProvider>
@@ -103,7 +103,7 @@ describe('LineChart early in a session', () => {
 describe('Home chart early in a session', () => {
     it.each(COUNTS)('draws %i points against the previous close', (count) => {
         const points = session(count);
-        const { container, getByText } = render(
+        const { container, getByText } = renderWithMarket(
             <LocaleProvider locale="en">
                 <PortfolioChart
                     chart={{

@@ -25,6 +25,10 @@ export function sessionTime(iso: string, locale: Locale, timeZone?: string, now?
     }).format(new Date(iso));
 }
 
+export function formatClockTime(ms: number, locale: Locale): string {
+    return sessionTime(new Date(ms).toISOString(), locale);
+}
+
 function countdownTime(hours: number, minutes: number, t: Translate): string {
     if (hours >= HOURS_PER_DAY) {
         return t('market.daysHours', {

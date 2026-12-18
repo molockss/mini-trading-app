@@ -12,7 +12,7 @@ export function useTheme(): ThemeColors {
 }
 
 export function usePriceColor(palette: ThemeColors): string {
-    return useConnectionStatus() === 'reconnecting' ? palette.textWeak : palette.text;
+    return useConnectionStatus() === 'reconnecting' ? palette.stale : palette.text;
 }
 
 export function type(name: keyof typeof typography): TextStyle {

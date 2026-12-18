@@ -5,6 +5,7 @@ import { describeChange, formatPrice, priceChange } from '@trading/core';
 import { useLivePrice, useTranslate } from '@trading/core/react';
 import Link from 'next/link';
 import { stockHref } from '@/lib/listPreset';
+import { useStale } from '@/lib/useStaleNotice';
 import { ChangePill } from './ChangePill';
 import { LinkPending } from './LinkPending';
 import { PriceText } from './PriceText';
@@ -30,6 +31,7 @@ export function StockRow({ stock, position, listSize }: StockRowProps) {
     const price = quote?.price ?? stock.price;
     const change = priceChange(price, stock.previousClose);
     const t = useTranslate();
+    const stale = useStale();
 
     return (
         <li
@@ -59,6 +61,7 @@ export function StockRow({ stock, position, listSize }: StockRowProps) {
             <Sparkline
                 points={stock.sparkline}
                 direction={change.direction}
+                stale={stale}
                 className="w-12 max-[359px]:hidden sm:w-16 lg:justify-self-end"
             />
             <div className="flex min-w-22 flex-col items-end lg:contents">

@@ -32,12 +32,18 @@ export function chartAxis(
 
     const prices = points.map((point) => point.p);
     const scaled = baseline === undefined ? prices : [...prices, baseline];
-    const time = new Intl.DateTimeFormat(dateLocale(locale), { ...AXIS_TIME[period], timeZone });
+    const tag = dateLocale(locale);
+    const time = new Intl.DateTimeFormat(tag, { ...AXIS_TIME[period], timeZone });
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone });
+    const crossesMidnight = period === '1D' && day.format(first.t) !== day.format(last.t);
+    const startTime = crossesMidnight
+        ? new Intl.DateTimeFormat(tag, { weekday: 'short', ...AXIS_TIME[period], timeZone })
+        : time;
 
     return {
         high: formatPrice(Math.max(...scaled)),
         low: formatPrice(Math.min(...scaled)),
-        start: time.format(first.t),
+        start: startTime.format(first.t),
         end: points.length > 1 ? time.format(last.t) : undefined
     };
 }

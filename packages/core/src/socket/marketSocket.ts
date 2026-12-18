@@ -31,6 +31,7 @@ export function createMarketSocket(options: MarketSocketOptions) {
 
     let socket: SocketLike | null = null;
     let hasBeenLive = false;
+    let lastFrameAt: number | null = null;
     let status: ConnectionStatus = 'idle';
     let attempt = 0;
     let syncQueued = false;
@@ -124,6 +125,7 @@ export function createMarketSocket(options: MarketSocketOptions) {
             if (message.type === 'heartbeat') {
                 attempt = 0;
             }
+            lastFrameAt = Date.now();
             if (status !== 'live') {
                 setStatus('live');
                 if (hasBeenLive) resync.announce();
@@ -171,6 +173,7 @@ export function createMarketSocket(options: MarketSocketOptions) {
         onResync: resync.onResync,
         onServerError: errorListeners.add,
         getStatus: () => status,
+        getStaleSince: () => (status === 'reconnecting' ? lastFrameAt : null),
         subscribeStatus: statusListeners.add
     };
 }

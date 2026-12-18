@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn';
 interface SparklineProps {
     points: readonly number[];
     direction: PriceChange['direction'];
+    stale?: boolean;
     width?: number;
     height?: number;
     className?: string;
@@ -14,6 +15,7 @@ const PADDING = 2;
 export function Sparkline({
     points,
     direction,
+    stale = false,
     width = 64,
     height = 24,
     className
@@ -39,9 +41,10 @@ export function Sparkline({
             aria-hidden="true"
             className={cn(
                 {
-                    'text-positive': direction === 'up',
-                    'text-negative': direction === 'down',
-                    'text-text-weak': direction === 'flat'
+                    'text-stale': stale,
+                    'text-positive': !stale && direction === 'up',
+                    'text-negative': !stale && direction === 'down',
+                    'text-text-weak': !stale && direction === 'flat'
                 },
                 className
             )}

@@ -2,6 +2,7 @@ import type { PriceChange } from '@trading/core';
 import { describeChange, formatChangeAmount, formatPercent, isolate } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
 import type { ThemeColors } from '@trading/tokens';
+import { useIsStale } from '@/lib/stale';
 import { tabular, type, useTextStart } from '@/lib/theme';
 import { Text } from './Text';
 
@@ -17,9 +18,12 @@ interface ChangeTextProps {
 export function ChangeText({ change, palette, showAmount, suffix }: ChangeTextProps) {
     const t = useTranslate();
     const textStart = useTextStart();
-    const color = { up: palette.positive, down: palette.negative, flat: palette.textWeak }[
-        change.direction
-    ];
+    const stale = useIsStale();
+    const color = stale
+        ? palette.stale
+        : { up: palette.positive, down: palette.negative, flat: palette.textWeak }[
+              change.direction
+          ];
     const percent = formatPercent(change.basisPoints);
     const figures = showAmount ? `${formatChangeAmount(change.amount)} (${percent})` : percent;
 

@@ -266,6 +266,52 @@ describe('market socket', () => {
         expect(resyncs).toHaveBeenCalledTimes(1);
     });
 
+    it('says since when prices are stale: never while idle, connecting or live, the last frame while reconnecting', () => {
+        vi.setSystemTime(1_000_000);
+        const { market, latest } = setup();
+        expect(market.getStaleSince()).toBeNull();
+        market.subscribe('AAPL');
+        latest().open();
+        expect(market.getStaleSince()).toBeNull();
+
+        latest().receive(heartbeat(0));
+        vi.advanceTimersByTime(400);
+        latest().receive(ticks(1, aapl(100)));
+        expect(market.getStaleSince()).toBeNull();
+
+        vi.advanceTimersByTime(1_000);
+        expect(market.getStatus()).toBe('reconnecting');
+        expect(market.getStaleSince()).toBe(1_000_400);
+
+        vi.advanceTimersByTime(100);
+        latest().open();
+        expect(market.getStaleSince()).toBe(1_000_400);
+        latest().receive(heartbeat(0));
+        expect(market.getStaleSince()).toBeNull();
+
+        market.close();
+        expect(market.getStaleSince()).toBeNull();
+    });
+
+    it('admits it is not live when a server opens the connection but never sends, with no stale time to give', () => {
+        const { market, sockets, latest } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        vi.advanceTimersByTime(999);
+        expect(market.getStatus()).toBe('connecting');
+
+        vi.advanceTimersByTime(1);
+        expect(market.getStatus()).toBe('reconnecting');
+        expect(market.getStaleSince()).toBeNull();
+
+        vi.advanceTimersByTime(100);
+        latest().open();
+        vi.advanceTimersByTime(1_000);
+        expect(sockets).toHaveLength(2);
+        expect(market.getStatus()).toBe('reconnecting');
+        expect(market.getStaleSince()).toBeNull();
+    });
+
     it('gives up on a connection attempt that never opens', () => {
         const { market, sockets, latest } = setup();
         market.subscribe('AAPL');

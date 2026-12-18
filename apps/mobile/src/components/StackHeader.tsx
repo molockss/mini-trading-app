@@ -2,6 +2,7 @@ import { useTranslate } from '@trading/core/react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TOOLS_BUTTON_CLEARANCE } from '@/lib/expoGo';
 import { fonts, useDirection, useTheme } from '@/lib/theme';
 import { BackIcon } from './icons';
 import { Text } from './Text';
@@ -18,7 +19,13 @@ export function StackHeader({ title }: { title?: string }) {
                 accessibilityRole="button"
                 accessibilityLabel={t('nav.back')}
                 onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-                style={({ pressed }) => [styles.side, { opacity: pressed ? 0.6 : 1 }]}
+                style={({ pressed }) => [
+                    styles.side,
+                    {
+                        marginStart: direction === 'rtl' ? TOOLS_BUTTON_CLEARANCE : 0,
+                        opacity: pressed ? 0.6 : 1
+                    }
+                ]}
             >
                 <BackIcon color={palette.text} direction={direction} />
             </Pressable>

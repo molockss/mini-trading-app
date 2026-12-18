@@ -2,10 +2,11 @@
 
 import type { Holding, StockSummary } from '@trading/core';
 import { MICRO_SHARES, formatPrice, formatQuantity, positionOf } from '@trading/core';
-import { useConnectionStatus, useLivePrice, useTranslate } from '@trading/core/react';
+import { useLivePrice, useTranslate } from '@trading/core/react';
 import { useMarketSession } from '@/lib/useMarketSession';
 import { cn } from '@/lib/cn';
 import { stockHref } from '@/lib/listPreset';
+import { useStale } from '@/lib/useStaleNotice';
 import Link from 'next/link';
 import { ChangePill } from './ChangePill';
 import { LinkPending } from './LinkPending';
@@ -15,7 +16,7 @@ function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary 
     const quote = useLivePrice(stock.symbol, { price: stock.price, ts: stock.updatedAt });
     const position = positionOf(holding, quote?.price ?? stock.price, stock.previousClose);
     const t = useTranslate();
-    const stale = useConnectionStatus() === 'reconnecting';
+    const stale = useStale();
 
     return (
         <li className="relative flex h-16 items-center gap-3 border-b border-border px-4 last:border-b-0 hover:bg-surface-sunken">
@@ -42,13 +43,14 @@ function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary 
             <Sparkline
                 points={stock.sparkline}
                 direction={position.today.direction}
+                stale={stale}
                 className="w-14 max-[359px]:hidden"
             />
             <div className="flex min-w-28 flex-col items-end">
                 <span
                     dir="ltr"
                     className={cn('text-[16px] leading-6 font-semibold tabular-nums', {
-                        'text-text-weak': stale
+                        'text-stale': stale
                     })}
                 >
                     {formatPrice(position.value)}

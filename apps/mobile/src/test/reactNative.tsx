@@ -10,6 +10,7 @@ interface NativeProps {
     accessibilityState?: { selected?: boolean; disabled?: boolean };
     onPress?: () => void;
     disabled?: boolean;
+    style?: unknown;
     onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
 }
 
@@ -19,6 +20,16 @@ function semantics({ accessibilityRole, accessibilityLabel, accessibilityState }
         'aria-label': accessibilityLabel,
         'aria-selected': accessibilityState?.selected
     };
+}
+
+function colorOf(style: unknown): string | undefined {
+    if (Array.isArray(style)) {
+        return style.map(colorOf).findLast((color) => color !== undefined);
+    }
+    if (typeof style === 'object' && style !== null && 'color' in style) {
+        return String(style.color);
+    }
+    return undefined;
 }
 
 function content(children: NativeProps['children']): ReactNode {
@@ -34,7 +45,11 @@ export function View(props: NativeProps) {
 }
 
 export function Text(props: NativeProps) {
-    return <span {...semantics(props)}>{content(props.children)}</span>;
+    return (
+        <span {...semantics(props)} data-color={colorOf(props.style)}>
+            {content(props.children)}
+        </span>
+    );
 }
 
 export function Pressable(props: NativeProps) {

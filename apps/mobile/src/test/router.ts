@@ -10,8 +10,14 @@ export const router = {
     canGoBack: vi.fn(() => false)
 };
 
+let params: Record<string, string> = {};
+
+export function setParams(next: Record<string, string>) {
+    params = next;
+}
+
 export function useLocalSearchParams() {
-    return {};
+    return params;
 }
 
 let focused = true;

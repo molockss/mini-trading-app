@@ -1,4 +1,10 @@
-import type { MarketOverview, MarketStatus, StockPage, StockSummary } from '@trading/core';
+import type {
+    MarketOverview,
+    MarketStatus,
+    StockDetail,
+    StockPage,
+    StockSummary
+} from '@trading/core';
 
 export const SNAPSHOT_TS = 1_700_000_000_000;
 
@@ -44,5 +50,21 @@ export function marketOverview(overrides: Partial<MarketOverview> = {}): MarketO
         total: 0,
         asOf: '2026-12-18T15:00:00.000Z',
         ...overrides
+    };
+}
+
+export function stockDetail(summary: StockSummary): StockDetail {
+    const { sparkline, marketCap, volume, ...shared } = summary;
+    return {
+        ...shared,
+        about: { en: `About ${summary.name}`, ar: `عن ${summary.name}` },
+        stats: {
+            dayLow: Math.min(...sparkline),
+            dayHigh: Math.max(...sparkline),
+            yearLow: summary.previousClose - 1_000,
+            yearHigh: summary.price + 1_000,
+            marketCap,
+            volume
+        }
     };
 }

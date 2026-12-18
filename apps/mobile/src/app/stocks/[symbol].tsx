@@ -12,8 +12,10 @@ import {
 import {
     marketStatusQuery,
     stockQuery,
+    useConnectionStatus,
     useLocale,
     useMarketClient,
+    useStaleSince,
     useStockDetailView,
     useTranslate
 } from '@trading/core/react';
@@ -30,10 +32,12 @@ import { PositionCard } from '@/components/PositionCard';
 import { PriceText } from '@/components/PriceText';
 import { RangeBar } from '@/components/RangeBar';
 import { StackHeader } from '@/components/StackHeader';
+import { StaleStrip } from '@/components/StaleStrip';
 import { StarButton } from '@/components/StarButton';
 import { StatusChips } from '@/components/StatusChips';
 import { Message, SkeletonRows } from '@/components/States';
 import { fonts, numeric, type, useTextStart, useTheme } from '@/lib/theme';
+import { staleNote, useIsStale } from '@/lib/stale';
 import { useHoldings } from '@/lib/useHoldings';
 import { Text } from '@/components/Text';
 
@@ -48,6 +52,9 @@ function Detail({ stock }: { stock: StockDetail }) {
     const { price, change, points, shownPeriod, history } = useStockDetailView(stock, period);
     const { holdings } = useHoldings();
     const market = useQuery(marketStatusQuery(api));
+    const staleSince = useStaleSince();
+    const stale = useIsStale();
+    const status = useConnectionStatus();
     const holding = holdings.find((held) => held.symbol === stock.symbol);
 
     const periodLabel = t(`period.${shownPeriod}.change`);
@@ -82,6 +89,14 @@ function Detail({ stock }: { stock: StockDetail }) {
 
                 <PriceText price={price} palette={palette} style={styles.price} />
                 <ChangeText change={change} palette={palette} showAmount suffix={changeLabel} />
+                {stale && (
+                    <Text
+                        accessibilityLiveRegion="polite"
+                        style={[type('label'), styles.stale, textStart, { color: palette.warning }]}
+                    >
+                        {staleNote(staleSince, status, locale, t)}
+                    </Text>
+                )}
                 <View style={styles.status}>
                     <StatusChips />
                 </View>
@@ -161,6 +176,7 @@ export default function StockScreen() {
     return (
         <View style={styles.screen}>
             <StackHeader />
+            <StaleStrip />
             {listable && stock.isPending && <SkeletonRows rows={4} />}
             {(stock.isError || !listable) && (
                 <Message
@@ -184,6 +200,7 @@ const styles = StyleSheet.create({
     title: { fontFamily: fonts.display, fontSize: 20, lineHeight: 28 },
     price: { fontSize: 36, lineHeight: 44, fontWeight: '600', marginTop: 12 },
     status: { marginVertical: 8 },
+    stale: { marginTop: 4 },
     stat: {
         flexDirection: 'row',
         alignItems: 'center',

@@ -20,6 +20,7 @@ export interface PriceChartProps {
     label: string;
     baseline?: number | undefined;
     compact?: boolean;
+    stale?: boolean;
     baselineLabel?: string;
 }
 
@@ -48,6 +49,7 @@ export function PriceChart({
     label,
     baseline,
     compact = false,
+    stale = false,
     baselineLabel = ''
 }: PriceChartProps) {
     const locale = useLocale();
@@ -75,7 +77,7 @@ export function PriceChart({
                 attributionLogo: false
             },
             grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-            rightPriceScale: { borderVisible: false, ensureEdgeTickMarksVisible: true },
+            rightPriceScale: { borderVisible: false, entireTextOnly: true },
             timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true },
             crosshair: {
                 horzLine: { visible: false, labelVisible: false },
@@ -117,7 +119,7 @@ export function PriceChart({
 
     useEffect(() => {
         const palette = colors[theme];
-        const line = palette[LINE_COLOR[direction]];
+        const line = stale ? palette.stale : palette[LINE_COLOR[direction]];
         const fill = compact ? FLAT_FILL : GRADIENT_FILL;
         chart.current?.applyOptions({
             layout: { textColor: palette.textWeak },
@@ -131,7 +133,7 @@ export function PriceChart({
             crosshairMarkerBackgroundColor: line,
             crosshairMarkerBorderColor: palette.surface
         });
-    }, [theme, direction, compact]);
+    }, [theme, direction, compact, stale]);
 
     useEffect(() => {
         if (!chart.current || !series.current) return;
@@ -156,7 +158,7 @@ export function PriceChart({
     }, [points, period, locale]);
 
     useEffect(() => {
-        if (!compact) return;
+        if (!compact && !stale) return;
         const place = () => {
             const last = points.at(-1);
             const drawnLast = lastPoint.current;
@@ -176,7 +178,7 @@ export function PriceChart({
             cancelAnimationFrame(frame);
             scale?.unsubscribeSizeChange(place);
         };
-    }, [points, period, basePrice, compact]);
+    }, [points, period, basePrice, compact, stale]);
 
     useEffect(() => {
         if (!series.current || period !== DEFAULT_PERIOD || basePrice === undefined) return;
@@ -203,7 +205,7 @@ export function PriceChart({
     return (
         <figure role="img" aria-label={label} dir="ltr" className="relative size-full">
             <div ref={container} className="absolute inset-0" />
-            {compact && overlay && (
+            {(compact || stale) && overlay && (
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
                     {baselineLabel && overlay.baselineY !== null && (
                         <span
@@ -216,11 +218,13 @@ export function PriceChart({
                     <span
                         style={{ left: overlay.x, top: overlay.y }}
                         className={cn(
-                            'absolute size-2.5 -translate-x-full -translate-y-1/2 rounded-full border-2 border-background',
+                            'absolute size-2.5 -translate-x-full -translate-y-1/2 rounded-full border-2',
                             {
-                                'bg-positive': direction === 'up',
-                                'bg-negative': direction === 'down',
-                                'bg-text-weak': direction === 'flat'
+                                'border-stale bg-background': stale,
+                                'border-background': !stale,
+                                'bg-positive': !stale && direction === 'up',
+                                'bg-negative': !stale && direction === 'down',
+                                'bg-text-weak': !stale && direction === 'flat'
                             }
                         )}
                     />

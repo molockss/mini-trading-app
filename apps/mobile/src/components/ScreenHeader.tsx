@@ -2,41 +2,56 @@ import { useLocale, useTranslate } from '@trading/core/react';
 import { brand, radii } from '@trading/tokens';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { fonts, useTheme } from '@/lib/theme';
+import { TOOLS_BUTTON_CLEARANCE } from '@/lib/expoGo';
+import { fonts, useDirection, useTheme } from '@/lib/theme';
 import { BrandMark } from './BrandMark';
 import { GearIcon } from './icons';
+import { StaleStrip } from './StaleStrip';
 import { Text } from './Text';
 
 export function ScreenHeader() {
     const palette = useTheme();
     const locale = useLocale();
     const t = useTranslate();
+    const clearance = useDirection() === 'ltr' ? TOOLS_BUTTON_CLEARANCE : 0;
 
     return (
-        <View style={styles.header}>
-            <View
-                accessible
-                accessibilityRole="header"
-                accessibilityLabel={locale === 'ar' ? brand.arabicName : brand.name}
-                style={styles.brand}
-            >
-                <View style={[styles.badge, { backgroundColor: palette.brand }]}>
-                    <BrandMark size={22} bowl={palette.brandForeground} dot={palette.brandAccent} />
+        <>
+            <View style={styles.header}>
+                <View
+                    accessible
+                    accessibilityRole="header"
+                    accessibilityLabel={locale === 'ar' ? brand.arabicName : brand.name}
+                    style={styles.brand}
+                >
+                    <View style={[styles.badge, { backgroundColor: palette.brand }]}>
+                        <BrandMark
+                            size={22}
+                            bowl={palette.brandForeground}
+                            dot={palette.brandAccent}
+                        />
+                    </View>
+                    <Text style={[styles.latin, { color: palette.text }]}>
+                        {brand.name.toUpperCase()}
+                    </Text>
+                    <Text style={[styles.arabic, { color: palette.textWeak }]}>
+                        {brand.arabicName}
+                    </Text>
                 </View>
-                <Text style={[styles.latin, { color: palette.text }]}>
-                    {brand.name.toUpperCase()}
-                </Text>
-                <Text style={[styles.arabic, { color: palette.textWeak }]}>{brand.arabicName}</Text>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('settings.title')}
+                    onPress={() => router.push('/settings')}
+                    style={({ pressed }) => [
+                        styles.settings,
+                        { marginEnd: clearance, opacity: pressed ? 0.6 : 1 }
+                    ]}
+                >
+                    <GearIcon color={palette.textWeak} />
+                </Pressable>
             </View>
-            <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('settings.title')}
-                onPress={() => router.push('/settings')}
-                style={({ pressed }) => [styles.settings, { opacity: pressed ? 0.6 : 1 }]}
-            >
-                <GearIcon color={palette.textWeak} />
-            </Pressable>
-        </View>
+            <StaleStrip />
+        </>
     );
 }
 

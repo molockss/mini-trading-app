@@ -14,6 +14,7 @@ import {
 import { cn } from '@/lib/cn';
 import { usePeriodParam } from '@/lib/usePeriodParam';
 import { useMarketSession } from '@/lib/useMarketSession';
+import { useStale } from '@/lib/useStaleNotice';
 import { ChangePill } from './ChangePill';
 import { ErrorState } from './ErrorState';
 import { StatusChips } from './StatusChips';
@@ -23,6 +24,7 @@ import { LazyPriceChart } from './LazyPriceChart';
 import { PriceText } from './PriceText';
 import { RangeBar } from './RangeBar';
 import { ChartSkeleton } from './Skeleton';
+import { StaleNote } from './StaleNote';
 import { StarButton } from './StarButton';
 import { StatsGrid } from './StatsGrid';
 
@@ -47,6 +49,7 @@ export function StockDetail({ initialStock, initialPortfolio }: StockDetailProps
     const { price, base, change, shownPeriod, isSwitchingPeriod, live, history } =
         useStockDetailView(stock, period);
     const t = useTranslate();
+    const stale = useStale();
     const locale = useLocale();
     const periodLabel = t(`period.${shownPeriod}.change`);
     const changeLabel =
@@ -77,6 +80,7 @@ export function StockDetail({ initialStock, initialPortfolio }: StockDetailProps
                     />
                     <ChangePill change={change} tinted showAmount suffix={changeLabel} />
                 </div>
+                <StaleNote className="mt-2" />
                 <StatusChips className="relative mt-3" />
 
                 <div className="mt-5">
@@ -100,6 +104,7 @@ export function StockDetail({ initialStock, initialPortfolio }: StockDetailProps
                                 points={history.data.points}
                                 period={history.data.period}
                                 direction={change.direction}
+                                stale={stale}
                                 baseline={base}
                                 live={live}
                                 label={t('detail.chartLabel', {

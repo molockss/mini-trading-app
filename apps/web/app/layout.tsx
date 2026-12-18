@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next';
 import { Readex_Pro } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ToastViewport } from '@/components/ToastViewport';
+import { StaleStrip } from '@/components/StaleStrip';
 import { TopBar } from '@/components/TopBar';
 import { WebVitals } from '@/components/WebVitals';
 import { getLocale, getTranslator } from '@/lib/locale';
@@ -64,6 +65,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 </a>
                 <Providers locale={locale} {...(marketStatus ? { marketStatus } : {})}>
                     <TopBar locale={locale} />
+                    <StaleStrip />
                     <main
                         id="main"
                         className="mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-6 lg:px-8"

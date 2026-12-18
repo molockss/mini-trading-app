@@ -1,5 +1,5 @@
 import type { ColorValue } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 interface IconProps {
     color: ColorValue;
@@ -162,6 +162,21 @@ export function InfoIcon({ color, size = 14 }: IconProps) {
         <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
             <Path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" stroke={color} strokeWidth={2} />
             <Path d="M12 11v5.5M12 7.5v.01" stroke={color} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+    );
+}
+
+export function ClockIcon({ color, size = 20 }: IconProps) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+            <Circle cx={12} cy={12} r={8.5} stroke={color} strokeWidth={1.75} />
+            <Path
+                d="M12 7.5V12l3 2"
+                stroke={color}
+                strokeWidth={1.75}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
         </Svg>
     );
 }

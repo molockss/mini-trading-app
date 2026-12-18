@@ -18,13 +18,21 @@ interface Options {
     recent?: string[];
     market?: MarketStatus;
     respond?: (path: string) => unknown;
+    silentFeed?: boolean;
 }
 
 const OPEN = 1;
 
 export function renderWithMarket(
     ui: ReactElement,
-    { locale = 'en', watchlist = [], recent = [], market, respond }: Options = {}
+    {
+        locale = 'en',
+        watchlist = [],
+        recent = [],
+        market,
+        respond,
+        silentFeed = false
+    }: Options = {}
 ) {
     const requests: string[] = [];
     const api = createMarketApi('http://test', async (url) => {
@@ -90,16 +98,18 @@ export function renderWithMarket(
         close: socket.close
     };
 
-    const view = render(
+    const provided = (node: ReactElement) => (
         <QueryClientProvider client={queryClient}>
             <LocaleProvider locale={locale}>
-                <MarketProvider client={client}>{ui}</MarketProvider>
+                <MarketProvider client={client}>{node}</MarketProvider>
             </LocaleProvider>
         </QueryClientProvider>
     );
+    const view = render(provided(ui));
+    const rerender = (node: ReactElement) => view.rerender(provided(node));
 
     act(() => {
-        for (const wire of sockets) {
+        for (const wire of silentFeed ? [] : sockets) {
             wire.readyState = OPEN;
             wire.onopen?.(undefined as never);
             wire.onmessage?.({ data: JSON.stringify({ type: 'heartbeat', seq: 0, ts: 0 }) });
@@ -123,9 +133,19 @@ export function renderWithMarket(
         act(() => sockets.at(-1)?.onclose?.(undefined as never));
     }
 
+    function restore() {
+        act(() => {
+            const wire = sockets.at(-1);
+            if (!wire) return;
+            wire.readyState = OPEN;
+            wire.onopen?.(undefined as never);
+            wire.onmessage?.({ data: JSON.stringify({ type: 'heartbeat', seq: 0, ts: 0 }) });
+        });
+    }
+
     function resync() {
         act(() => resyncListeners.forEach((listener) => listener()));
     }
 
-    return { ...view, client, queryClient, requests, tick, drop, resync };
+    return { ...view, rerender, client, queryClient, requests, tick, drop, restore, resync };
 }

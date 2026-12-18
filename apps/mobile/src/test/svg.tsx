@@ -8,8 +8,8 @@ export default function Svg({ children }: { children?: ReactNode }) {
     return <svg>{children}</svg>;
 }
 
-export function Path({ d }: { d: string }) {
-    return <path d={d} />;
+export function Path({ d, stroke }: { d: string; stroke?: string }) {
+    return <path d={d} stroke={stroke} />;
 }
 
 export function Circle({ cx, cy }: { cx: number; cy: number }) {

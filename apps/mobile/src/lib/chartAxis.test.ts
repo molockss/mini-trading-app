@@ -36,6 +36,20 @@ describe('chartAxis', () => {
         expect(axis.high).toBe('$158.75');
     });
 
+    it('names the weekday on the first label when the day window crosses midnight', () => {
+        const overnight = [
+            { t: OPEN + 6.8 * HOUR, p: 15_000 },
+            { t: OPEN + 30.7 * HOUR, p: 15_100 }
+        ];
+        const en = chartAxis(overnight, '1D', 'en', undefined, 'America/New_York')!;
+        expect(en.start).toBe('Thu 4:18 PM');
+        expect(en.end).toBe('4:12 PM');
+        const ar = chartAxis(overnight, '1D', 'ar', undefined, 'America/New_York')!;
+        expect(ar.start).toMatch(/^الخميس/);
+        expect(ar.start).not.toMatch(/[\u0660-\u0669]/);
+        expect(ar.end).not.toMatch(/الجمعة|الخميس/);
+    });
+
     it('has one time label for a single point and nothing for an empty series', () => {
         expect(chartAxis(points.slice(0, 1), '1D', 'en')!.end).toBeUndefined();
         expect(chartAxis([], '1D', 'en')).toBeUndefined();

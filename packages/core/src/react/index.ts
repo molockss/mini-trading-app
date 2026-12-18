@@ -10,6 +10,7 @@ export * from './usePortfolioSeries';
 export * from './useRefetchOnResync';
 export * from './useRefetchOnSessionChange';
 export * from './useRecentSearches';
+export * from './useStaleSince';
 export * from './useStockDetailView';
 export * from './useStockPages';
 export * from './useStockSearch';

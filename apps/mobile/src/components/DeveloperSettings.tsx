@@ -12,7 +12,7 @@ import {
 } from '@/lib/chaos';
 import { env } from '@/lib/env';
 import { type, useTextStart, useTheme } from '@/lib/theme';
-import { STATUS_LABELS } from './ConnectionChip';
+import { STATUS_LABELS } from '@/lib/statusLabels';
 import { SettingsRow } from './SettingsRow';
 import { SettingsSection } from './SettingsSection';
 import { Text } from './Text';

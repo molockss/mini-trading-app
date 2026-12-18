@@ -1,7 +1,7 @@
 import { createTranslator } from '@trading/translations';
 import { describe, expect, it } from 'vitest';
 import type { MarketStatus } from './contracts';
-import { sessionCountdownLabel, sessionTime } from './sessionLabels';
+import { formatClockTime, sessionCountdownLabel, sessionTime } from './sessionLabels';
 
 const en = createTranslator('en');
 const ar = createTranslator('ar');
@@ -60,5 +60,13 @@ describe('sessionCountdownLabel', () => {
 
     it('reads in Arabic with Latin digits', () => {
         expect(plain(sessionCountdownLabel(closed, at('11:10'), ar)!)).toBe('تفتح بعد 3 س 20 د');
+    });
+});
+
+describe('formatClockTime', () => {
+    it('writes a moment as a clock time with Latin digits in both languages', () => {
+        const moment = Date.parse('2026-12-18T14:30:00.000Z');
+        expect(formatClockTime(moment, 'en')).toBe(sessionTime('2026-12-18T14:30:00.000Z', 'en'));
+        expect(formatClockTime(moment, 'ar')).toMatch(/^\d{1,2}:30\s[صم]$/);
     });
 });

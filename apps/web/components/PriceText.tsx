@@ -1,9 +1,9 @@
 'use client';
 
 import { formatPrice } from '@trading/core';
-import { useConnectionStatus } from '@trading/core/react';
 import { useState } from 'react';
 import { cn } from '@/lib/cn';
+import { useStale } from '@/lib/useStaleNotice';
 
 interface PriceTextProps {
     price: number;
@@ -11,7 +11,7 @@ interface PriceTextProps {
 }
 
 export function PriceText({ price, className }: PriceTextProps) {
-    const status = useConnectionStatus();
+    const stale = useStale();
     const [seen, setSeen] = useState<{
         price: number;
         direction: 'up' | 'down' | null;
@@ -33,9 +33,9 @@ export function PriceText({ price, className }: PriceTextProps) {
             className={cn(
                 '-mx-1 rounded-sm px-1 tabular-nums',
                 {
-                    'animate-flash-up': seen.direction === 'up',
-                    'animate-flash-down': seen.direction === 'down',
-                    'text-text-weak': status === 'reconnecting'
+                    'animate-flash-up': !stale && seen.direction === 'up',
+                    'animate-flash-down': !stale && seen.direction === 'down',
+                    'text-stale': stale
                 },
                 className
             )}

@@ -17,13 +17,14 @@ interface Options {
     watchlist?: string[];
     recent?: string[];
     respond?: (path: string) => unknown;
+    feedDown?: boolean;
 }
 
 const OPEN = 1;
 
 export function renderWithMarket(
     ui: ReactElement,
-    { locale = 'en', watchlist = [], recent = [], respond }: Options = {}
+    { locale = 'en', watchlist = [], recent = [], respond, feedDown = false }: Options = {}
 ) {
     const requests: string[] = [];
     const api = createMarketApi('http://test', async (url) => {
@@ -114,6 +115,7 @@ export function renderWithMarket(
                 if (wire.readyState === OPEN) continue;
                 wire.readyState = OPEN;
                 wire.onopen?.(undefined as never);
+                if (feedDown) continue;
                 wire.onmessage?.({ data: JSON.stringify({ type: 'heartbeat', seq: 0, ts: 0 }) });
             }
         });
@@ -134,9 +136,27 @@ export function renderWithMarket(
         });
     }
 
+    function dropConnection() {
+        act(() => {
+            const wire = sockets.at(-1);
+            if (!wire) throw new Error('No component subscribed to the market socket');
+            wire.readyState = 3;
+            wire.onclose?.(undefined as never);
+        });
+    }
+
     function heldSymbols() {
         return [...held].flatMap(([symbol, count]) => (count > 0 ? [symbol] : [])).sort();
     }
 
-    return { ...view, requests, tick, queryClient, counts, heldSymbols };
+    return {
+        ...view,
+        requests,
+        tick,
+        queryClient,
+        counts,
+        heldSymbols,
+        dropConnection,
+        restoreConnection: openSockets
+    };
 }

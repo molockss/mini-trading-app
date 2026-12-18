@@ -248,7 +248,7 @@
     },
     "tour": {
         "breakTitle": "Cut the connection",
-        "breakBody": "Pause the price feed below. Prices dim, the app says it is reconnecting, then catches up.",
+        "breakBody": "Pause the price feed below. After about 12 seconds prices go grey and a strip says when they stopped. Resume and it catches up.",
         "languageTitle": "Switch to Arabic",
         "languageBody": "The whole layout mirrors. Prices and tickers stay left to right.",
         "searchTitle": "Search the market",
@@ -257,5 +257,12 @@
     "breakIt": {
         "title": "Break it",
         "body": "These switches break the price feed on purpose so you can see how the app recovers. Nothing here is real money."
+    },
+    "connection": {
+        "pausedAt": "Prices paused at {time}",
+        "offlineHint": "No internet connection",
+        "asOf": "As of {time}.",
+        "notLive": "Not live.",
+        "backLive": "Back live"
     }
 }

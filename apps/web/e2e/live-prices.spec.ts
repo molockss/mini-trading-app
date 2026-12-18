@@ -85,29 +85,29 @@ test('prices tick, every page admits a stalled feed, and the warning goes when i
     page,
     request
 }) => {
-    const connection = page.getByRole('main').getByRole('status');
+    const paused = page.getByText(/^Prices paused at /);
 
     await page.goto('/markets');
     await expect(page.getByRole('listitem').first()).toContainText(PRICE);
     await expect(page.getByRole('button', { name: /^Market open/ })).toBeVisible();
-    await expect(connection).toBeHidden();
+    await expect(paused).toBeHidden();
     await expectPricesToMove(page);
 
     await pauseFeed(request, true);
-    await expect(connection).toHaveText('Reconnecting', { timeout: SILENCE_BEFORE_RECONNECT_MS });
+    await expect(paused).toBeVisible({ timeout: SILENCE_BEFORE_RECONNECT_MS });
 
     await page.getByRole('link', { name: 'Home', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Portfolio value' })).toBeVisible();
     await page.waitForTimeout(NAVIGATION_SETTLE_MS);
-    await expect(connection).toHaveText('Reconnecting');
+    await expect(paused).toBeVisible();
 
     await page.getByRole('link', { name: 'Markets', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Top movers' })).toBeVisible();
     await page.waitForTimeout(NAVIGATION_SETTLE_MS);
-    await expect(connection).toHaveText('Reconnecting');
+    await expect(paused).toBeVisible();
 
     await pauseFeed(request, false);
-    await expect(connection).toBeHidden({ timeout: SILENCE_BEFORE_RECONNECT_MS });
+    await expect(paused).toBeHidden({ timeout: SILENCE_BEFORE_RECONNECT_MS });
     await expectPricesToMove(page);
 });
 

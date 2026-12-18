@@ -9,6 +9,7 @@ import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-nativ
 import { baselineLabelBox } from '@/lib/baselineLabel';
 import { chartAxis } from '@/lib/chartAxis';
 import { chartPath, nearestIndex } from '@/lib/chartPath';
+import { useIsStale } from '@/lib/stale';
 import { numeric, type, useTheme } from '@/lib/theme';
 import { Text } from './Text';
 
@@ -94,9 +95,10 @@ export function LineChart({
         baseline
     );
     const axis = chartAxis(points, period, locale, baseline);
-    const color = { up: palette.positive, down: palette.negative, flat: palette.textWeak }[
-        direction
-    ];
+    const stale = useIsStale();
+    const color = stale
+        ? palette.stale
+        : { up: palette.positive, down: palette.negative, flat: palette.textWeak }[direction];
     const index = active === null ? null : Math.min(active, points.length - 1);
     const focus = index === null ? undefined : path?.coords[index];
     const focusPoint = index === null ? undefined : points[index];
@@ -177,7 +179,14 @@ export function LineChart({
                                 />
                             </>
                         ) : (
-                            <Circle cx={width - 4} cy={path.lastY} r={4} fill={color} />
+                            <Circle
+                                cx={width - 4}
+                                cy={path.lastY}
+                                r={4}
+                                fill={stale ? palette.surface : color}
+                                stroke={color}
+                                strokeWidth={stale ? 2 : 0}
+                            />
                         )}
                     </Svg>
                 )}
