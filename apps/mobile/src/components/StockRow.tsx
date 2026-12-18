@@ -8,7 +8,6 @@ import { stockRowHeight } from '@/lib/listLabels';
 import { useRowPrice } from '@/lib/liveRows';
 import { type, useTextStart, useTheme } from '@/lib/theme';
 import { ChangeText } from './ChangeText';
-import { LogoTile } from './LogoTile';
 import { PriceText } from './PriceText';
 import { Sparkline } from './Sparkline';
 import { StarButton } from './StarButton';
@@ -42,7 +41,6 @@ export const StockRow = memo(function StockRow({ stock }: { stock: StockSummary 
                 }
                 style={({ pressed }) => [styles.main, { opacity: pressed ? 0.7 : 1 }]}
             >
-                <LogoTile symbol={stock.symbol} />
                 <View style={styles.name}>
                     <Text
                         numberOfLines={1}

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import StockListScreen from '@/app/stocks/list';
 import { marketStatus, stock, stockPage } from './fixtures';
@@ -61,5 +61,38 @@ it('keeps the loaded rows and carries on when the server no longer knows the cur
     expect(screen.queryByText('Try again')).toBeNull();
 
     scrollToEnd();
+    expect(await screen.findByRole('link', { name: /^Second, BBB/ })).toBeTruthy();
+});
+
+it('loads the next page once a refetch settles when the end was reached during it', async () => {
+    let release: (() => void) | undefined;
+    let firstPageRequests = 0;
+    const { requests, queryClient } = renderWithMarket(<StockListScreen />, {
+        respond: (path) => {
+            if (path === '/api/market') return marketStatus();
+            if (path.includes('cursor=one')) return second;
+            if (!path.startsWith('/api/stocks?')) return undefined;
+            firstPageRequests += 1;
+            if (firstPageRequests === 1) return first;
+            return new Promise((resolve) => {
+                release = () => resolve(first);
+            });
+        }
+    });
+    await screen.findByRole('link', { name: /^First, AAA/ });
+
+    let refetch: Promise<void> | undefined;
+    act(() => {
+        refetch = queryClient.refetchQueries();
+    });
+    await waitFor(() => expect(release).toBeDefined());
+    scrollToEnd();
+    expect(requests.some((path) => path.includes('cursor=one'))).toBe(false);
+
+    await act(async () => {
+        release!();
+        await refetch;
+    });
+
     expect(await screen.findByRole('link', { name: /^Second, BBB/ })).toBeTruthy();
 });

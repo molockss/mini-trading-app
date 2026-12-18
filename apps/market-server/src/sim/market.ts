@@ -41,6 +41,7 @@ const MOVE_PROBABILITY = 0.1;
 const STEP_MS = DAY_MS / INTRADAY_STEPS;
 const LAST_STEP = HISTORY_DAYS * INTRADAY_STEPS;
 const MAX_SAVED_ORDERS = 500;
+const SAVED_ORDER_TTL_MS = 10 * 60 * 1000;
 const MAX_CACHED_DAYS = 8;
 const DEMO_POSITIONS = [
     { symbol: 'AAPL', quantity: 30_000_000, costRatio: 0.82 },
@@ -74,6 +75,11 @@ interface Instrument {
     random: Random;
 }
 
+interface SavedOrder {
+    order: readonly Instrument[];
+    usedAt: number;
+}
+
 export interface MarketOptions {
     stocks: readonly StockSeed[];
     now?: () => number;
@@ -95,7 +101,7 @@ export interface PageRequest extends StockFilter {
 
 export class Market {
     private readonly instruments = new Map<string, Instrument>();
-    private readonly orders = new Map<string, readonly Instrument[]>();
+    private readonly orders = new Map<string, SavedOrder>();
     private readonly pathEndsAt: number;
     private readonly now: () => number;
     private readonly random: Random;
@@ -144,6 +150,7 @@ export class Market {
     stats() {
         let cachedDays = 0;
         for (const instrument of this.instruments.values()) cachedDays += instrument.paths.size;
+        this.forgetExpiredOrders();
         return { savedOrders: this.orders.size, cachedDays };
     }
 
@@ -181,7 +188,7 @@ export class Market {
 
     page({ cursor, limit, paged = true, ...filter }: PageRequest): StockPage | undefined {
         const [id = '', offset = ''] = cursor?.split(':') ?? [randomUUID(), '0'];
-        const order = cursor === undefined ? this.ranked(filter) : this.orders.get(id);
+        const order = cursor === undefined ? this.ranked(filter) : this.savedOrder(id);
         const start = Number(offset);
         if (!order || !Number.isInteger(start) || start < 0) return undefined;
 
@@ -357,10 +364,24 @@ export class Market {
     }
 
     private remember(id: string, order: readonly Instrument[]) {
+        this.forgetExpiredOrders();
         this.orders.delete(id);
-        this.orders.set(id, order);
+        this.orders.set(id, { order, usedAt: this.now() });
         if (this.orders.size > MAX_SAVED_ORDERS) {
             this.orders.delete(this.orders.keys().next().value!);
+        }
+    }
+
+    private savedOrder(id: string): readonly Instrument[] | undefined {
+        this.forgetExpiredOrders();
+        return this.orders.get(id)?.order;
+    }
+
+    private forgetExpiredOrders() {
+        const cutoff = this.now() - SAVED_ORDER_TTL_MS;
+        for (const [id, saved] of this.orders) {
+            if (saved.usedAt >= cutoff) return;
+            this.orders.delete(id);
         }
     }
 

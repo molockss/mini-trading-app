@@ -50,7 +50,6 @@ export function AppRoot() {
         const subscription = AppState.addEventListener('change', (state) => {
             if (state !== 'active') return idle.hidden();
             idle.visible();
-            marketClient.socket.retryNow();
         });
         return () => {
             subscription.remove();

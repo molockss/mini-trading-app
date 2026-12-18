@@ -306,6 +306,23 @@ describe('WebSocket', () => {
         socket.close();
     });
 
+    it('greets a new connection with a heartbeat, and says nothing while the feed is paused', async () => {
+        const greeted = await connect();
+        await greeted.until((message) => message.type === 'heartbeat');
+        expect(greeted.messages[0]).toMatchObject({ type: 'heartbeat', seq: 0 });
+        greeted.socket.close();
+
+        await http('/api/chaos', { method: 'POST', body: JSON.stringify({ feedPaused: true }) });
+        const paused = await connect();
+        paused.subscribe(['AAPL']);
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        expect(paused.messages).toEqual([]);
+
+        await http('/api/chaos', { method: 'POST', body: JSON.stringify({ feedPaused: false }) });
+        await paused.until((message) => message.type === 'heartbeat');
+        paused.socket.close();
+    });
+
     it('drops data frames when chaos asks, leaving a gap the heartbeat reveals', async () => {
         const { socket, frames, until, subscribe } = await connect();
         await http('/api/chaos', { method: 'POST', body: JSON.stringify({ dropRate: 1 }) });

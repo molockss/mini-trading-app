@@ -795,6 +795,27 @@ describe('cursors while prices move', () => {
         expect(market.page({ limit: 10, cursor: scroll })).toBeDefined();
     });
 
+    it('forgets a saved order ten minutes after its last use and keeps one that is still being read', () => {
+        const { market, advance } = createMarket({ stocks: createStocks(60) });
+        const abandoned = market.page({ limit: 10 })!.nextCursor!;
+        let reading = market.page({ limit: 10, sort: 'name' })!.nextCursor!;
+
+        for (let minute = 0; minute < 3; minute += 1) {
+            advance(4 * 60 * 1000);
+            reading = market.page({ limit: 10, cursor: reading })!.nextCursor!;
+        }
+
+        expect(market.stats().savedOrders).toBe(1);
+        expect(market.page({ limit: 10, cursor: abandoned })).toBeUndefined();
+        expect(market.page({ limit: 10, cursor: reading })).toBeDefined();
+
+        advance(10 * 60 * 1000);
+        expect(market.page({ limit: 10, cursor: reading })).toBeDefined();
+        advance(10 * 60 * 1000 + 1);
+        expect(market.page({ limit: 10, cursor: reading })).toBeUndefined();
+        expect(market.stats().savedOrders).toBe(0);
+    });
+
     it('saves no order for a result that fits on one page', () => {
         const { market } = liveMarket(150);
 

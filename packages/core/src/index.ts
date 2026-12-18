@@ -1,6 +1,7 @@
 export * from './api';
 export * from './chaos';
 export * from './client';
+export * from './bidi';
 export * from './contracts';
 export * from './listPreset';
 export * from './money';

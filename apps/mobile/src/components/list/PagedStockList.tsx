@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import { useRefresh } from '@/lib/hooks';
 import { stockRowHeight } from '@/lib/listLabels';
+import { useLoadAtEnd } from '@/lib/useLoadAtEnd';
 import { NoMatches } from '../search/NoMatches';
 import { Message } from '../States';
 import { StockList } from '../StockList';
@@ -16,6 +17,11 @@ export function PagedStockList({ preset }: { preset: ListPreset }) {
     const { fontScale } = useWindowDimensions();
     const list = useStockPages(listFilter(preset));
     const { refreshing, onRefresh } = useRefresh(list.refresh);
+    const onEndReached = useLoadAtEnd(
+        list.canLoadMore && !list.switching,
+        list.loadMore,
+        JSON.stringify(listFilter(preset))
+    );
 
     return (
         <>
@@ -32,9 +38,7 @@ export function PagedStockList({ preset }: { preset: ListPreset }) {
                 refreshing={refreshing}
                 onRefresh={onRefresh}
                 rowHeight={stockRowHeight(fontScale)}
-                onEndReached={() => {
-                    if (list.canLoadMore) list.loadMore();
-                }}
+                onEndReached={onEndReached}
                 footer={
                     <ListFooter
                         loadingMore={list.loadingMore}

@@ -12,10 +12,6 @@
         "name": "العربية",
         "switch": "Switch to Arabic"
     },
-    "theme": {
-        "toLight": "Switch to light theme",
-        "toDark": "Switch to dark theme"
-    },
     "meta": {
         "description": "Wealth grows here. Live stock prices, charts and a watchlist."
     },
@@ -23,9 +19,6 @@
         "value": "Portfolio value",
         "today": "today",
         "allTime": "All-time return",
-        "holdings": "Holdings",
-        "count": "{count} stocks",
-        "movers": "Top movers",
         "putIn": "You put in",
         "previousClose": "Previous close",
         "chartLabel": "Portfolio value, {period}",
@@ -35,18 +28,18 @@
         "firstStepAction": "Browse companies",
         "nothingInvested": "Nothing invested yet",
         "youFollow": "You follow",
-        "starHint": "Tap a star to follow a company. No money moves."
+        "starHint": "Tap a star to follow a company. No money moves.",
+        "closedNote": "Markets open {time}. This is where you finished the last session."
     },
     "holdings": {
-        "title": "Your holdings",
         "browse": "Browse markets",
         "shares": "{count} shares",
-        "empty": "No holdings yet",
         "rowLabel": "{name}, {shares}, {value}",
         "share": "{count} share",
         "heading": "Holdings",
         "companies": "{count} companies",
-        "todayColumn": "Today"
+        "todayColumn": "Today",
+        "lastSessionColumn": "Last session"
     },
     "position": {
         "title": "Your position",
@@ -56,16 +49,12 @@
         "summaryOne": "{count} share at an average of {price}"
     },
     "status": {
-        "simulated": "Simulated market",
         "offline": "Offline",
         "connecting": "Connecting",
         "live": "Live",
         "reconnecting": "Reconnecting"
     },
     "list": {
-        "tabAll": "All",
-        "shown": "Stocks shown",
-        "all": "All stocks",
         "search": "Search stocks",
         "searchPlaceholder": "Search name or ticker",
         "name": "Name",
@@ -73,9 +62,7 @@
         "price": "Price",
         "change": "Change",
         "loading": "Loading stocks",
-        "noMatches": "No matches",
         "noMatchesFor": "Nothing matches \"{query}\".",
-        "clearSearch": "Clear search",
         "none": "No stocks to show",
         "rowLabel": "{name}, {symbol}, {price}, {change}",
         "count": "{count} stocks",
@@ -160,7 +147,6 @@
         "system": "System",
         "light": "Light",
         "dark": "Dark",
-        "developer": "Developer",
         "server": "Server",
         "connection": "Connection",
         "version": "Version",
@@ -187,7 +173,8 @@
         "hoursClose": "Close",
         "daysHours": "{days}d {hours}h",
         "opensAt": "opens {time}",
-        "closesAt": "closes {time}"
+        "closesAt": "closes {time}",
+        "simulatedShort": "simulated session"
     },
     "currency": {
         "approx": "≈ {amount}",
@@ -234,7 +221,8 @@
         "cancel": "Cancel",
         "gainersAtClose": "No stock finished up in the last session.",
         "losersAtClose": "No stock finished down in the last session.",
-        "didYouMean": "Did you mean {name}?"
+        "didYouMean": "Did you mean {name}?",
+        "suggestedClosed": "Most traded last session, to start with"
     },
     "explain": {
         "previousClose": "The price at the end of the last trading day. Today's change is measured from it.",
@@ -251,5 +239,23 @@
             "yearRange": "52-week range",
             "volume": "volume"
         }
+    },
+    "note": {
+        "title": "A note from the developer",
+        "p1": "Thanks for opening this. I built Numo for someone in the UAE who follows US stocks, which means the market is closed for most of their day. So the closed state got as much care as the live one.",
+        "p2": "If you have five minutes, these three things show the most.",
+        "sign": "Osman"
+    },
+    "tour": {
+        "breakTitle": "Cut the connection",
+        "breakBody": "Pause the price feed below. Prices dim, the app says it is reconnecting, then catches up.",
+        "languageTitle": "Switch to Arabic",
+        "languageBody": "The whole layout mirrors. Prices and tickers stay left to right.",
+        "searchTitle": "Search the market",
+        "searchBody": "Type “ap”, then try a typo. Start the server with pnpm dev:scale to search 5,000 stocks."
+    },
+    "breakIt": {
+        "title": "Break it",
+        "body": "These switches break the price feed on purpose so you can see how the app recovers. Nothing here is real money."
     }
 }

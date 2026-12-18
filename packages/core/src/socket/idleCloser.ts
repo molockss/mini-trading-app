@@ -4,34 +4,44 @@ export interface IdleCloserOptions {
     delayMs?: number;
 }
 
+type ClosableSocket = Pick<MarketSocket, 'close' | 'retryNow' | 'getStatus' | 'subscribeStatus'>;
+
 export function createIdleCloser(
-    client: { socket: Pick<MarketSocket, 'close' | 'retryNow'> },
+    { socket }: { socket: ClosableSocket },
     { delayMs = 30_000 }: IdleCloserOptions = {}
 ) {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let closed = false;
+    let isHidden = false;
 
     function cancel() {
         clearTimeout(timer);
         timer = undefined;
     }
 
+    function closeLater() {
+        if (!isHidden || timer !== undefined || socket.getStatus() === 'idle') return;
+        timer = setTimeout(() => {
+            timer = undefined;
+            socket.close();
+        }, delayMs);
+    }
+
+    const stopWatching = socket.subscribeStatus(closeLater);
+
     return {
         hidden() {
-            if (timer !== undefined || closed) return;
-            timer = setTimeout(() => {
-                timer = undefined;
-                closed = true;
-                client.socket.close();
-            }, delayMs);
+            isHidden = true;
+            closeLater();
         },
         visible() {
+            isHidden = false;
             cancel();
-            if (!closed) return;
-            closed = false;
-            client.socket.retryNow();
+            socket.retryNow();
         },
-        dispose: cancel
+        dispose() {
+            cancel();
+            stopWatching();
+        }
     };
 }
 

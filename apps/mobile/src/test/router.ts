@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { vi } from 'vitest';
 
 export const router = {
@@ -13,6 +14,19 @@ export function useLocalSearchParams() {
     return {};
 }
 
+let focused = true;
+const watchers = new Set<() => void>();
+
+export function setFocused(next: boolean) {
+    focused = next;
+    watchers.forEach((notify) => notify());
+}
+
+function watchFocus(notify: () => void) {
+    watchers.add(notify);
+    return () => watchers.delete(notify);
+}
+
 export function useIsFocused() {
-    return true;
+    return useSyncExternalStore(watchFocus, () => focused);
 }

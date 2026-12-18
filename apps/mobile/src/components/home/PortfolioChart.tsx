@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { LineChart } from '../LineChart';
 import { Message } from '../States';
 
-const HEIGHT = 150;
+const HEIGHT = 160;
 
 export function PortfolioChart({ chart }: { chart: ReturnType<typeof usePortfolioSeries> }) {
     const t = useTranslate();
@@ -33,6 +33,7 @@ export function PortfolioChart({ chart }: { chart: ReturnType<typeof usePortfoli
             label={t('portfolio.chartLabel', { period: t(`period.${series.period}.change`) })}
             height={HEIGHT}
             flatFill
+            edgeInset={16}
             {...(series.period === DEFAULT_PERIOD
                 ? { baseline: series.base, baselineLabel: t('portfolio.previousClose') }
                 : {})}

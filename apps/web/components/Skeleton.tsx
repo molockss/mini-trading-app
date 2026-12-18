@@ -22,7 +22,6 @@ export function StockListSkeleton({ rows = 8, more }: { rows?: number; more?: bo
                     key={index}
                     className="flex h-16 items-center gap-3 border-b border-border px-4 last:border-b-0 lg:h-14"
                 >
-                    <Skeleton className="size-10 rounded-md" />
                     <div className="flex flex-1 flex-col gap-2">
                         <Skeleton className="h-4 w-30" />
                         <Skeleton className="h-3 w-14" />

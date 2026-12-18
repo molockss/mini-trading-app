@@ -18,14 +18,13 @@ import {
     useTranslate
 } from '@trading/core/react';
 import { radii } from '@trading/tokens';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChangeText } from '@/components/ChangeText';
 import { ExplainLabel } from '@/components/ExplainLabel';
 import { LineChart } from '@/components/LineChart';
-import { LogoTile } from '@/components/LogoTile';
 import { PeriodSelector } from '@/components/PeriodSelector';
 import { PositionCard } from '@/components/PositionCard';
 import { PriceText } from '@/components/PriceText';
@@ -66,7 +65,6 @@ function Detail({ stock }: { stock: StockDetail }) {
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 16 }]}>
             <View style={card}>
                 <View style={styles.head}>
-                    <LogoTile symbol={stock.symbol} size={48} />
                     <View style={styles.name}>
                         <Text
                             accessibilityRole="header"
@@ -166,10 +164,10 @@ export default function StockScreen() {
             {listable && stock.isPending && <SkeletonRows rows={4} />}
             {(stock.isError || !listable) && (
                 <Message
+                    prominent
                     title={missing ? t('detail.notListed', { symbol }) : t('detail.stockFailed')}
-                    {...(missing
-                        ? {}
-                        : { actionLabel: t('error.retry'), onAction: () => void stock.refetch() })}
+                    actionLabel={t(missing ? 'holdings.browse' : 'error.retry')}
+                    onAction={() => (missing ? router.navigate('/markets') : void stock.refetch())}
                 />
             )}
             {stock.data && <Detail stock={stock.data} />}

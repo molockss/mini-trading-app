@@ -12,12 +12,14 @@ import { StockList } from '@/components/StockList';
 import { useRefresh } from '@/lib/hooks';
 import { fonts, tabular, type, useTextStart, useTheme } from '@/lib/theme';
 import { useHoldings } from '@/lib/useHoldings';
+import { useMarket } from '@/lib/useMarket';
 import { Text } from '@/components/Text';
 
 export default function HomeScreen() {
     const palette = useTheme();
     const t = useTranslate();
     const textStart = useTextStart();
+    const closed = useMarket()?.status === 'closed';
     const portfolio = useHoldings();
     const { holdings } = portfolio;
     const held = useMemo(
@@ -71,7 +73,11 @@ export default function HomeScreen() {
                                     {t('holdings.companies', { count: holdings.length })}
                                 </Text>
                                 <Text style={[type('caption'), { color: palette.textWeak }]}>
-                                    {t('holdings.todayColumn')}
+                                    {t(
+                                        closed
+                                            ? 'holdings.lastSessionColumn'
+                                            : 'holdings.todayColumn'
+                                    )}
                                 </Text>
                             </View>
                         </>

@@ -112,4 +112,33 @@ describe('baselineLabelBox', () => {
             102
         );
     });
+
+    it('stays out of the bands kept for the high and low labels', () => {
+        const high = baselineLabelBox(
+            {
+                ...size,
+                band: 22,
+                baselineY: 30,
+                coords: [
+                    [0, 120],
+                    [300, 120]
+                ]
+            },
+            label
+        );
+        expect(high.top).toBe(32);
+        const low = baselineLabelBox(
+            {
+                ...size,
+                band: 22,
+                baselineY: 126,
+                coords: [
+                    [0, 40],
+                    [300, 40]
+                ]
+            },
+            label
+        );
+        expect(low.top).toBe(108);
+    });
 });

@@ -1,14 +1,12 @@
 import type { Holding, StockSummary } from '@trading/core';
-import { MICRO_SHARES, formatPrice, formatQuantity, positionOf } from '@trading/core';
+import { formatPrice, formatQuantity, isolate, MICRO_SHARES, positionOf } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { memo } from 'react';
-import { isolate } from '@/lib/bidi';
 import { useRowPrice } from '@/lib/liveRows';
 import { numeric, tabular, type, usePriceColor, useTextStart, useTheme } from '@/lib/theme';
 import { ChangeText } from './ChangeText';
-import { LogoTile } from './LogoTile';
 import { Text } from './Text';
 
 interface HoldingRowProps {
@@ -43,12 +41,14 @@ export const HoldingRow = memo(function HoldingRow({ holding, stock }: HoldingRo
                 { borderBottomColor: palette.border, opacity: pressed ? 0.7 : 1 }
             ]}
         >
-            <LogoTile symbol={stock.symbol} />
             <View style={styles.name}>
                 <Text numberOfLines={1} style={[type('body'), textStart, { color: palette.text }]}>
                     {stock.name}
                 </Text>
-                <Text style={[type('caption'), tabular, textStart, { color: palette.textWeak }]}>
+                <Text
+                    numberOfLines={1}
+                    style={[type('caption'), tabular, textStart, { color: palette.textWeak }]}
+                >
                     {shares} · {isolate(formatPrice(price))}
                 </Text>
             </View>

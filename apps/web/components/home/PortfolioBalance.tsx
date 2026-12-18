@@ -2,8 +2,10 @@
 
 import type { Period, PriceChange } from '@trading/core';
 import { DEFAULT_PERIOD, formatAed, formatPrice } from '@trading/core';
-import { useConnectionStatus, useTranslate } from '@trading/core/react';
+import { useConnectionStatus, useLocale, useTranslate } from '@trading/core/react';
 import { cn } from '@/lib/cn';
+import { sessionClock } from '@/lib/sessionClock';
+import { useCurrentMinute } from '@/lib/useCurrentMinute';
 import { useMarketSession } from '@/lib/useMarketSession';
 import { ChangePill } from '../ChangePill';
 import { StatusChips } from '../StatusChips';
@@ -21,7 +23,10 @@ export function PortfolioBalance({
 }: PortfolioBalanceProps) {
     const t = useTranslate();
     const stale = useConnectionStatus() === 'reconnecting';
-    const closed = useMarketSession()?.status === 'closed';
+    const market = useMarketSession();
+    const minute = useCurrentMinute();
+    const locale = useLocale();
+    const closed = market?.status === 'closed';
 
     return (
         <div>
@@ -57,6 +62,14 @@ export function PortfolioBalance({
             ) : (
                 <p className="mt-2 text-[14px] leading-5 text-text-weak">
                     {t('portfolio.nothingInvested')}
+                </p>
+            )}
+            {market && closed && (
+                <p className="mt-1 min-h-5 text-[13px] leading-5 text-text-weak">
+                    {minute !== undefined &&
+                        t('portfolio.closedNote', {
+                            time: sessionClock(locale, market.opensAt, minute)
+                        })}
                 </p>
             )}
         </div>

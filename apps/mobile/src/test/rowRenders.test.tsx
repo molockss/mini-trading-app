@@ -1,4 +1,6 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import type { StockSummary } from '@trading/core';
+import type * as LiveRows from '@/lib/liveRows';
 import { expect, it, vi } from 'vitest';
 import HomeScreen from '@/app/(tabs)/index';
 import WatchlistScreen from '@/app/(tabs)/watchlist';
@@ -7,12 +9,16 @@ import { renderWithMarket } from './renderWithMarket';
 
 const renders = new Map<string, number>();
 
-vi.mock('@/components/LogoTile', () => ({
-    LogoTile: ({ symbol }: { symbol: string }) => {
-        renders.set(symbol, (renders.get(symbol) ?? 0) + 1);
-        return null;
-    }
-}));
+vi.mock('@/lib/liveRows', async (original) => {
+    const actual = await original<typeof LiveRows>();
+    return {
+        ...actual,
+        useRowPrice: (row: StockSummary) => {
+            renders.set(row.symbol, (renders.get(row.symbol) ?? 0) + 1);
+            return actual.useRowPrice(row);
+        }
+    };
+});
 
 const apple = stock({ symbol: 'AAPL', name: 'Apple', price: 20_000 });
 const nvidia = stock({ symbol: 'NVDA', name: 'NVIDIA', price: 10_000 });
@@ -42,19 +48,21 @@ function rendersAfterTick(tick: (symbol: string, price: number, ts: number) => v
 }
 
 it('re-renders only the holding whose price ticked', async () => {
-    const { tick } = renderWithMarket(<HomeScreen />, { respond });
+    const { tick, queryClient } = renderWithMarket(<HomeScreen />, { respond });
     await screen.findByRole('link', { name: 'NVIDIA, 1 share, $100.00' });
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 
     expect(rendersAfterTick(tick)).toEqual({ apple: 0, nvidia: 1 });
     expect(screen.getByRole('link', { name: 'NVIDIA, 1 share, $110.00' })).toBeTruthy();
 });
 
 it('re-renders only the stock row whose price ticked', async () => {
-    const { tick } = renderWithMarket(<WatchlistScreen />, {
+    const { tick, queryClient } = renderWithMarket(<WatchlistScreen />, {
         respond,
         watchlist: ['AAPL', 'NVDA']
     });
     await screen.findByRole('link', { name: /^NVIDIA, NVDA, \$100.00/ });
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 
     expect(rendersAfterTick(tick)).toEqual({ apple: 0, nvidia: 1 });
     expect(screen.getByRole('link', { name: /^NVIDIA, NVDA, \$110.00/ })).toBeTruthy();

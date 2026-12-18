@@ -50,7 +50,7 @@ export default async function StockPage({ params }: StockPageProps) {
                     />
                 </Suspense>
             ) : (
-                <PageLoadError />
+                <PageLoadError message={t('detail.stockFailed')} />
             )}
         </>
     );

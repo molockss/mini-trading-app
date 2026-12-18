@@ -4,7 +4,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "CHAOS=1 ALWAYS_OPEN=1 tsx watch src/index.ts",
+        "dev": "CHAOS=${CHAOS:-1} ALWAYS_OPEN=${ALWAYS_OPEN:-1} tsx watch src/index.ts",
         "start": "tsx src/index.ts",
         "bench": "tsx src/frameValidation.bench.ts",
         "lint": "eslint . --max-warnings 0",

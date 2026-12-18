@@ -1,15 +1,14 @@
 'use client';
 
 import type { Direction, LiveQuote, Period, PricePoint } from '@trading/core';
-import { DEFAULT_PERIOD, PERIODS, formatPrice, toDecimal, toMinorUnits } from '@trading/core';
+import { DEFAULT_PERIOD, formatPrice, toDecimal, toMinorUnits } from '@trading/core';
 import { colors, withAlpha } from '@trading/tokens';
 import type { IChartApi, IPriceLine, ISeriesApi, Time, UTCTimestamp } from 'lightweight-charts';
 import { AreaSeries, ColorType, LineStyle, createChart } from 'lightweight-charts';
 import { useLocale } from '@trading/core/react';
-import type { Locale } from '@trading/translations';
-import { dateLocale } from '@trading/translations';
 import { useEffect, useRef, useState } from 'react';
 import { chartSeries } from '@/lib/chartSeries';
+import { axisTime, tooltipTime } from '@/lib/chartTime';
 import { cn } from '@/lib/cn';
 import { useResolvedTheme } from '@/lib/theme';
 
@@ -35,44 +34,6 @@ interface Overlay {
     y: number;
     baselineY: number | null;
 }
-
-type Formatters = Record<Period, Intl.DateTimeFormat>;
-
-type FormatterOptions = Record<Period, Intl.DateTimeFormatOptions>;
-
-function formatters(options: FormatterOptions): (locale: Locale) => Formatters {
-    const cache = new Map<Locale, Formatters>();
-    return (locale) => {
-        const cached = cache.get(locale);
-        if (cached) return cached;
-        const built = Object.fromEntries(
-            PERIODS.map((period) => [
-                period,
-                new Intl.DateTimeFormat(dateLocale(locale), options[period])
-            ])
-        ) as Formatters;
-        cache.set(locale, built);
-        return built;
-    };
-}
-
-const tooltipTime = formatters({
-    '1D': { hour: 'numeric', minute: '2-digit' },
-    '1W': { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' },
-    '1M': { weekday: 'short', day: 'numeric', month: 'short' },
-    '3M': { day: 'numeric', month: 'short' },
-    '1Y': { day: 'numeric', month: 'short', year: 'numeric' },
-    ALL: { day: 'numeric', month: 'short', year: 'numeric' }
-});
-
-const axisTime = formatters({
-    '1D': { hour: 'numeric' },
-    '1W': { weekday: 'short' },
-    '1M': { day: 'numeric', month: 'short' },
-    '3M': { day: 'numeric', month: 'short' },
-    '1Y': { month: 'short' },
-    ALL: { year: 'numeric' }
-});
 
 const TOOLTIP_WIDTH = 168;
 const LINE_COLOR = { up: 'positive', down: 'negative', flat: 'textWeak' } as const;
@@ -114,7 +75,7 @@ export function PriceChart({
                 attributionLogo: false
             },
             grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-            rightPriceScale: { borderVisible: false },
+            rightPriceScale: { borderVisible: false, ensureEdgeTickMarksVisible: true },
             timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true },
             crosshair: {
                 horzLine: { visible: false, labelVisible: false },
@@ -188,7 +149,7 @@ export function PriceChart({
         chart.current.applyOptions({
             timeScale: {
                 tickMarkFormatter: (time: Time) =>
-                    typeof time === 'number' ? axisTime(locale)[period].format(time * 1000) : ''
+                    typeof time === 'number' ? axisTime(locale, period, time) : ''
             }
         });
         chart.current.timeScale().fitContent();
@@ -275,7 +236,7 @@ export function PriceChart({
                         {formatPrice(tooltip.price)}
                     </div>
                     <div className="text-[12px] leading-4 text-text-weak">
-                        {tooltipTime(locale)[period].format(tooltip.time * 1000)}
+                        {tooltipTime(locale, period, tooltip.time)}
                     </div>
                 </div>
             )}

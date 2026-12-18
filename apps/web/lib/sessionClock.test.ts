@@ -36,4 +36,15 @@ describe('sessionClock', () => {
 
         expect(plain).toBe('تفتح 6:30 م');
     });
+
+    it('names a simulated session instead of inventing a closing time', () => {
+        const text = nextSessionChange(
+            marketStatus({ status: 'open', simulated: true }),
+            BEFORE_OPEN,
+            'en',
+            createTranslator('en')
+        );
+
+        expect(text).toBe('simulated session');
+    });
 });

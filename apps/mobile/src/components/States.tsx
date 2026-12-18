@@ -11,12 +11,28 @@ interface MessageProps {
     actionLabel?: string;
     onAction?: () => void;
     icon?: ReactNode;
+    prominent?: boolean;
 }
 
-export function Message({ title, description, actionLabel, onAction, icon }: MessageProps) {
+export function Message({
+    title,
+    description,
+    actionLabel,
+    onAction,
+    icon,
+    prominent = false
+}: MessageProps) {
     const palette = useTheme();
     return (
-        <View style={styles.message}>
+        <View
+            style={[
+                styles.message,
+                prominent && [
+                    styles.card,
+                    { backgroundColor: palette.surface, borderColor: palette.border }
+                ]
+            ]}
+        >
             {icon}
             <Text style={[type('bodyStrong'), styles.center, { color: palette.text }]}>
                 {title}
@@ -30,9 +46,20 @@ export function Message({ title, description, actionLabel, onAction, icon }: Mes
                 <Pressable
                     accessibilityRole="button"
                     onPress={onAction}
-                    style={({ pressed }) => [styles.action, { opacity: pressed ? 0.6 : 1 }]}
+                    style={({ pressed }) => [
+                        styles.action,
+                        prominent && [styles.button, { backgroundColor: palette.brand }],
+                        { opacity: pressed ? 0.6 : 1 }
+                    ]}
                 >
-                    <Text style={[type('label'), { color: palette.primary }]}>{actionLabel}</Text>
+                    <Text
+                        style={[
+                            type('label'),
+                            { color: prominent ? palette.brandForeground : palette.primary }
+                        ]}
+                    >
+                        {actionLabel}
+                    </Text>
                 </Pressable>
             )}
         </View>
@@ -54,7 +81,6 @@ export function SkeletonRows({ rows = 8, label }: { rows?: number; label?: strin
         <View accessible accessibilityLabel={label ?? t('list.loading')}>
             {Array.from({ length: rows }, (_, index) => (
                 <View key={index} style={styles.skeletonRow}>
-                    <View style={[styles.tile, block]} />
                     <View style={styles.lines}>
                         <View style={[styles.line, block, { width: 120 }]} />
                         <View style={[styles.line, block, { width: 56, height: 12 }]} />
@@ -68,16 +94,23 @@ export function SkeletonRows({ rows = 8, label }: { rows?: number; label?: strin
 
 const styles = StyleSheet.create({
     message: { alignItems: 'center', gap: 8, paddingVertical: 48, paddingHorizontal: 32 },
+    card: {
+        margin: 16,
+        paddingVertical: 32,
+        paddingHorizontal: 24,
+        borderRadius: radii.lg,
+        borderWidth: StyleSheet.hairlineWidth
+    },
+    button: { marginTop: 8, paddingHorizontal: 24, borderRadius: radii.full },
     center: { textAlign: 'center' },
     action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
     skeletonRow: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        height: 64,
+        height: 68,
         paddingHorizontal: 16
     },
-    tile: { width: 40, height: 40, borderRadius: radii.md },
     lines: { flex: 1, gap: 8 },
     line: { height: 16, borderRadius: radii.sm },
     note: { textAlign: 'center', paddingVertical: 20, paddingHorizontal: 24 }

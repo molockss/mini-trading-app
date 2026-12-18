@@ -20,6 +20,7 @@ class FakeSocket implements SocketLike {
     open() {
         this.readyState = 1;
         this.onopen?.(undefined as never);
+        this.onmessage?.({ data: JSON.stringify({ type: 'heartbeat', seq: 0, ts: 0 }) });
     }
 }
 
@@ -92,6 +93,52 @@ describe('idle closer', () => {
         expect(sockets[1]!.sent).toEqual([{ type: 'subscribe', symbols: ['AAPL', 'MSFT'] }]);
         expect(socket.getStatus()).toBe('live');
         expect(resyncs).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens one connection, sends one subscribe frame and resyncs once however often the return is announced', () => {
+        const { socket, sockets, resyncs, idle } = setup();
+        idle.hidden();
+        vi.advanceTimersByTime(30_000);
+
+        idle.visible();
+        socket.retryNow();
+        idle.visible();
+        expect(socket.getStatus()).toBe('connecting');
+        sockets[1]!.open();
+        socket.retryNow();
+
+        expect(sockets).toHaveLength(2);
+        expect(sockets[1]!.sent).toEqual([{ type: 'subscribe', symbols: ['AAPL', 'MSFT'] }]);
+        expect(resyncs).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes again when something subscribes while the app is still hidden', async () => {
+        const { socket, sockets, idle } = setup();
+        idle.hidden();
+        vi.advanceTimersByTime(30_000);
+
+        socket.subscribe('KO');
+        sockets[1]!.open();
+        await Promise.resolve();
+        expect(socket.getStatus()).toBe('live');
+        vi.advanceTimersByTime(29_999);
+        expect(sockets[1]!.readyState).toBe(1);
+        vi.advanceTimersByTime(1);
+
+        expect(sockets[1]!.readyState).toBe(3);
+        expect(socket.getStatus()).toBe('idle');
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('retries a dropped connection at once when the app is seen again before the delay', () => {
+        const { socket, sockets, idle } = setup();
+        idle.hidden();
+        sockets[0]!.onclose?.(undefined as never);
+        expect(socket.getStatus()).toBe('reconnecting');
+
+        idle.visible();
+
+        expect(sockets).toHaveLength(2);
     });
 
     it('closes again the next time the app is hidden for long enough', () => {

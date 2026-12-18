@@ -8,6 +8,7 @@ interface Size {
 interface Chart extends Size {
     coords: readonly Coord[];
     baselineY: number;
+    band?: number;
 }
 
 export interface LabelBox {
@@ -38,6 +39,7 @@ function crosses(coords: readonly Coord[], box: LabelBox, label: Size): boolean 
 }
 
 export function baselineLabelBox(chart: Chart, label: Size): LabelBox {
+    const band = chart.band ?? 0;
     const above = chart.baselineY - label.height - GAP;
     const below = chart.baselineY + GAP;
     const end = chart.width - INSET - label.width;
@@ -46,10 +48,13 @@ export function baselineLabelBox(chart: Chart, label: Size): LabelBox {
         { left: end, top: below },
         { left: INSET, top: above },
         { left: INSET, top: below }
-    ].filter((box) => box.top >= 0 && box.top + label.height <= chart.height);
+    ].filter((box) => box.top >= band && box.top + label.height <= chart.height - band);
 
     return (
         candidates.find((box) => !crosses(chart.coords, box, label)) ??
-        candidates[0] ?? { left: end, top: Math.max(0, above) }
+        candidates[0] ?? {
+            left: end,
+            top: Math.min(Math.max(band, above), chart.height - band - label.height)
+        }
     );
 }

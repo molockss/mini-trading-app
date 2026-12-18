@@ -120,24 +120,6 @@
             center / contain no-repeat;
     }
 
-    .logo-tile {
-        background-color: hsl(var(--tile-hue) 70% 91%);
-        color: hsl(var(--tile-hue) 65% 26%);
-    }
-
-    @media (prefers-color-scheme: dark) {
-        :root:not([data-theme='light']) .logo-tile {
-            background-color: hsl(var(--tile-hue) 38% 22%);
-            color: hsl(var(--tile-hue) 80% 82%);
-        }
-    }
-
-    :root[data-theme='dark'] .logo-tile,
-    .on-brand .logo-tile {
-        background-color: hsl(var(--tile-hue) 38% 22%);
-        color: hsl(var(--tile-hue) 80% 82%);
-    }
-
     .on-brand {
         color: var(--text);
     }

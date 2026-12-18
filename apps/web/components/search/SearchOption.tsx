@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import { stockHref } from '@/lib/listPreset';
 import { ChangePill } from '../ChangePill';
-import { LogoTile } from '../LogoTile';
 import { PriceText } from '../PriceText';
 
 interface SearchOptionProps {
@@ -34,7 +33,6 @@ export function SearchOption({ id, stock, selected, onOpen }: SearchOptionProps)
                 { 'bg-surface-sunken': selected }
             )}
         >
-            <LogoTile symbol={stock.symbol} className="size-9" />
             <span className="min-w-0 flex-1">
                 <span className="block text-[16px] leading-6 font-semibold">{stock.symbol}</span>
                 <span

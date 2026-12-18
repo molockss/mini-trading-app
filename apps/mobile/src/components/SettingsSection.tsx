@@ -7,11 +7,12 @@ import { Text } from './Text';
 
 interface SettingsSectionProps {
     label: string;
+    intro?: string;
     hint?: string;
     children: ReactNode;
 }
 
-export function SettingsSection({ label, hint, children }: SettingsSectionProps) {
+export function SettingsSection({ label, intro, hint, children }: SettingsSectionProps) {
     const palette = useTheme();
     const textStart = useTextStart();
 
@@ -23,6 +24,13 @@ export function SettingsSection({ label, hint, children }: SettingsSectionProps)
             >
                 {label}
             </Text>
+            {intro !== undefined && (
+                <Text
+                    style={[type('caption'), styles.label, textStart, { color: palette.textWeak }]}
+                >
+                    {intro}
+                </Text>
+            )}
             <View
                 style={[
                     styles.group,

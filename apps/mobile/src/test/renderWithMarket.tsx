@@ -60,6 +60,7 @@ export function renderWithMarket(
                 onerror: null
             };
             sockets.push(fake);
+            queueMicrotask(() => openSockets());
             return fake;
         }
     });
@@ -69,9 +70,24 @@ export function renderWithMarket(
             stored = [...symbols];
         }
     };
+    const held = new Map<string, number>();
+    const counts = { subscribed: 0, released: 0 };
+    const countedSocket: MarketClient['socket'] = {
+        ...socket,
+        subscribe: (symbol) => {
+            counts.subscribed += 1;
+            held.set(symbol, (held.get(symbol) ?? 0) + 1);
+            const release = socket.subscribe(symbol);
+            return () => {
+                counts.released += 1;
+                held.set(symbol, held.get(symbol)! - 1);
+                release();
+            };
+        }
+    };
     const client: MarketClient = {
         api,
-        socket,
+        socket: countedSocket,
         quotes,
         watchlist: createWatchlistStore(storage),
         recentSearches: createRecentSearchesStore({
@@ -80,7 +96,8 @@ export function renderWithMarket(
                 recentlyOpened = [...symbols];
             }
         }),
-        onResync: () => () => undefined
+        onResync: () => () => undefined,
+        close: socket.close
     };
 
     const view = render(
@@ -91,12 +108,18 @@ export function renderWithMarket(
         </QueryClientProvider>
     );
 
-    act(() => {
-        for (const wire of sockets) {
-            wire.readyState = OPEN;
-            wire.onopen?.(undefined as never);
-        }
-    });
+    function openSockets() {
+        act(() => {
+            for (const wire of sockets) {
+                if (wire.readyState === OPEN) continue;
+                wire.readyState = OPEN;
+                wire.onopen?.(undefined as never);
+                wire.onmessage?.({ data: JSON.stringify({ type: 'heartbeat', seq: 0, ts: 0 }) });
+            }
+        });
+    }
+
+    openSockets();
 
     let seq = 0;
 
@@ -111,5 +134,9 @@ export function renderWithMarket(
         });
     }
 
-    return { ...view, requests, tick };
+    function heldSymbols() {
+        return [...held].flatMap(([symbol, count]) => (count > 0 ? [symbol] : [])).sort();
+    }
+
+    return { ...view, requests, tick, queryClient, counts, heldSymbols };
 }

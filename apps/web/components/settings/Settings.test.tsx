@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setNewInvestorPreview } from '@/app/actions';
 import { renderWithMarket } from '@/test/renderWithMarket';
 import { AppearanceSettings } from './AppearanceSettings';
+import { DeveloperNote } from './DeveloperNote';
 import { DeveloperSettings } from './DeveloperSettings';
 import { LanguageSettings } from './LanguageSettings';
 import { PreviewSettings } from './PreviewSettings';
@@ -51,6 +52,34 @@ afterEach(() => {
 });
 
 describe('Settings', () => {
+    it('opens with a note whose three rows lead to Break it, the other language and the markets', async () => {
+        chaosServer(true);
+        const user = userEvent.setup();
+        renderWithMarket(
+            <>
+                <DeveloperNote />
+                <DeveloperSettings />
+            </>
+        );
+
+        expect(screen.getByRole('heading', { name: 'A note from the developer' })).toBeVisible();
+        expect(screen.getByText('Osman')).toBeVisible();
+        const breakIt = screen.getByRole('link', { name: /^Cut the connection/ });
+        expect(breakIt).toHaveAttribute('href', '#break-it');
+        await user.click(breakIt);
+        const section = screen.getByRole('region', { name: 'Break it' });
+        expect(section).toHaveAttribute('id', 'break-it');
+        expect(section).toHaveFocus();
+        expect(screen.getByText(/break the price feed on purpose/)).toBeVisible();
+
+        const language = screen.getByRole('button', { name: /^Switch to Arabic/ });
+        expect(language.closest('form')).toHaveFormValues({ locale: 'ar' });
+        expect(screen.getByRole('link', { name: /^Search the market/ })).toHaveAttribute(
+            'href',
+            '/markets'
+        );
+    });
+
     it('marks the language in use and offers the other in its own script', () => {
         renderWithMarket(<LanguageSettings locale="ar" />, { locale: 'ar' });
 

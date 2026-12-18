@@ -1,7 +1,10 @@
 import { useLocale, useTranslate } from '@trading/core/react';
 import { LOCALES, createTranslator, otherLocale } from '@trading/translations';
+import type { ComponentRef } from 'react';
+import { useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DeveloperNote } from '@/components/DeveloperNote';
 import { DeveloperSettings } from '@/components/DeveloperSettings';
 import { SettingsRow } from '@/components/SettingsRow';
 import { SettingsSection } from '@/components/SettingsSection';
@@ -19,13 +22,24 @@ export default function SettingsScreen() {
     const appearance = useAppearance();
     const newInvestor = useNewInvestor();
     const insets = useSafeAreaInsets();
+    const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+    const breakItTop = useRef(0);
 
     return (
         <View style={styles.screen}>
             <StackHeader title={t('settings.title')} />
             <ScrollView
+                ref={scroll}
                 contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
             >
+                <DeveloperNote
+                    {...(__DEV__
+                        ? {
+                              onShowBreakIt: () =>
+                                  scroll.current?.scrollTo({ y: breakItTop.current })
+                          }
+                        : {})}
+                />
                 <SettingsSection label={t('settings.language')}>
                     {LOCALES.map((option) => (
                         <SettingsRow
@@ -53,7 +67,15 @@ export default function SettingsScreen() {
                         onToggle={setNewInvestor}
                     />
                 </SettingsSection>
-                {__DEV__ && <DeveloperSettings />}
+                {__DEV__ && (
+                    <View
+                        onLayout={(event) => {
+                            breakItTop.current = event.nativeEvent.layout.y;
+                        }}
+                    >
+                        <DeveloperSettings />
+                    </View>
+                )}
                 <Note>{t('disclaimer.text')}</Note>
             </ScrollView>
         </View>

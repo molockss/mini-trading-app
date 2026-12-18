@@ -24,7 +24,8 @@ export function createFakeClient(api: Partial<MarketApi> = {}) {
         quotes: createQuoteStore((flush) => flush()),
         watchlist: createWatchlistStore({ read: async () => [], write: async () => undefined }),
         recentSearches: createRecentSearchesStore(),
-        onResync: () => () => undefined
+        onResync: () => () => undefined,
+        close: () => undefined
     };
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => (

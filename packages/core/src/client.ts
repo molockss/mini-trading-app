@@ -1,6 +1,5 @@
 import type { MarketApi } from './api';
 import { createMarketApi } from './api';
-import type { ServerError } from './contracts';
 import type { MarketSocket } from './socket/marketSocket';
 import { createMarketSocket } from './socket/marketSocket';
 import type { QuoteStore } from './stores/quoteStore';
@@ -17,8 +16,7 @@ export interface MarketClient {
     watchlist: WatchlistStore;
     recentSearches: RecentSearchesStore;
     onResync(listener: () => void): () => void;
-    onServerError?(listener: (error: ServerError) => void): () => void;
-    close?(): void;
+    close(): void;
 }
 
 export interface MarketClientOptions {
@@ -28,9 +26,7 @@ export interface MarketClientOptions {
     recentSearchesStorage?: RecentSearchesStorage;
 }
 
-export function createMarketClient(
-    options: MarketClientOptions
-): MarketClient & Required<Pick<MarketClient, 'onServerError' | 'close'>> {
+export function createMarketClient(options: MarketClientOptions): MarketClient {
     const quotes = createQuoteStore();
     const socket = createMarketSocket({
         url: options.wsUrl,
@@ -46,7 +42,6 @@ export function createMarketClient(
         watchlist: createWatchlistStore(options.storage),
         recentSearches: createRecentSearchesStore(options.recentSearchesStorage),
         onResync: socket.onResync,
-        onServerError: socket.onServerError,
         close: socket.close
     };
 }

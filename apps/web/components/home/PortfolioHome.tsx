@@ -11,6 +11,7 @@ import {
     usePortfolioSeries
 } from '@trading/core/react';
 import { usePeriodParam } from '@/lib/usePeriodParam';
+import { WatchlistPreview } from '../discover/WatchlistPreview';
 import { HoldingsList } from '../HoldingsList';
 import { NewInvestorHome } from './NewInvestorHome';
 import { PortfolioBalance } from './PortfolioBalance';
@@ -20,9 +21,10 @@ import { PortfolioStats } from './PortfolioStats';
 interface PortfolioHomeProps {
     portfolio: Portfolio;
     stocks: StockSummary[];
+    watchlistSize?: number;
 }
 
-export function PortfolioHome({ portfolio, stocks }: PortfolioHomeProps) {
+export function PortfolioHome({ portfolio, stocks, watchlistSize = 0 }: PortfolioHomeProps) {
     const { api } = useMarketClient();
     const { holdings } = useQuery({ ...portfolioQuery(api), initialData: portfolio }).data;
     const held = useQuery({
@@ -59,6 +61,9 @@ export function PortfolioHome({ portfolio, stocks }: PortfolioHomeProps) {
                     onRetry={chart.retry}
                 />
                 <PortfolioStats allTime={allTime} cost={portfolioCost(listed)} />
+                <div className="mt-4 max-lg:hidden">
+                    <WatchlistPreview expectedSize={watchlistSize} />
+                </div>
             </div>
             <HoldingsList stocks={held} holdings={listed} />
         </div>

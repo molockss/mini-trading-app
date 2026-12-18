@@ -66,7 +66,6 @@ export function Providers({ children, locale, marketStatus }: ProvidersProps) {
         const onVisibility = () => {
             if (document.visibilityState === 'hidden') return idle.hidden();
             idle.visible();
-            retry();
         };
         window.addEventListener('online', retry);
         document.addEventListener('visibilitychange', onVisibility);

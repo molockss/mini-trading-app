@@ -31,6 +31,7 @@ export function marketChipLabel(
     timeZone?: string
 ): string {
     const isOpen = market.status === 'open';
+    if (isOpen && market.simulated) return `${t('market.open')} · ${t('market.simulatedShort')}`;
     const next = isOpen ? market.closesAt : market.opensAt;
     if (Date.parse(next) <= now) return marketState(market, t);
     const time = sessionTime(next, locale, timeZone, now);
@@ -40,4 +41,15 @@ export function marketChipLabel(
 export function changePeriodLabel(period: Period, marketClosed: boolean, t: Translate): string {
     if (period !== '1D') return t(`period.${period}.change`);
     return t(marketClosed ? 'market.atClose' : 'portfolio.today');
+}
+
+export function closedNote(
+    market: MarketStatus | undefined,
+    now: number,
+    locale: Locale,
+    t: Translate,
+    timeZone?: string
+): string | undefined {
+    if (market?.status !== 'closed' || Date.parse(market.opensAt) <= now) return undefined;
+    return t('portfolio.closedNote', { time: sessionTime(market.opensAt, locale, timeZone, now) });
 }

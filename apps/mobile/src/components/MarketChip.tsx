@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { marketStatusQuery, useLocale, useMarketClient, useTranslate } from '@trading/core/react';
 import type { ThemeColors } from '@trading/tokens';
+import { typography } from '@trading/tokens';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { cappedFontScale } from '@/lib/fontScale';
 import { useMinuteClock } from '@/lib/hooks';
 import { marketChipLabel } from '@/lib/marketLabels';
 import { type } from '@/lib/theme';
@@ -10,6 +12,8 @@ import { MarketHoursSheet } from './MarketHoursSheet';
 import { Text } from './Text';
 
 const TOUCH_PADDING = 12;
+const DOT = 8;
+const LABEL_LINE = typography.label.lineHeight;
 
 export function MarketChip({ palette }: { palette: ThemeColors }) {
     const t = useTranslate();
@@ -18,6 +22,8 @@ export function MarketChip({ palette }: { palette: ThemeColors }) {
     const market = useQuery(marketStatusQuery(api));
     const now = useMinuteClock();
     const [sheetOpen, setSheetOpen] = useState(false);
+    const { fontScale } = useWindowDimensions();
+    const firstLine = LABEL_LINE * cappedFontScale(fontScale);
 
     if (!market.data) return null;
     const isOpen = market.data.status === 'open';
@@ -31,7 +37,13 @@ export function MarketChip({ palette }: { palette: ThemeColors }) {
                 style={({ pressed }) => [styles.chip, { opacity: pressed ? 0.6 : 1 }]}
             >
                 <View
-                    style={[styles.dot, { backgroundColor: isOpen ? palette.live : palette.stale }]}
+                    style={[
+                        styles.dot,
+                        {
+                            marginTop: (firstLine - DOT) / 2,
+                            backgroundColor: isOpen ? palette.live : palette.stale
+                        }
+                    ]}
                 />
                 <Text style={[type('label'), styles.label, { color: palette.textWeak }]}>
                     {marketChipLabel(market.data, now, locale, t)}
@@ -48,7 +60,7 @@ export function MarketChip({ palette }: { palette: ThemeColors }) {
 }
 
 const styles = StyleSheet.create({
-    chip: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
-    dot: { width: 8, height: 8, borderRadius: 4 },
+    chip: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, flexShrink: 1 },
+    dot: { width: DOT, height: DOT, borderRadius: DOT / 2 },
     label: { flexShrink: 1 }
 });

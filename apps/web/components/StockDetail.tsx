@@ -16,7 +16,6 @@ import { usePeriodParam } from '@/lib/usePeriodParam';
 import { useMarketSession } from '@/lib/useMarketSession';
 import { ChangePill } from './ChangePill';
 import { ErrorState } from './ErrorState';
-import { LogoTile } from './LogoTile';
 import { StatusChips } from './StatusChips';
 import { PeriodSelector } from './PeriodSelector';
 import { PositionCard } from './PositionCard';
@@ -57,7 +56,6 @@ export function StockDetail({ initialStock, initialPortfolio }: StockDetailProps
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
             <section className="-mx-4 min-w-0 border-y border-border bg-surface px-4 py-5 sm:mx-0 sm:rounded-lg sm:border sm:px-6">
                 <div className="flex items-center gap-3">
-                    <LogoTile symbol={stock.symbol} className="size-12 text-[14px]" />
                     <div className="min-w-0 flex-1">
                         <h1
                             dir="ltr"

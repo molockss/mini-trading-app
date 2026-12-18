@@ -86,7 +86,8 @@ export function renderWithMarket(
         onResync: (listener) => {
             resyncListeners.add(listener);
             return () => resyncListeners.delete(listener);
-        }
+        },
+        close: socket.close
     };
 
     const view = render(
@@ -101,6 +102,7 @@ export function renderWithMarket(
         for (const wire of sockets) {
             wire.readyState = OPEN;
             wire.onopen?.(undefined as never);
+            wire.onmessage?.({ data: JSON.stringify({ type: 'heartbeat', seq: 0, ts: 0 }) });
         }
     });
 

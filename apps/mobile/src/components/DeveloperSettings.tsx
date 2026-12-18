@@ -41,7 +41,7 @@ export function DeveloperSettings() {
     const unavailable = !chaos.data;
 
     return (
-        <SettingsSection label={t('settings.developer')}>
+        <SettingsSection label={t('breakIt.title')} intro={t('breakIt.body')}>
             <SettingsRow label={t('settings.server')} value={env.apiUrl} />
             <SettingsRow label={t('settings.connection')} value={t(STATUS_LABELS[status])} />
             <SettingsRow

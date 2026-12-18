@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { stockHref } from '@/lib/listPreset';
 import { ChangePill } from './ChangePill';
 import { LinkPending } from './LinkPending';
-import { LogoTile } from './LogoTile';
 import { PriceText } from './PriceText';
 import { Sparkline } from './Sparkline';
 import { StarButton } from './StarButton';
@@ -39,33 +38,28 @@ export function StockRow({ stock, position, listSize }: StockRowProps) {
             aria-setsize={listSize}
             className={`${STOCK_ROW_COLUMNS} relative h-(--stock-row-height) border-b border-border last:border-b-0 hover:bg-surface-sunken`}
         >
-            <div className="flex min-w-0 items-center gap-3">
-                <LogoTile symbol={stock.symbol} />
-                <div className="min-w-0">
-                    <Link
-                        href={stockHref(stock.symbol)}
-                        title={stock.name}
-                        aria-label={t('list.rowLabel', {
-                            name: stock.name,
-                            symbol: stock.symbol,
-                            price: formatPrice(price),
-                            change: describeChange(change, t)
-                        })}
-                        dir="ltr"
-                        className="block truncate text-[16px] leading-6 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring rtl:text-right"
-                    >
-                        {stock.name}
-                        <LinkPending />
-                    </Link>
-                    <span className="block text-[12px] leading-4 text-text-weak">
-                        {stock.symbol}
-                    </span>
-                </div>
+            <div className="min-w-0">
+                <Link
+                    href={stockHref(stock.symbol)}
+                    title={stock.name}
+                    aria-label={t('list.rowLabel', {
+                        name: stock.name,
+                        symbol: stock.symbol,
+                        price: formatPrice(price),
+                        change: describeChange(change, t)
+                    })}
+                    dir="ltr"
+                    className="block truncate text-[16px] leading-6 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring rtl:text-right"
+                >
+                    {stock.name}
+                    <LinkPending />
+                </Link>
+                <span className="block text-[12px] leading-4 text-text-weak">{stock.symbol}</span>
             </div>
             <Sparkline
                 points={stock.sparkline}
                 direction={change.direction}
-                className="w-12 max-[439px]:hidden sm:w-16 lg:justify-self-end"
+                className="w-12 max-[359px]:hidden sm:w-16 lg:justify-self-end"
             />
             <div className="flex min-w-22 flex-col items-end lg:contents">
                 <PriceText

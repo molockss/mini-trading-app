@@ -134,6 +134,7 @@ describe('market socket', () => {
         const { market, sockets, latest } = setup();
         market.subscribe('AAPL');
         latest().open();
+        latest().receive(heartbeat(0));
         expect(market.getStatus()).toBe('live');
 
         latest().close();
@@ -151,6 +152,8 @@ describe('market socket', () => {
         expect(sockets).toHaveLength(3);
 
         latest().open();
+
+        latest().receive(heartbeat(0));
         expect(market.getStatus()).toBe('live');
         expect(latest().sent).toEqual([{ type: 'subscribe', symbols: ['AAPL'] }]);
     });
@@ -224,19 +227,43 @@ describe('market socket', () => {
         expect(sockets).toHaveLength(2);
     });
 
-    it('does not claim to be live again after silence until a heartbeat arrives', () => {
-        const { market, latest } = setup();
+    it('is connecting, not live, on a first connection until the server is heard', () => {
+        const { market, latest, resyncs } = setup();
+        const statuses: string[] = [];
+        market.subscribeStatus(() => statuses.push(market.getStatus()));
+        market.subscribe('AAPL');
+
+        latest().open();
+        latest().receive({ type: 'error', code: 'bad_message', message: 'nope' });
+        expect(market.getStatus()).toBe('connecting');
+
+        latest().receive(ticks(1, aapl(100)));
+        expect(statuses).toEqual(['connecting', 'live']);
+        expect(resyncs).not.toHaveBeenCalled();
+    });
+
+    it('stays reconnecting after silence until a frame arrives on the new connection, then resyncs', () => {
+        const { market, sockets, latest, resyncs } = setup();
+        const statuses: string[] = [];
         market.subscribe('AAPL');
         latest().open();
+        latest().receive(heartbeat(0));
+        market.subscribeStatus(() => statuses.push(market.getStatus()));
         vi.advanceTimersByTime(1_000);
         vi.advanceTimersByTime(100);
 
         latest().open();
-        latest().receive(ticks(1, aapl(100)));
+        vi.advanceTimersByTime(999);
         expect(market.getStatus()).toBe('reconnecting');
+        expect(resyncs).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        vi.advanceTimersByTime(200);
+        expect(sockets).toHaveLength(3);
 
-        latest().receive({ type: 'heartbeat', seq: 1, ts: 2 });
-        expect(market.getStatus()).toBe('live');
+        latest().open();
+        latest().receive(heartbeat(0));
+        expect(statuses).toEqual(['reconnecting', 'live']);
+        expect(resyncs).toHaveBeenCalledTimes(1);
     });
 
     it('gives up on a connection attempt that never opens', () => {
@@ -265,14 +292,19 @@ describe('market socket', () => {
         expect(sockets).toHaveLength(3);
     });
 
-    it('replaces a stuck connection attempt when asked to retry', () => {
+    it('leaves a connection attempt in flight alone when asked to retry, and the watchdog replaces a stuck one', () => {
         const { market, sockets } = setup();
         market.subscribe('AAPL');
 
         market.retryNow();
+        market.retryNow();
+        expect(sockets).toHaveLength(1);
+        expect(market.getStatus()).toBe('connecting');
 
-        expect(sockets).toHaveLength(2);
+        vi.advanceTimersByTime(1_000);
         expect(sockets[0]!.readyState).toBe(3);
+        market.retryNow();
+        expect(sockets).toHaveLength(2);
     });
 
     it('splits large subscriptions into frames the contract allows', () => {
@@ -293,6 +325,7 @@ describe('market socket', () => {
         market.subscribeStatus(() => statuses.push(market.getStatus()));
         market.subscribe('AAPL');
         latest().open();
+        latest().receive(heartbeat(0));
         latest().close();
 
         expect(statuses).toEqual(['connecting', 'live', 'reconnecting']);
@@ -469,12 +502,14 @@ describe('market socket', () => {
         const { market, latest, resyncs } = setup();
         market.subscribe('AAPL');
         latest().open();
+        latest().receive(heartbeat(0));
         latest().receive(ticks(2, aapl(100)));
         expect(resyncs).toHaveBeenCalledTimes(1);
 
         latest().close();
         vi.advanceTimersByTime(100);
         latest().open();
+        latest().receive(heartbeat(0));
         expect(resyncs).toHaveBeenCalledTimes(1);
 
         vi.advanceTimersByTime(1_900);
@@ -588,6 +623,7 @@ describe('market socket', () => {
         market.subscribe('MSFT');
         market.subscribe('TSLA');
         latest().open();
+        latest().receive(heartbeat(0));
         latest().receive({
             type: 'error',
             code: 'too_many_symbols',
@@ -691,14 +727,65 @@ describe('market socket', () => {
         const { market, sockets, latest } = setup();
         market.subscribe('AAPL');
         latest().open();
+        latest().receive(heartbeat(0));
         market.close();
 
         market.subscribe('MSFT');
         latest().open();
+        latest().receive(heartbeat(0));
 
         expect(sockets).toHaveLength(2);
         expect(market.getStatus()).toBe('live');
         expect(latest().sent).toEqual([{ type: 'subscribe', symbols: ['AAPL', 'MSFT'] }]);
+    });
+
+    it('sends old and new symbols once each on the one connection opened after a close', async () => {
+        const { market, sockets, latest } = setup();
+        market.subscribe('AAPL');
+        latest().open();
+        market.close();
+
+        market.subscribe('MSFT');
+        market.subscribe('MSFT');
+        await Promise.resolve();
+        latest().open();
+        await Promise.resolve();
+
+        expect(sockets).toHaveLength(2);
+        expect(latest().sent).toEqual([{ type: 'subscribe', symbols: ['AAPL', 'MSFT'] }]);
+    });
+
+    it('reconnects on retryNow after a close with the symbols still held, each sent once', async () => {
+        const { market, sockets, latest, resyncs } = setup();
+        market.subscribe('AAPL');
+        market.subscribe('MSFT');
+        latest().open();
+        latest().receive(heartbeat(0));
+        market.close();
+
+        market.retryNow();
+        expect(market.getStatus()).toBe('connecting');
+        latest().open();
+        latest().receive(heartbeat(0));
+        await Promise.resolve();
+
+        expect(sockets).toHaveLength(2);
+        expect(market.getStatus()).toBe('live');
+        expect(latest().sent).toEqual([{ type: 'subscribe', symbols: ['AAPL', 'MSFT'] }]);
+        expect(resyncs).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays idle on retryNow after a close when nothing is held', () => {
+        const { market, sockets, latest } = setup();
+        const release = market.subscribe('AAPL');
+        latest().open();
+        market.close();
+        release();
+
+        market.retryNow();
+
+        expect(sockets).toHaveLength(1);
+        expect(market.getStatus()).toBe('idle');
     });
 });
 
@@ -714,6 +801,7 @@ describe('connectionNotice', () => {
         const { market, latest } = setup();
         market.subscribe('AAPL');
         latest().open();
+        latest().receive(heartbeat(0));
 
         market.close();
         expect(connectionNotice(market.getStatus())).toBeUndefined();
@@ -721,6 +809,7 @@ describe('connectionNotice', () => {
         market.retryNow();
         expect(connectionNotice(market.getStatus())).toBe('connecting');
         latest().open();
+        latest().receive(heartbeat(0));
         expect(connectionNotice(market.getStatus())).toBeUndefined();
         vi.useRealTimers();
     });

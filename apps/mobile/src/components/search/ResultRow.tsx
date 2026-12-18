@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRowPrice } from '@/lib/liveRows';
 import { type, useTextStart, useTheme } from '@/lib/theme';
 import { ChangeText } from '../ChangeText';
-import { LogoTile } from '../LogoTile';
 import { PriceText } from '../PriceText';
 import { Text } from '../Text';
 
@@ -36,7 +35,6 @@ export function ResultRow({ stock, onOpen }: ResultRowProps) {
                 { borderBottomColor: palette.border, opacity: pressed ? 0.7 : 1 }
             ]}
         >
-            <LogoTile symbol={stock.symbol} />
             <View style={styles.name}>
                 <Text
                     style={[type('bodyStrong'), styles.symbol, textStart, { color: palette.text }]}

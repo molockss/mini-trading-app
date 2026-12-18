@@ -1,7 +1,6 @@
 import type { MarketStatus } from '@trading/core';
-import { sessionTime } from '@trading/core';
+import { isolate, sessionTime } from '@trading/core';
 import type { Locale, Translate } from '@trading/translations';
-import { isolate } from './bidi';
 
 export function sessionClock(locale: Locale, at: string, now?: number): string {
     return isolate(sessionTime(at, locale, undefined, now));
@@ -13,6 +12,7 @@ export function nextSessionChange(
     locale: Locale,
     t: Translate
 ): string {
+    if (market.simulated) return t('market.simulatedShort');
     if (market.status === 'open') {
         return t('market.closesAt', { time: sessionClock(locale, market.closesAt) });
     }

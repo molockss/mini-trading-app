@@ -1,22 +1,18 @@
-import { useQuery } from '@tanstack/react-query';
 import type { Holding, Period, StockSummary } from '@trading/core';
 import { DEFAULT_PERIOD } from '@trading/core';
-import {
-    marketStatusQuery,
-    useMarketClient,
-    usePortfolio,
-    usePortfolioSeries,
-    useTranslate
-} from '@trading/core/react';
+import { useLocale, usePortfolio, usePortfolioSeries, useTranslate } from '@trading/core/react';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { changePeriodLabel } from '@/lib/marketLabels';
-import { useTheme } from '@/lib/theme';
+import { useMinuteClock } from '@/lib/hooks';
+import { changePeriodLabel, closedNote } from '@/lib/marketLabels';
+import { type, useTextStart, useTheme } from '@/lib/theme';
+import { useMarket } from '@/lib/useMarket';
 import { ChangeText } from '../ChangeText';
 import { PeriodSelector } from '../PeriodSelector';
 import { PortfolioBalance } from './PortfolioBalance';
 import { PortfolioChart } from './PortfolioChart';
 import { PortfolioStats } from './PortfolioStats';
+import { Text } from '../Text';
 
 interface PortfolioHeroProps {
     holdings: readonly Holding[];
@@ -26,8 +22,10 @@ interface PortfolioHeroProps {
 export function PortfolioHero({ holdings, stocks }: PortfolioHeroProps) {
     const palette = useTheme();
     const t = useTranslate();
-    const { api } = useMarketClient();
-    const market = useQuery(marketStatusQuery(api));
+    const locale = useLocale();
+    const textStart = useTextStart();
+    const market = useMarket();
+    const note = closedNote(market, useMinuteClock(), locale, t);
     const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
     const { value, today, allTime } = usePortfolio(holdings, stocks);
     const chart = usePortfolioSeries(holdings, period, value, value - today.amount);
@@ -41,8 +39,20 @@ export function PortfolioHero({ holdings, stocks }: PortfolioHeroProps) {
                     change={change}
                     palette={palette}
                     showAmount
-                    suffix={changePeriodLabel(shownPeriod, market.data?.status === 'closed', t)}
+                    suffix={changePeriodLabel(shownPeriod, market?.status === 'closed', t)}
                 />
+                {note && (
+                    <Text
+                        style={[
+                            type('caption'),
+                            styles.note,
+                            textStart,
+                            { color: palette.textWeak }
+                        ]}
+                    >
+                        {note}
+                    </Text>
+                )}
             </PortfolioBalance>
             <PortfolioChart chart={chart} />
             <View style={styles.periods}>
@@ -54,5 +64,6 @@ export function PortfolioHero({ holdings, stocks }: PortfolioHeroProps) {
 }
 
 const styles = StyleSheet.create({
-    periods: { paddingHorizontal: 16, paddingTop: 6 }
+    periods: { paddingHorizontal: 16, paddingTop: 6 },
+    note: { marginTop: 4 }
 });

@@ -3,6 +3,7 @@ import { createTranslator } from '@trading/translations';
 import { describe, expect, it } from 'vitest';
 import {
     changePeriodLabel,
+    closedNote,
     marketChipLabel,
     marketCountdownLabel,
     marketCountdownLine
@@ -90,6 +91,15 @@ describe('marketChipLabel', () => {
         expect(chip(open, Date.parse('2026-12-18T21:05:00.000Z'))).toBe('Market open');
     });
 
+    it('says the session is simulated instead of giving a closing time', () => {
+        expect(chip({ ...open, simulated: true }, at('11:10'))).toBe(
+            'Market open · simulated session'
+        );
+        expect(chip({ ...closed, simulated: true }, at('11:10'))).toBe(
+            'Market closed · opens 6:30 PM'
+        );
+    });
+
     it('keeps Latin digits in Arabic and lets the time follow the sentence', () => {
         const label = marketChipLabel(closed, at('11:10'), 'ar', ar, 'Asia/Dubai');
         expect(label).not.toContain('\u2066');
@@ -106,5 +116,16 @@ describe('changePeriodLabel', () => {
     it('names the period for anything longer, open or closed', () => {
         expect(changePeriodLabel('1M', false, en)).toBe('past month');
         expect(changePeriodLabel('1Y', true, en)).toBe('past year');
+    });
+});
+
+describe('closedNote', () => {
+    it('gives the local opening time only while the market is closed', () => {
+        const note = closedNote(closed, at('11:10'), 'en', en, 'Asia/Dubai');
+        expect(plain(note!).replace(/\s/g, ' ')).toBe(
+            'Markets open 6:30 PM. This is where you finished the last session.'
+        );
+        expect(closedNote(open, at('11:10'), 'en', en, 'Asia/Dubai')).toBeUndefined();
+        expect(closedNote(undefined, at('11:10'), 'en', en)).toBeUndefined();
     });
 });

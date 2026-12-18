@@ -198,6 +198,9 @@ export function createMarketServer(options: MarketServerOptions) {
         const connection: Connection = { symbols: new Set(), fresh: new Set(), seq: 0 };
         connections.set(socket, connection);
         missedPings.set(socket, 0);
+        if (!chaos.feedPaused) {
+            sendMessage(socket, { type: 'heartbeat', seq: connection.seq, ts: Date.now() });
+        }
 
         const reject = (code: ServerError['code'], text: string, symbol?: string) =>
             sendMessage(socket, {

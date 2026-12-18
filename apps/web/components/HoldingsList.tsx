@@ -3,12 +3,12 @@
 import type { Holding, StockSummary } from '@trading/core';
 import { MICRO_SHARES, formatPrice, formatQuantity, positionOf } from '@trading/core';
 import { useConnectionStatus, useLivePrice, useTranslate } from '@trading/core/react';
+import { useMarketSession } from '@/lib/useMarketSession';
 import { cn } from '@/lib/cn';
 import { stockHref } from '@/lib/listPreset';
 import Link from 'next/link';
 import { ChangePill } from './ChangePill';
 import { LinkPending } from './LinkPending';
-import { LogoTile } from './LogoTile';
 import { Sparkline } from './Sparkline';
 
 function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary }) {
@@ -19,7 +19,6 @@ function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary 
 
     return (
         <li className="relative flex h-16 items-center gap-3 border-b border-border px-4 last:border-b-0 hover:bg-surface-sunken">
-            <LogoTile symbol={stock.symbol} />
             <div className="min-w-0 flex-1">
                 <Link
                     href={stockHref(stock.symbol)}
@@ -43,7 +42,7 @@ function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary 
             <Sparkline
                 points={stock.sparkline}
                 direction={position.today.direction}
-                className="w-16 max-sm:hidden lg:hidden"
+                className="w-14 max-[359px]:hidden"
             />
             <div className="flex min-w-28 flex-col items-end">
                 <span
@@ -68,6 +67,7 @@ export function HoldingsList({
     holdings: Holding[];
 }) {
     const t = useTranslate();
+    const closed = useMarketSession()?.status === 'closed';
     const bySymbol = new Map(stocks.map((stock) => [stock.symbol, stock]));
     const rows = holdings.flatMap((holding) => {
         const stock = bySymbol.get(holding.symbol);
@@ -87,7 +87,7 @@ export function HoldingsList({
                     {t('holdings.companies', { count: rows.length })}
                 </span>
                 <span className="text-[13px] leading-5 text-text-weak sm:pe-4">
-                    {t('holdings.todayColumn')}
+                    {t(closed ? 'holdings.lastSessionColumn' : 'holdings.todayColumn')}
                 </span>
             </div>
             <ul className="-mx-4 border-y border-border bg-surface sm:mx-0 sm:rounded-lg sm:border">

@@ -14,6 +14,7 @@ import { SettingsRow } from './SettingsRow';
 import { SettingsSection } from './SettingsSection';
 
 const CHAOS_KEY = ['chaos'];
+export const BREAK_IT_ID = 'break-it';
 
 export function DeveloperSettings() {
     const t = useTranslate();
@@ -34,7 +35,7 @@ export function DeveloperSettings() {
     const unavailable = !chaos.data;
 
     return (
-        <SettingsSection label={t('settings.developer')}>
+        <SettingsSection id={BREAK_IT_ID} label={t('breakIt.title')} hint={t('breakIt.body')}>
             {chaos.data === null ? (
                 <p className="px-4 py-4 text-[14px] leading-5 text-text-weak">
                     {t('settings.chaosOff')}

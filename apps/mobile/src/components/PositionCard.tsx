@@ -1,9 +1,15 @@
 import type { Holding } from '@trading/core';
-import { MICRO_SHARES, formatAed, formatPrice, formatQuantity, positionOf } from '@trading/core';
+import {
+    formatAed,
+    formatPrice,
+    formatQuantity,
+    isolate,
+    MICRO_SHARES,
+    positionOf
+} from '@trading/core';
 import { useTranslate } from '@trading/core/react';
 import { radii } from '@trading/tokens';
 import { StyleSheet, View } from 'react-native';
-import { isolate } from '@/lib/bidi';
 import { numeric, tabular, type, usePriceColor, useTextStart, useTheme } from '@/lib/theme';
 import { ChangeText } from './ChangeText';
 import { Text } from './Text';
