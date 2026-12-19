@@ -29,6 +29,23 @@ export function StarIcon({ filled, ...props }: IconProps & { filled?: boolean })
     );
 }
 
+export function HomeIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth="2" {...props}>
+            <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1v-8.5Z" />
+        </Icon>
+    );
+}
+
+export function MarketsIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth="2" {...props}>
+            <path d="M4 17.5 9 12l3.5 3L20 7" />
+            <path d="M15.5 7H20v4.5" />
+        </Icon>
+    );
+}
+
 export function SearchIcon(props: IconProps) {
     return (
         <Icon {...props}>

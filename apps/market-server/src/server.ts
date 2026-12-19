@@ -256,7 +256,10 @@ export function createMarketServer(options: MarketServerOptions) {
     });
 
     const tickTimer = setInterval(() => {
-        if (chaos.feedPaused) return;
+        if (chaos.feedPaused) {
+            market.rollSession();
+            return;
+        }
         for (const symbol of market.step()) moved.add(symbol);
     }, tickIntervalMs);
 

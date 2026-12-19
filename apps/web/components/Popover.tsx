@@ -26,7 +26,7 @@ function PopoverPanel({ title, children, dismissLabel, onDismiss, className }: P
             aria-labelledby={titleId}
             tabIndex={-1}
             className={cn(
-                'absolute top-full z-20 mt-2 rounded-lg border border-border bg-surface-raised p-4 text-start text-[14px] leading-5 font-normal whitespace-normal text-text shadow-raised',
+                'absolute top-full z-40 mt-2 rounded-lg border border-border bg-surface-raised p-4 text-start text-[14px] leading-5 font-normal whitespace-normal text-text shadow-raised',
                 className
             )}
         >

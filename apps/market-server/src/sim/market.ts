@@ -385,7 +385,7 @@ export class Market {
         }
     }
 
-    private rollSession(ts: number) {
+    rollSession(ts = this.now()) {
         const started = sessionStartAt(ts, this.alwaysOpen);
         if (started <= this.sessionStartedAt) return;
         this.sessionStartedAt = started;

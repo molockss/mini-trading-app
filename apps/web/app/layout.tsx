@@ -5,6 +5,7 @@ import { Readex_Pro } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ToastViewport } from '@/components/ToastViewport';
 import { StaleStrip } from '@/components/StaleStrip';
+import { TabBar } from '@/components/TabBar';
 import { TopBar } from '@/components/TopBar';
 import { WebVitals } from '@/components/WebVitals';
 import { getLocale, getTranslator } from '@/lib/locale';
@@ -56,7 +57,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <head>
                 <style dangerouslySetInnerHTML={{ __html: themeStyleSheet() }} />
             </head>
-            <body className="min-h-dvh">
+            <body className="min-h-dvh max-sm:pb-[calc(3rem+1px+env(safe-area-inset-bottom))]">
                 <a
                     href="#main"
                     className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
@@ -75,6 +76,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <footer className="mx-auto w-full max-w-[1120px] px-4 pb-8 text-[12px] leading-4 text-text-weak sm:px-6 lg:px-8">
                         {t('disclaimer.text')}
                     </footer>
+                    <TabBar />
                     <ToastViewport />
                     <WebVitals />
                 </Providers>

@@ -92,6 +92,12 @@
 }
 
 @layer base {
+    @media (width < 40rem) {
+        html {
+            scroll-padding-bottom: calc(3rem + 1px + env(safe-area-inset-bottom));
+        }
+    }
+
     body {
         background-color: var(--background);
         color: var(--text);

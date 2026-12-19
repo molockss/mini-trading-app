@@ -503,6 +503,44 @@ describe('WebSocket', () => {
     });
 });
 
+describe('a paused feed', () => {
+    const FRIDAY_BEFORE_CLOSE = Date.UTC(2026, 0, 16, 20, 30);
+    let now = FRIDAY_BEFORE_CLOSE;
+
+    beforeEach(async () => {
+        await server.close();
+        now = FRIDAY_BEFORE_CLOSE;
+        server = createMarketServer({
+            market: new Market({
+                stocks: STOCKS,
+                seed: 'test',
+                alwaysOpen: true,
+                now: () => now
+            }),
+            tickIntervalMs: 2,
+            chaos: true
+        });
+        port = await server.listen(0);
+    });
+
+    it('still starts the next session while prices are paused', async () => {
+        const stocks = async () =>
+            stockPageSchema.parse(await (await http('/api/stocks?limit=100')).json()).items;
+        const rolled = async () =>
+            (await stocks()).every((stock) => stock.price === stock.previousClose);
+
+        await http('/api/chaos', { method: 'POST', body: JSON.stringify({ feedPaused: true }) });
+        await pause(20);
+        expect(await rolled()).toBe(false);
+
+        now = Date.UTC(2026, 0, 16, 21, 30);
+        const deadline = Date.now() + 2_000;
+        while (!(await rolled()) && Date.now() < deadline) await pause(5);
+
+        expect(await rolled()).toBe(true);
+    });
+});
+
 describe('a closed market', () => {
     const SATURDAY = Date.UTC(2026, 0, 17, 10);
 

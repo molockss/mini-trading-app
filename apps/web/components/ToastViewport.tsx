@@ -8,7 +8,7 @@ export function ToastViewport() {
     return (
         <div
             role="status"
-            className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 pb-[env(safe-area-inset-bottom)]"
+            className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 pb-[env(safe-area-inset-bottom)] max-sm:bottom-[calc(3rem+1px+1rem)]"
         >
             {toast && (
                 <div

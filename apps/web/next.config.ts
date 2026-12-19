@@ -15,6 +15,7 @@ const config: NextConfig = {
     distDir: process.env.NEXT_DIST_DIR ?? '.next',
     poweredByHeader: false,
     reactCompiler: true,
+    devIndicators: false,
     typedRoutes: true,
     transpilePackages: ['@trading/core', '@trading/tokens', '@trading/translations'],
     headers: async () => [{ source: '/:path*', headers: securityHeaders }]

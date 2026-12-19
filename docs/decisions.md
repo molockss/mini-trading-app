@@ -479,3 +479,18 @@ _The connection chip was later replaced by a strip, and the banner rejected belo
 - **Why:** the button covered the gear, so the first thing a reviewer needed (Settings, with the note and the failure switches) was the one thing they could not tap. The README used to explain how to switch the button off. A reviewer should not need an instruction to reach a screen.
 - **Rejected:** moving Settings into a tab (three tabs match the three things the brief asked for); leaving the instruction in the README.
 - **Likely question:** "Is that not code for a tool?" Yes, one constant, and it is zero outside Expo Go.
+
+## 061: Phone-width web gets the phone app's tab bar
+
+- **Chose:** below 640 px the web app shows a bottom tab bar with the same three tabs as the phone app: Home, Markets and Watchlist, with the same icons, and the star fills on the active tab. Watchlist opens the one list screen in its watchlist view (`/markets/all?view=watchlist`), so no second list screen was added. The top bar keeps the logo, the language switch and the Settings gear, as the phone app's header does. From 640 px up nothing changes. The Next.js dev badge is switched off because it sat on top of the Home tab under `pnpm dev`.
+- **Why:** a review on a phone found the logo, the language switch, Home, Markets and the gear all in one top bar. Investing apps put the main tabs at the bottom, within reach of a thumb, and the phone app already did. A web visitor and an app user now find things in the same place.
+- **Rejected:** hiding the tab bar on detail, list and Settings pages as the phone app does with its stack screens (on the web there is no swipe back, so the tabs are the way out); moving the language switch into Settings on phones (it fits, and the Arabic version is part of the pitch).
+- **Likely question:** "Why does the Watchlist tab land on a page with a Back to Markets link?" It is the same list screen every entry point uses (026). The link is still correct, and the tab marks where you are.
+
+## 062: The session rolls over while the price feed is paused
+
+- **Chose:** while the "Pause the price feed" switch is on, the server's tick timer still rolls the session at its start time, so the previous close moves to the new session on schedule. Before, the roll ran only inside a price step, which a paused feed skips.
+- **Why:** a feed paused across the session boundary kept the old previous close. On resume the first step rolled it all at once, and every "today" change dropped to 0.00% in the middle of a session. A review caught it after leaving the feed paused overnight.
+- **Rejected:** rolling inside the read paths (a read that changes state); documenting it (it is a few lines and a test).
+- **What it does not change:** a price is frozen while the feed is paused, so a pause across the boundary still shows "today" at 0.00% right after it ends. That is now correct and it happens at the boundary, together with the clients' session-change refetch, not later in the session. A paused feed also records no chart samples, and the chart spaces points evenly, so a long pause squeezes into one step on the 1D chart. Restarting the market server clears both.
+- **Likely question:** "What should a paused feed mean?" The upstream price source is down. The clock and the session calendar are not.
