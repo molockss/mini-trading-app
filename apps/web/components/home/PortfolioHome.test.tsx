@@ -47,12 +47,12 @@ describe('PortfolioHome', () => {
 
         expect(screen.getByText('$700.00')).toBeInTheDocument();
         expect(screen.getByText('≈ AED 2,570.75')).toBeInTheDocument();
-        expect(screen.getByText('+20.00 (+2.94%)')).toBeInTheDocument();
+        expect(screen.getAllByText('+20.00 (+2.94%)')).toHaveLength(2);
         expect(screen.getByText('today')).toBeInTheDocument();
 
         const chart = await screen.findByRole('figure', { name: 'Portfolio value, today' });
         expect(chart).toHaveTextContent('Previous close');
-        expect(screen.getByText('+20.00 (+2.94%)')).toBeInTheDocument();
+        expect(screen.getAllByText('+20.00 (+2.94%)')).toHaveLength(2);
     });
 
     it('labels the day change "at close" while the market is shut', () => {
@@ -90,8 +90,10 @@ describe('PortfolioHome', () => {
     it('sets the all-time return beside what was put in, and counts the holdings', () => {
         renderWithMarket(home, { respond });
 
+        const todayReturn = screen.getByText("Today's return").closest('div')!;
         const allTime = screen.getByText('All-time return').closest('div')!;
         const putIn = screen.getByText('You put in').closest('div')!;
+        expect(within(todayReturn).getByText('+20.00 (+2.94%)')).toBeInTheDocument();
         expect(within(allTime).getByText('+200.00 (+40.00%)')).toBeInTheDocument();
         expect(within(putIn).getByText('$500.00')).toBeInTheDocument();
 

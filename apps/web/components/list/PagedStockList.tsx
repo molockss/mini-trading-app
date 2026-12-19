@@ -1,6 +1,6 @@
 'use client';
 
-import { DEFAULT_SORT, formatCount, listFilter, listTitle } from '@trading/core';
+import { DEFAULT_SORT, formatCount, isSortable, listFilter, listTitle } from '@trading/core';
 import type { ListPreset, StockSort } from '@trading/core';
 import { useStockPages, useTranslate } from '@trading/core/react';
 import { DISCOVER_PATH, listHref } from '@/lib/listPreset';
@@ -17,6 +17,7 @@ export function PagedStockList({ preset }: { preset: ListPreset }) {
     const title = listTitle(preset, t);
     const count = formatCount(list.total);
     const listed = !list.waiting && !list.failed && list.stocks.length > 0;
+    const sortable = isSortable(preset);
 
     const setSort = (sort: StockSort) =>
         replaceSearchParam('sort', sort === DEFAULT_SORT ? '' : sort);
@@ -24,13 +25,16 @@ export function PagedStockList({ preset }: { preset: ListPreset }) {
     return (
         <>
             <ListHeader title={title} count={listed ? t('list.count', { count }) : undefined}>
-                {!preset.q && <SortSelect value={preset.sort} onChange={setSort} />}
+                {sortable && (
+                    <SortSelect value={preset.sort} onChange={setSort} className="lg:hidden" />
+                )}
             </ListHeader>
             <StockTable
                 label={title}
                 source={list}
                 listSize={list.total}
                 resetKey={JSON.stringify(filter)}
+                sort={sortable ? { value: preset.sort, onChange: setSort } : undefined}
                 switching={list.switching}
                 more={{
                     available: list.canLoadMore,

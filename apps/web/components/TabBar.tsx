@@ -8,16 +8,9 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Suspense } from 'react';
 import { cn } from '@/lib/cn';
+import { currentTab } from '@/lib/currentTab';
 import { DISCOVER_PATH, listHref } from '@/lib/listPreset';
 import { HomeIcon, MarketsIcon, StarIcon } from './icons';
-
-type Tab = 'home' | 'markets' | 'watchlist';
-
-function currentTab(pathname: string, watching: boolean): Tab | null {
-    if (pathname === '/') return 'home';
-    if (pathname.startsWith(DISCOVER_PATH)) return watching ? 'watchlist' : 'markets';
-    return null;
-}
 
 function TabLink({
     href,

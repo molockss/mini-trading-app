@@ -6,7 +6,9 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { ErrorState } from '../ErrorState';
 import { StockListSkeleton } from '../Skeleton';
-import { STOCK_LIST_CARD, STOCK_ROW_COLUMNS } from '../StockRow';
+import { STOCK_LIST_CARD } from '../StockRow';
+import type { TableSort } from './StockTableHeader';
+import { StockTableHeader } from './StockTableHeader';
 import type { LoadMore } from './WindowedRows';
 import { WindowedRows } from './WindowedRows';
 
@@ -29,6 +31,7 @@ interface StockTableProps {
     switching?: boolean;
     more?: LoadMore & { loading: boolean; stalled: boolean };
     skeletonRows?: number;
+    sort?: TableSort | undefined;
 }
 
 export function StockTable({
@@ -39,7 +42,8 @@ export function StockTable({
     resetKey,
     switching = false,
     more,
-    skeletonRows
+    skeletonRows,
+    sort
 }: StockTableProps) {
     const t = useTranslate();
     const { stocks, waiting, failed } = source;
@@ -49,7 +53,7 @@ export function StockTable({
         <section
             aria-label={label}
             aria-busy={switching}
-            className={cn(STOCK_LIST_CARD, 'transition-opacity duration-150', {
+            className={cn(STOCK_LIST_CARD, 'transition-opacity duration-150 lg:scroll-mt-20', {
                 'opacity-50': switching
             })}
         >
@@ -64,16 +68,7 @@ export function StockTable({
             {settled && stocks.length === 0 && empty}
             {settled && stocks.length > 0 && (
                 <>
-                    <div
-                        aria-hidden="true"
-                        className={`${STOCK_ROW_COLUMNS} hidden h-10 border-b border-border text-[12px] leading-4 text-text-weak lg:grid`}
-                    >
-                        <span>{t('list.name')}</span>
-                        <span className="justify-self-end">{t('list.pastDay')}</span>
-                        <span className="justify-self-end">{t('list.price')}</span>
-                        <span className="justify-self-end">{t('list.change')}</span>
-                        <span />
-                    </div>
+                    <StockTableHeader sort={sort} />
                     <WindowedRows key={resetKey} stocks={stocks} listSize={listSize} more={more} />
                     {more?.loading && <StockListSkeleton rows={LOADING_MORE_ROWS} more />}
                     {more?.stalled && (

@@ -11,8 +11,8 @@ import {
     usePortfolioSeries
 } from '@trading/core/react';
 import { usePeriodParam } from '@/lib/usePeriodParam';
-import { WatchlistPreview } from '../discover/WatchlistPreview';
 import { HoldingsList } from '../HoldingsList';
+import { HomeWatchlist } from './HomeWatchlist';
 import { NewInvestorHome } from './NewInvestorHome';
 import { PortfolioBalance } from './PortfolioBalance';
 import { PortfolioChart } from './PortfolioChart';
@@ -45,7 +45,7 @@ export function PortfolioHome({ portfolio, stocks, watchlistSize = 0 }: Portfoli
     }
 
     return (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-8">
             <div className="flex min-w-0 flex-col gap-4">
                 <PortfolioBalance
                     value={value}
@@ -60,12 +60,19 @@ export function PortfolioHome({ portfolio, stocks, watchlistSize = 0 }: Portfoli
                     failed={chart.failed}
                     onRetry={chart.retry}
                 />
-                <PortfolioStats allTime={allTime} cost={portfolioCost(listed)} />
-                <div className="mt-4 max-lg:hidden">
-                    <WatchlistPreview expectedSize={watchlistSize} />
+                <PortfolioStats
+                    today={today}
+                    allTime={allTime}
+                    cost={portfolioCost(listed)}
+                    count={listed.length}
+                />
+            </div>
+            <div className="max-lg:contents lg:flex lg:min-w-0 lg:flex-col lg:gap-8">
+                <HoldingsList stocks={held} holdings={listed} />
+                <div className="max-lg:hidden">
+                    <HomeWatchlist expectedSize={watchlistSize} />
                 </div>
             </div>
-            <HoldingsList stocks={held} holdings={listed} />
         </div>
     );
 }

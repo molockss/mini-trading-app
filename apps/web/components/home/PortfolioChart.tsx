@@ -9,7 +9,7 @@ import { useStale } from '@/lib/useStaleNotice';
 import { LazyPriceChart } from '../LazyPriceChart';
 import { Skeleton } from '../Skeleton';
 
-const CHART_HEIGHT = 'h-40 lg:h-56';
+const CHART_HEIGHT = 'h-40 lg:h-auto lg:min-h-[22rem] lg:flex-1';
 
 interface PortfolioChartProps {
     series: PortfolioSeries | undefined;
@@ -32,11 +32,14 @@ export function PortfolioChart({
     const stale = useStale();
 
     return (
-        <div>
+        <div className="lg:flex lg:max-h-[38rem] lg:flex-1 lg:flex-col">
             {series && (
                 <div
                     aria-busy={switching}
-                    className={cn('transition-opacity duration-150', { 'opacity-50': switching })}
+                    className={cn(
+                        'transition-opacity duration-150 lg:flex lg:min-h-[22rem] lg:flex-1 lg:flex-col',
+                        { 'opacity-50': switching }
+                    )}
                 >
                     <LazyPriceChart
                         compact
@@ -49,7 +52,7 @@ export function PortfolioChart({
                         label={t('portfolio.chartLabel', {
                             period: t(`period.${series.period}.change`)
                         })}
-                        className={CHART_HEIGHT}
+                        className="h-40 lg:h-auto lg:flex-1"
                     />
                 </div>
             )}

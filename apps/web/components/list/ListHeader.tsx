@@ -32,7 +32,7 @@ export function ListHeader({ title, count, children }: ListHeaderProps) {
                     </Link>
                     <StatusChips className="relative" />
                 </div>
-                <StockSearch className="mt-1 mb-4 lg:max-w-xl" />
+                <StockSearch className="mt-1 mb-4 lg:hidden" />
                 <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
                     <div className="min-w-0">
                         <h1

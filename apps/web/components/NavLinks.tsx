@@ -26,7 +26,7 @@ export function NavLinks() {
                         href={href}
                         aria-current={current ? 'page' : undefined}
                         className={cn(
-                            'relative flex h-9 items-center rounded-full px-2.5 text-[14px] leading-5 font-medium text-text-weak before:absolute before:inset-x-0 before:-inset-y-1 hover:text-text max-sm:hidden sm:px-3',
+                            'relative flex h-9 items-center rounded-full px-2.5 text-[14px] leading-5 font-medium text-text-weak before:absolute before:inset-x-0 before:-inset-y-1 hover:text-text max-sm:hidden sm:px-3 lg:hidden',
                             { 'bg-surface-sunken text-text': current }
                         )}
                     >

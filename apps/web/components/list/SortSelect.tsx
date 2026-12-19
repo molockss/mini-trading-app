@@ -3,14 +3,16 @@
 import type { StockSort } from '@trading/core';
 import { SORT_LABELS, STOCK_SORTS, stockSortSchema } from '@trading/core';
 import { useTranslate } from '@trading/core/react';
+import { cn } from '@/lib/cn';
 import { ChevronIcon } from '../icons';
 
 interface SortSelectProps {
     value: StockSort;
     onChange: (sort: StockSort) => void;
+    className?: string;
 }
 
-export function SortSelect({ value, onChange }: SortSelectProps) {
+export function SortSelect({ value, onChange, className }: SortSelectProps) {
     const t = useTranslate();
     const choose = (chosen: string) => {
         const sort = stockSortSchema.safeParse(chosen);
@@ -18,7 +20,12 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
     };
 
     return (
-        <label className="relative flex h-11 items-center gap-2 rounded-md border border-border bg-surface ps-3 text-[14px] leading-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring">
+        <label
+            className={cn(
+                'relative flex h-11 items-center gap-2 rounded-md border border-border bg-surface ps-3 text-[14px] leading-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring',
+                className
+            )}
+        >
             <span className="text-text-weak">{t('discover.sort')}</span>
             <select
                 value={value}

@@ -3,8 +3,10 @@ import type { Locale } from '@trading/translations';
 import { createTranslator } from '@trading/translations';
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
+import { DesktopNav } from './DesktopNav';
 import { LanguageToggle } from './LanguageToggle';
 import { NavLinks } from './NavLinks';
+import { DesktopSearch } from './DesktopSearch';
 
 function Mark() {
     return (
@@ -28,7 +30,7 @@ export function TopBar({ locale }: { locale: Locale }) {
             data-full-bleed
             className="sticky top-0 z-30 border-b border-border bg-surface"
         >
-            <div className="mx-auto flex h-14 w-full max-w-[1120px] items-center justify-between px-4 sm:px-6 lg:h-16 lg:px-8">
+            <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:h-16 lg:px-8">
                 <Link
                     href="/"
                     aria-label={t('nav.brand')}
@@ -55,6 +57,10 @@ export function TopBar({ locale }: { locale: Locale }) {
                         {arabic ? 'NUMO' : brand.arabicName}
                     </span>
                 </Link>
+                <DesktopNav />
+                <div data-top-search className="mx-8 max-w-xl flex-1 max-lg:hidden">
+                    <DesktopSearch />
+                </div>
                 <div className="flex items-center sm:gap-2">
                     <LanguageToggle locale={locale} />
                     <NavLinks />

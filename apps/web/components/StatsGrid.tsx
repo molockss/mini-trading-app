@@ -14,11 +14,11 @@ export function StatsGrid({ stats, previousClose }: { stats: StockStats; previou
     ] as const;
 
     return (
-        <dl>
+        <dl className="lg:col-span-2 lg:grid lg:grid-cols-3 lg:gap-x-8 lg:border-t lg:border-border">
             {items.map(([term, value]) => (
                 <div
                     key={term}
-                    className="relative flex items-center justify-between gap-4 border-t border-border py-3"
+                    className="relative flex items-center justify-between gap-4 border-t border-border py-3 lg:flex-col lg:items-start lg:gap-1 lg:border-t-0"
                 >
                     <dt>
                         <ExplainTerm

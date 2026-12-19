@@ -69,7 +69,9 @@
         "count": "عدد الأسهم: {count}",
         "countFiltered": "{shown} من {total}",
         "end": "تم عرض جميع الأسهم: {count}",
-        "loadingMore": "جارٍ تحميل المزيد"
+        "loadingMore": "جارٍ تحميل المزيد",
+        "sortedHighFirst": "{column}، مرتّبة من الأعلى",
+        "sortedLowFirst": "{column}، مرتّبة من الأدنى"
     },
     "watchlist": {
         "emptyTitle": "قائمة المتابعة فارغة",

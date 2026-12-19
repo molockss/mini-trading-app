@@ -11,7 +11,7 @@ interface DiscoverSectionProps {
     linkLabel?: string;
     controls?: ReactNode;
     children: ReactNode;
-    className?: string;
+    className?: string | undefined;
 }
 
 export function DiscoverSection({

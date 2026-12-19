@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { marketOverview, marketStatus, stock, stockPage } from '@/test/fixtures';
 import { renderWithMarket } from '@/test/renderWithMarket';
 import { MarketsDiscovery } from './MarketsDiscovery';
@@ -9,6 +9,17 @@ const apple = stock({ symbol: 'AAPL', name: 'Apple' });
 const nvidia = stock({ symbol: 'NVDA', name: 'Nvidia' });
 const tesla = stock({ symbol: 'TSLA', name: 'Tesla' });
 const watched = ['A', 'B', 'C', 'D', 'E', 'F'].map((symbol) => stock({ symbol }));
+
+function viewport(desktop: boolean) {
+    vi.stubGlobal('matchMedia', () => ({
+        matches: desktop,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined
+    }));
+}
+
+beforeEach(() => viewport(false));
+afterEach(() => vi.unstubAllGlobals());
 
 const overview = marketOverview({
     gainers: [apple, nvidia],
@@ -61,6 +72,21 @@ describe('MarketsDiscovery', () => {
         await user.click(within(movers).getByRole('button', { name: 'Losers' }));
 
         expect(within(movers).queryByRole('listitem')).not.toBeInTheDocument();
+        expect(within(movers).getByText('No stock is down right now.')).toBeInTheDocument();
+    });
+
+    it('lays every ranking out side by side on a desktop screen', async () => {
+        viewport(true);
+        renderWithMarket(<MarketsDiscovery />, { respond });
+        const movers = await section('Top movers');
+
+        expect(rowNames(within(movers).getByRole('list', { name: 'Gainers' }))).toEqual([
+            'Apple',
+            'Nvidia'
+        ]);
+        expect(rowNames(within(movers).getByRole('list', { name: 'Most active' }))).toEqual([
+            'Tesla'
+        ]);
         expect(within(movers).getByText('No stock is down right now.')).toBeInTheDocument();
     });
 

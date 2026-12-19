@@ -11,7 +11,16 @@ import { SuggestedStocks } from './SuggestedStocks';
 
 const PREVIEW_ROWS = 5;
 
-export function WatchlistPreview({ expectedSize }: { expectedSize: number }) {
+const NARROW_DESKTOP_ROWS =
+    'lg:max-xl:[&>li]:grid-cols-[minmax(0,1fr)_auto_auto_44px] lg:max-xl:[&>li>svg]:hidden';
+
+export function WatchlistPreview({
+    expectedSize,
+    className
+}: {
+    expectedSize: number;
+    className?: string;
+}) {
     const t = useTranslate();
     const initial = useInitialWatchlist();
     const preview = useStocksBySymbol(initial?.slice(0, PREVIEW_ROWS) ?? [], initial !== undefined);
@@ -19,11 +28,11 @@ export function WatchlistPreview({ expectedSize }: { expectedSize: number }) {
     const title = t('nav.watchlist');
 
     return (
-        <DiscoverSection title={title} href={listHref({ watching: true })}>
+        <DiscoverSection title={title} href={listHref({ watching: true })} className={className}>
             {size === 0 && (
                 <>
                     <p className="mb-3 text-text-weak">{t('watchlist.emptyBody')}</p>
-                    <SuggestedStocks />
+                    <SuggestedStocks listClassName={NARROW_DESKTOP_ROWS} />
                 </>
             )}
             {size > 0 && preview.waiting && (
@@ -31,7 +40,13 @@ export function WatchlistPreview({ expectedSize }: { expectedSize: number }) {
                     <StockListSkeleton rows={Math.min(size, PREVIEW_ROWS)} />
                 </div>
             )}
-            {size > 0 && !preview.waiting && <StockRowList stocks={preview.stocks} label={title} />}
+            {size > 0 && !preview.waiting && (
+                <StockRowList
+                    stocks={preview.stocks}
+                    label={title}
+                    className={NARROW_DESKTOP_ROWS}
+                />
+            )}
         </DiscoverSection>
     );
 }

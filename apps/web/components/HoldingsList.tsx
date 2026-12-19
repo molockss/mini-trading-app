@@ -44,7 +44,7 @@ function HoldingRow({ holding, stock }: { holding: Holding; stock: StockSummary 
                 points={stock.sparkline}
                 direction={position.today.direction}
                 stale={stale}
-                className="w-14 max-[359px]:hidden"
+                className="w-14 max-[359px]:hidden lg:max-xl:hidden"
             />
             <div className="flex min-w-28 flex-col items-end">
                 <span
@@ -81,7 +81,7 @@ export function HoldingsList({
             <div className="mb-3 flex items-baseline gap-3">
                 <h2
                     id="holdings-title"
-                    className="font-display text-[20px] leading-7 font-semibold"
+                    className="font-display text-[20px] leading-7 font-semibold lg:text-[18px]"
                 >
                     {t('holdings.heading')}
                 </h2>

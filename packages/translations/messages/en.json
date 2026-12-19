@@ -69,7 +69,9 @@
         "count": "{count} stocks",
         "countFiltered": "{shown} of {total} stocks",
         "end": "All {count} stocks shown",
-        "loadingMore": "Loading more stocks"
+        "loadingMore": "Loading more stocks",
+        "sortedHighFirst": "{column}, sorted highest first",
+        "sortedLowFirst": "{column}, sorted lowest first"
     },
     "watchlist": {
         "emptyTitle": "Your watchlist is empty",

@@ -71,6 +71,34 @@ describe('StockListScreen', () => {
         expect(window.location.search).toBe('?sector=energy');
     });
 
+    it('sorts by the change, market cap and volume column headers', async () => {
+        visit('/markets/all?sector=energy');
+        const user = userEvent.setup();
+        const { requests } = renderWithMarket(<StockListScreen />, { respond, market });
+        await screen.findByText('5,000 stocks');
+
+        expect(
+            screen.getByRole('button', { name: 'Market cap, sorted highest first' })
+        ).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Change' }));
+        expect(window.location.search).toBe('?sector=energy&sort=gain');
+        expect(requests).toContain('/api/stocks?sort=gain&sector=energy');
+
+        await user.click(screen.getByRole('button', { name: 'Change, sorted highest first' }));
+        expect(window.location.search).toBe('?sector=energy&sort=drop');
+        expect(
+            screen.getByRole('button', { name: 'Change, sorted lowest first' })
+        ).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Volume' }));
+        expect(window.location.search).toBe('?sector=energy&sort=active');
+        expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue('active');
+
+        await user.click(screen.getByRole('button', { name: 'Market cap' }));
+        expect(window.location.search).toBe('?sector=energy');
+    });
+
     it('titles a search with its text, keeps the server ranking and offers no sort', async () => {
         visit('/markets/all?q=app');
         const { requests } = renderWithMarket(<StockListScreen />, { respond, market });
@@ -79,6 +107,9 @@ describe('StockListScreen', () => {
         expect(title()).toHaveTextContent('app');
         expect(requests).toEqual(['/api/stocks?q=app']);
         expect(screen.queryByRole('combobox', { name: 'Sort' })).not.toBeInTheDocument();
+        await screen.findAllByRole('listitem');
+        expect(screen.queryByRole('button', { name: /^Change/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'What is market cap?' })).toBeInTheDocument();
     });
 
     it('explains a search that matches nothing', async () => {
@@ -270,6 +301,7 @@ describe('StockListScreen', () => {
         expect(requests).toContain('/api/stocks?symbols=AAPL,MSFT,ZZZZ');
         expect(screen.getByText('2 stocks')).toBeInTheDocument();
         expect(screen.queryByRole('combobox', { name: 'Sort' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Volume/ })).not.toBeInTheDocument();
     });
 
     it('suggests the most active stocks to an empty watchlist and keeps them in place once one is followed', async () => {

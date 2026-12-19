@@ -125,8 +125,11 @@ test('discovery arrives from the server with real prices and leads into the full
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Technology');
     await expect(page.getByRole('listitem').first()).toContainText(PRICE);
 
-    await page.getByRole('combobox', { name: 'Sort' }).selectOption('Biggest gain');
+    await expect(page.getByRole('combobox', { name: 'Sort' })).toBeHidden();
+    await page.getByRole('button', { name: 'Change', exact: true }).click();
     await expect(page).toHaveURL(/sector=technology&sort=gain$/);
+    await page.getByRole('button', { name: 'Change, sorted highest first' }).click();
+    await expect(page).toHaveURL(/sector=technology&sort=drop$/);
 });
 
 test('home draws the portfolio chart and follows the chosen period', async ({ page }) => {

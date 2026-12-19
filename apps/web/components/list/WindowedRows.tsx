@@ -4,7 +4,7 @@ import type { StockSummary } from '@trading/core';
 import type { FocusEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useWindowRange } from '@/lib/useWindowRange';
-import { STOCK_ROW_HEIGHT, StockRow } from '../StockRow';
+import { STOCK_TABLE_ROW_HEIGHT, StockRow } from '../StockRow';
 
 const LOAD_AHEAD_ROWS = 10;
 
@@ -52,7 +52,7 @@ export function WindowedRows({ stocks, listSize, more }: WindowedRowsProps) {
             ref={listRef}
             onFocus={trackFocus}
             onBlur={() => setFocusedSymbol(undefined)}
-            className={STOCK_ROW_HEIGHT}
+            className={STOCK_TABLE_ROW_HEIGHT}
             style={{
                 paddingTop: rows(first),
                 paddingBottom: rows(stocks.length - last)
@@ -76,6 +76,7 @@ export function WindowedRows({ stocks, listSize, more }: WindowedRowsProps) {
                         stock={stock}
                         position={index + 1}
                         listSize={listSize}
+                        table
                     />
                 ];
             })}
