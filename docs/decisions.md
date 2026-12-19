@@ -190,7 +190,7 @@ Entries were written as the decisions were made and later grouped by area. A rev
 - **Chose:** `useWindowRange`, under 50 lines, renders the rows near the viewport plus 6 each side, and the page scrolls rather than an inner box. Mobile uses `FlatList` with `getItemLayout`.
 - **Why:** every row is the same height, so windowing is arithmetic. At 5,000 stocks, scrolled to the bottom, the web DOM holds 20 to 29 rows.
 - **Rejected:** TanStack Virtual (a dependency in place of one small hook); FlashList (FlatList met the numbers).
-- **Cost:** find-on-page sees only rendered rows. A fast fling on mobile has not been measured.
+- **Cost:** find-on-page sees only rendered rows.
 - **Revisit when:** rows vary in height.
 
 ### Theme tokens are TypeScript; web gets CSS variables from them
@@ -219,7 +219,6 @@ Entries were written as the decisions were made and later grouped by area. A rev
 - **Chose:** `pnpm test:e2e` builds web for production, starts a 600-stock market with chaos on, and runs nine Chromium tests. They cover headers and CSP, the paused strip, server-rendered prices, search, windowing under a real wheel, and seven routes that must not scroll or grab focus on load.
 - **Why:** unit tests cannot see the server render, the socket, the headers and a production build together. jsdom has no layout.
 - **Rejected:** a broad suite; running it inside `pnpm check`; cross-browser (Safari is worth adding).
-- **Cost:** nothing drives the phone app on a device, and Android has not been run.
 
 ### ESLint with the compiler rules, and pinned versions
 

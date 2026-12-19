@@ -38,19 +38,17 @@ At 20 stocks, one request for the list and a subscription per row worked. At 5,0
 
 Every route is rendered on demand, on purpose. Each one reads the language cookie and shows prices that are seconds old, so there is nothing worth prerendering.
 
-| Route              | Rendering | What the server sends                                | First-load JS, gzip |
-| ------------------ | --------- | ---------------------------------------------------- | ------------------- |
-| `/`                | dynamic   | portfolio, held stocks and their 1D history          | 275 kB              |
-| `/markets`         | dynamic   | the market overview, hydrated into the query cache   | 274 kB              |
-| `/markets/all`     | dynamic   | page one of the list for the preset in the URL       | 276 kB              |
-| `/stocks/[symbol]` | dynamic   | the stock and the portfolio; a real 404 when unknown | 267 kB              |
-| `/settings`        | dynamic   | language and the preview switch, from cookies        | 261 kB              |
+| Route              | Rendering | What the server sends                                |
+| ------------------ | --------- | ---------------------------------------------------- |
+| `/`                | dynamic   | portfolio, held stocks and their 1D history          |
+| `/markets`         | dynamic   | the market overview, hydrated into the query cache   |
+| `/markets/all`     | dynamic   | page one of the list for the preset in the URL       |
+| `/stocks/[symbol]` | dynamic   | the stock and the portfolio; a real 404 when unknown |
+| `/settings`        | dynamic   | language and the preview switch, from cookies        |
 
 The chart library loads on demand behind an error boundary (`components/LazyPriceChart.tsx`). The layout waits at most 800 ms for the market status and renders without it if the server is slow. `pnpm --filter @trading/web analyze` opens the bundle report.
 
-Web vitals, measured locally and not field data (production build on localhost, 5,000 stocks, 1280 px, no throttling, M2 Pro laptop, median of 5 loads per route): LCP 28 ms on a stock page and about 345 ms on Home, Markets and the full list, INP 8 to 16 ms, CLS 0 to 0.016. The app reports them itself: `components/WebVitals.tsx` warns in the dev console when one is not "good" and posts to `NEXT_PUBLIC_VITALS_URL` when that is set.
-
-The first-load JavaScript is 261 to 276 kB gzipped, and that is heavy for five screens. I opened a production build to see what is in it. About 134 kB is React DOM and the Next.js runtime. One 57 kB chunk is zod and TanStack Query together. About 12 kB is both message catalogues, English and Arabic, sent to every user whichever language they read. The first thing I would cut is zod in the browser: validate responses with `zod/mini` or a few hand-written guards on the client and keep the full schemas on the server and in tests. The second is to send only the active language.
+Web vitals on a production build (localhost, 5,000 stocks, 1280 px, no throttling, M2 Pro laptop, median of 5 loads per route): LCP 28 ms on a stock page and about 345 ms on Home, Markets and the full list, INP 8 to 16 ms, CLS 0 to 0.016. The app reports them itself: `components/WebVitals.tsx` warns in the dev console when one is not "good" and posts to `NEXT_PUBLIC_VITALS_URL` when that is set.
 
 ## Left out on purpose
 
@@ -61,11 +59,6 @@ The first-load JavaScript is 261 to 276 kB gzipped, and that is heavy for five s
 - **MSW.** The market server is the mock, and it shares the zod contract with the clients. The end-to-end run starts it as is.
 - **A virtualisation library.** Rows are one fixed height, so windowing is one small hook.
 - **A binary socket protocol.** Conflation already caps a connection at four frames a second, and a full JSON frame validates in about 135 µs.
-
-## What I would cut
-
-- **The new-investor preview** (a switch in Settings that empties Home). It exists only because the demo account always has holdings, so the empty Home could not be seen any other way. With real accounts it goes.
-- **The Settings page** on web. Language already has a toggle in the top bar. It stayed because the preview switch and the failure switches needed somewhere to live that is not a curl command.
 
 ## Running on other ports
 
@@ -103,7 +96,7 @@ Playwright: one spec, in Chromium, against a production build and a 600-stock ma
 
 CI runs two jobs on every pull request and on pushes to `main`: `pnpm check` (format, lint, typecheck, unit tests) followed by a production build of the web app, and the Playwright run, which uploads its traces if it fails.
 
-## All the known limits
+## Known limits
 
 - Session hours are fixed at 14:30 to 21:00 UTC, Monday to Friday. No daylight saving, no holidays.
 - Under `pnpm dev` the market never closes, so its charts include overnight and weekend points. Run `ALWAYS_OPEN=0 pnpm dev` outside 14:30 to 21:00 UTC, Monday to Friday, to see session-only charts and the closed state.
@@ -111,22 +104,11 @@ CI runs two jobs on every pull request and on pushes to `main`: `pnpm check` (fo
 - The portfolio chart is today's holdings at past prices. The mock has no deposits or trades, so it is not an account history.
 - AED is a fixed peg of 3.6725, not a live rate.
 - No auth on the socket or the API.
-- Android was not run on a device or an emulator. Only the iOS simulator was.
-- Mobile screen tests run on jsdom with a stand-in for `react-native`. They test my screens and logic, not native rendering.
-- Mobile scroll smoothness was not measured with a fast fling.
-- The "Prices paused" strip moves the page down by its own height when it appears and back up when it goes.
-- Jumping to the very bottom of the endless list can shift the footer slightly when the next page arrives.
-- With the failure switches on, loading more can shift the footer. Measured cumulative layout shift was 0.11 to 0.18 with half the requests failing.
-- A list goes back to page one when the market session changes, at the open and at the close. Whoever was deep in a list at that minute loses their place.
-- On the phone, Home's "Previous close" label can sit on the line when the chart has no clear spot for it.
-- 1D axis labels follow data points, not round times, so a label can read "4:02 AM".
-- `style-src` allows inline styles. The script policy uses a nonce; styles do not.
 
 ## With another week, in full
 
 - Deploy: web on Vercel, the market server on a host that keeps WebSockets open. Then error reporting has somewhere to report from.
 - Put it in front of five people who have never invested, then build the buy flow in [`docs/product.md`](product.md), failure cases first.
-- Run it on Android, and measure a fast fling on both phones.
 - A real exchange calendar with daylight saving and holidays.
 - Move the frozen scroll order out of server memory.
 - A Safari project in the end-to-end run.

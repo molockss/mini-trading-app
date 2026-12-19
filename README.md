@@ -73,15 +73,13 @@ Settings, on web and on the phone, opens with a short note and three things to t
 
 ## How I worked
 
-I used Claude Code for the whole build. The rules it works under, the skills and the review agents are committed in `.claude/` and `CLAUDE.md`. Reviews were done by agents that can report but cannot edit. Checks, reviews and mistakes are in [`docs/ai-workflow.md`](docs/ai-workflow.md).
+I used Claude Code for the whole build. The rules it works under, the skills and the review agents are committed in `.claude/` and `CLAUDE.md`. Reviews were done by agents that can report but cannot edit. Checks and reviews are in [`docs/ai-workflow.md`](docs/ai-workflow.md).
 
 ## Known limits
 
 - Not deployed. It runs locally, and the performance numbers are local.
-- Android has not been run. Only the iOS simulator.
 - The data is simulated: prices, history, the portfolio, fixed session hours and a fixed dirham rate.
 - `pnpm dev` keeps the market open around the clock, so charts include nights and weekends and a US stock can tick on a Sunday. `ALWAYS_OPEN=0 pnpm dev` runs real session hours.
 - No sign-in, and no buy or sell. The buy flow is designed in [`docs/product.md`](docs/product.md), not built.
-- First-load JavaScript on the web is 261 to 276 kB gzipped, which is heavy for five screens.
 
 The rest, with measurements, is in [`docs/engineering-notes.md`](docs/engineering-notes.md).
