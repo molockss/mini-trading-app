@@ -1,15 +1,13 @@
 # Engineering notes
 
-The README is the three-minute version. This page holds what was cut from it: the measurements, the things you would otherwise have to read the code to find, and the reasoning that did not fit. Nothing here is needed to run the app.
+What did not fit in the README: the measurements, the things you would otherwise have to read the code to find, and the known limits in full. Nothing here is needed to run the app.
 
-## Beyond the brief, and why
+## Beyond the brief
 
-All of it is read-only. There is no buy or sell.
-
-- **A portfolio Home.** Balance, a value chart and holdings, because "how am I doing?" is why people open an investing app (decision 037).
-- **Markets as discovery.** Search, the watchlist, top movers and sectors come before the full list, because nobody browses 5,000 rows (decision 030).
+- **A portfolio Home.** Balance, a value chart and holdings (decision 037).
+- **Markets as discovery.** Search, the watchlist, top movers and sectors come before the full list (decision 030).
 - **Arabic and right-to-left.** The name is Arabic and the user is in the Gulf (decision 025).
-- **Market hours and dirhams.** Open or closed with the next change in local time, and an AED equivalent under balances, because the US session falls in the Gulf evening and night (decisions 032 and 034).
+- **Market hours and dirhams.** Open or closed with the next change in local time, and an AED equivalent under balances, because the US session falls in the Gulf evening and night (decisions 032 and 008).
 - **Scale.** The brief says a team will keep building on this, so I ran it at 5,000 stocks and fixed what broke.
 
 ## What 5,000 stocks taught the design
@@ -21,19 +19,6 @@ At 20 stocks, one request for the list and a subscription per row worked. At 5,0
 - **Server:** the Markets overview takes 6 ms, a sector page under 2 ms, a search about 4 ms, and page 40 of a sorted scroll 2.4 ms. A list page is about 21 KB uncompressed.
 - **Reconnect:** with 60 pages loaded, the web list made 0 refetch requests. Rows on screen get a fresh price when they resubscribe.
 - **Validation:** a 500-quote tick frame is about 24.5 KB and takes about 135 µs to parse and validate, against about 80 µs to parse alone. That is Node on a laptop, not a phone (`pnpm --filter @trading/market-server bench`).
-
-## The decisions in one line each
-
-The full list is in [`docs/decisions.md`](docs/decisions.md). The short version:
-
-- **Money is integers.** Prices are cents and share quantities are micro-shares. Floats exist only at the formatter and the chart library.
-- **Live prices live outside React.** One store with listeners per symbol, read with `useSyncExternalStore`. A tick re-renders the cells showing that symbol and nothing else.
-- **One socket, and only what is on screen subscribes.** Subscriptions are reference-counted and end when the row unmounts. The socket closes after 30 seconds hidden or in the background.
-- **The server conflates.** One batched frame every 250 ms with a sequence number. On a gap or a reconnect the client resubscribes and refetches.
-- **The connection is assumed to fail.** Jittered backoff, a heartbeat watchdog, and prices that go grey under a "Prices paused at" strip (decision 059).
-- **The server pages the list and freezes its order,** so rows do not repeat or skip while prices move under the scroll.
-- **The day's change has one base:** previous close, on every screen and in the server's sort. It rolls at the next open, so a closed market shows the last session's change.
-- **The first paint is real data.** The web server prefetches and the client hydrates from it.
 
 ## What you would otherwise have to read the code to find
 
@@ -51,7 +36,7 @@ The full list is in [`docs/decisions.md`](docs/decisions.md). The short version:
 
 ## Rendering and performance
 
-Every route is rendered on demand, on purpose. Each one reads the language cookie and shows prices that are seconds old, so there is nothing honest to prerender.
+Every route is rendered on demand, on purpose. Each one reads the language cookie and shows prices that are seconds old, so there is nothing worth prerendering.
 
 | Route              | Rendering | What the server sends                                | First-load JS, gzip |
 | ------------------ | --------- | ---------------------------------------------------- | ------------------- |
@@ -97,7 +82,7 @@ Next.js runs one dev server per checkout, so stop the first `pnpm dev` before st
 
 ## Every failure switch
 
-`pnpm dev` starts the market server with chaos controls, so the unhappy paths can be seen, not imagined. Settings, on web and on the phone, has switches for latency, failed requests, a paused feed and dropped connections. The same controls over HTTP, on the server's port (4000 unless you set `PORT`):
+`pnpm dev` starts the market server with chaos controls, so the failure states can be triggered by hand. Settings, on web and on the phone, has switches for latency, failed requests, a paused feed and dropped connections. The same controls over HTTP, on the server's port (4000 unless you set `PORT`):
 
 ```bash
 curl -X POST localhost:4000/api/chaos -H 'content-type: application/json' -d '{"latencyMs":3000}'
@@ -112,35 +97,35 @@ curl -X POST localhost:4000/api/chaos -H 'content-type: application/json' -d '{"
 
 ## What the tests cover
 
-Vitest: 641 tests. 198 in core, 162 in the market server, 123 in web, 101 in mobile, 50 in tokens and 7 in translations. The web and mobile counts fell for a while when logic the two apps had each copied moved into core with its tests (decision 052).
+Vitest, in every package. `pnpm test` runs them all and `pnpm --filter @trading/core test` runs one package. Logic the two apps had each copied moved into core with its tests (decision 052), so most of the shared behaviour is tested there.
 
-Playwright: 9 tests in one spec, in Chromium, against a production build and a 600-stock market it starts itself. They check the security headers and that no page logs a CSP violation; that prices tick, that a "Prices paused at" strip appears on every page when the feed stalls and goes when it returns; that Markets arrives server-rendered with prices and leads into the list; that Home draws its chart and follows the period; that search opens a stock by keyboard and remembers it; the new-investor preview; that a long list scrolled with a real mouse wheel keeps at most 40 rows mounted and shows the right row; and, at 1280px and 375px, that no page scrolls or takes focus by itself.
+Playwright: one spec, in Chromium, against a production build and a 600-stock market it starts itself. It checks the security headers and that no page logs a CSP violation; that prices tick, that a "Prices paused at" strip appears on every page when the feed stalls and goes when it returns; that Markets arrives server-rendered with prices and leads into the list; that Home draws its chart and follows the period; that search opens a stock by keyboard and remembers it; the new-investor preview; that a long list scrolled with a real mouse wheel keeps at most 40 rows mounted and shows the right row; and, at 1280px and 375px, that no page scrolls or takes focus by itself.
 
 CI runs two jobs on every pull request and on pushes to `main`: `pnpm check` (format, lint, typecheck, unit tests) followed by a production build of the web app, and the Playwright run, which uploads its traces if it fails.
 
 ## All the known limits
 
-- **Session hours are fixed** at 14:30 to 21:00 UTC, Monday to Friday. No daylight saving, no holidays.
-- **Under `pnpm dev` the market never closes,** so its charts include overnight and weekend points. Run `ALWAYS_OPEN=0 pnpm dev` outside 14:30 to 21:00 UTC, Monday to Friday, to see session-only charts and the closed state.
-- **The scroll order is frozen as of page one** and held in server memory (the last 500 scrolls). A restart loses it; the client gets a 400 and restarts the list.
-- **The portfolio chart is today's holdings at past prices.** The mock has no deposits or trades, so it is not an account history.
-- **AED is a fixed peg** of 3.6725, not a live rate.
-- **No auth** on the socket or the API.
-- **Android was not run** on a device or an emulator. Only the iOS simulator was.
-- **Mobile screen tests run on jsdom** with a stand-in for `react-native`. They test my screens and logic, not native rendering.
-- **Mobile scroll smoothness was not measured** with a fast fling.
-- **The "Prices paused" strip moves the page down** by its own height when it appears and back up when it goes (decision 059).
-- **Jumping to the very bottom of the endless list** can shift the footer slightly when the next page arrives.
-- **With the failure switches on, loading more can shift the footer.** Measured cumulative layout shift was 0.11 to 0.18 with half the requests failing.
-- **A list goes back to page one when the market session changes,** at the open and at the close. Whoever was deep in a list at that minute loses their place.
-- **On the phone, Home's "Previous close" label can sit on the line** when the chart has no clear spot for it.
-- **1D axis labels follow data points, not round times,** so a label can read "4:02 AM".
-- **`style-src` allows inline styles.** The script policy uses a nonce; styles do not (decision 045).
+- Session hours are fixed at 14:30 to 21:00 UTC, Monday to Friday. No daylight saving, no holidays.
+- Under `pnpm dev` the market never closes, so its charts include overnight and weekend points. Run `ALWAYS_OPEN=0 pnpm dev` outside 14:30 to 21:00 UTC, Monday to Friday, to see session-only charts and the closed state.
+- The scroll order is frozen as of page one and held in server memory (the last 500 scrolls). A restart loses it; the client gets a 400 and restarts the list.
+- The portfolio chart is today's holdings at past prices. The mock has no deposits or trades, so it is not an account history.
+- AED is a fixed peg of 3.6725, not a live rate.
+- No auth on the socket or the API.
+- Android was not run on a device or an emulator. Only the iOS simulator was.
+- Mobile screen tests run on jsdom with a stand-in for `react-native`. They test my screens and logic, not native rendering.
+- Mobile scroll smoothness was not measured with a fast fling.
+- The "Prices paused" strip moves the page down by its own height when it appears and back up when it goes (decision 059).
+- Jumping to the very bottom of the endless list can shift the footer slightly when the next page arrives.
+- With the failure switches on, loading more can shift the footer. Measured cumulative layout shift was 0.11 to 0.18 with half the requests failing.
+- A list goes back to page one when the market session changes, at the open and at the close. Whoever was deep in a list at that minute loses their place.
+- On the phone, Home's "Previous close" label can sit on the line when the chart has no clear spot for it.
+- 1D axis labels follow data points, not round times, so a label can read "4:02 AM".
+- `style-src` allows inline styles. The script policy uses a nonce; styles do not (decision 045).
 
 ## With another week, in full
 
 - Deploy: web on Vercel, the market server on a host that keeps WebSockets open. Then error reporting has somewhere to report from.
-- Put it in front of five people who have never invested, then build the buy flow in [`docs/product.md`](docs/product.md), failure cases first.
+- Put it in front of five people who have never invested, then build the buy flow in [`docs/product.md`](product.md), failure cases first.
 - Run it on Android, and measure a fast fling on both phones.
 - A real exchange calendar with daylight saving and holidays.
 - Move the frozen scroll order out of server memory.

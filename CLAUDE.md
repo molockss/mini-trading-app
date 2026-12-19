@@ -14,6 +14,8 @@ packages/translations  messages/en.json and ar.json, typed translator
 packages/eslint-config, packages/typescript-config
 ```
 
+`apps/web/AGENTS.md` is written by Next.js itself and left as generated.
+
 Product context is in `docs/product.md`; read it before changing what a screen shows.
 
 ## Commands
@@ -59,7 +61,7 @@ pnpm --filter @trading/web analyze           # bundle report
 - A commit message is one short conventional line (`feat: live stock list`), no body.
 - Every commit must install and pass `pnpm check` on its own. When one working tree is cut into several commits, check out each one and run `pnpm install --frozen-lockfile && pnpm check` before pushing. A `package.json` change and its `pnpm-lock.yaml` change go in the same commit.
 - If a round cannot be split into commits that each pass, make it one commit. The history has rounds where only the last commit is green (`docs/ai-workflow.md`); do not add more.
-- Every real decision gets an entry in `docs/decisions.md` (chose / why / rejected / likely question).
+- Every real decision gets an entry in `docs/decisions.md` (chose / why / rejected, plus cost and revisit-when where they apply).
 - The `qa-guard` and `reviewer` agents report; they do not fix. They have a shell but no Edit or Write tool.
 - Change the contract in `packages/core` and the server first, with tests, then the apps. Restart the market server after a contract change.
 - One driver per simulator or browser at a time. Two agents on one simulator produce scrolls and taps nobody asked for.

@@ -27,14 +27,14 @@ pnpm dev            # mock market on :4000, web on http://localhost:3000
 pnpm --filter @trading/mobile start
 ```
 
-Scan the QR code with Expo Go, with the phone on the same Wi-Fi as your computer. Or press `i` for the iOS simulator. I ran it on the iOS simulator only. Android has not been run.
+Scan the QR code with Expo Go, with the phone on the same Wi-Fi as your computer. Or press `i` for the iOS simulator.
 
 Other things to run:
 
 ```bash
 pnpm dev:scale            # the same app with 5,000 stocks
 ALWAYS_OPEN=0 pnpm dev    # real US market hours, so you can see the closed market
-pnpm check                # format, lint, types and 642 unit tests
+pnpm check                # format, lint, types and unit tests
 pnpm test:e2e             # 9 browser tests; first run: pnpm --filter @trading/web exec playwright install chromium
 ```
 
@@ -48,19 +48,19 @@ If port 3000 or 4000 is taken, see [`docs/engineering-notes.md`](docs/engineerin
 | Stock detail with live price and a chart | `/stocks/AAPL`                                      | tap any stock                  |
 | Watchlist                                | star any stock; `/markets`, Watchlist tab on phones | star any stock; Watchlist tab  |
 
-Everything else (the portfolio Home, Arabic, market hours, the dirham line) is read-only and came from thinking about who the app is for. There is no buy or sell.
+Everything else (the portfolio Home, Arabic, market hours, the dirham line) is read-only and came from the user described above. There is no buy or sell.
 
 ## Decisions
 
-The full log is [`docs/decisions.md`](docs/decisions.md), 64 short entries. These are the ones I would read:
+The full log is [`docs/decisions.md`](docs/decisions.md), grouped by area. These are the ones I would read:
 
-- **[One shared core](docs/decisions.md#052-shared-logic-lives-in-core-an-app-keeps-only-what-depends-on-its-router-storage-or-renderer).** Contracts, money, the socket client, stores and the React hooks live in `packages/core`. The two apps add screens. A fix lands in both.
-- **[One socket, batched and numbered](docs/decisions.md#027-ticks-are-conflated-into-one-batched-frame-per-250-ms-numbered-per-connection).** The server sends one frame every 250 ms with a sequence number. On a gap or a reconnect the client resubscribes and refetches. A tick re-renders only the cells showing that symbol.
-- **[A list built for 5,000 rows](docs/decisions.md#026-the-server-pages-the-list-freezes-the-order-per-scroll-and-hands-out-an-opaque-cursor).** The server pages, sorts and searches, and freezes the order for a scroll so rows do not repeat or skip. Only rows on screen are drawn and subscribed.
-- **[Money is integers](docs/decisions.md#008-prices-are-integer-minor-units-end-to-end).** Prices are cents and share quantities are micro-shares. Floats appear only when formatting.
-- **[The closed market is a real state](docs/decisions.md#041-a-closed-market-shows-the-last-session-and-the-1d-chart-is-the-session).** My user sees it most of the day. It shows the last session, says when the market opens in local time, and the day's change has one base on every screen.
-- **[Old prices never look live](docs/decisions.md#059-stale-prices-get-a-strip-with-the-time-not-a-chip).** When the feed stops, prices go grey and a strip says "Prices paused at 8:51 PM". An old price shown as live is the worst bug a trading app can have.
-- **[Arabic and right to left](docs/decisions.md#025-one-translations-folder-for-both-apps-the-page-mirrors-the-numbers-and-charts-do-not).** The layout mirrors. Prices, tickers and charts stay left to right.
+- **[One shared core](docs/decisions.md#052-one-monorepo-shared-logic-lives-in-core).** Contracts, money, the socket client, stores and the React hooks live in `packages/core`. The two apps add screens. A fix lands in both.
+- **[One socket, batched and numbered](docs/decisions.md#027-one-batched-numbered-frame-every-250-ms).** The server sends one frame every 250 ms with a sequence number. On a gap or a reconnect the client resubscribes and refetches. A tick re-renders only the cells showing that symbol.
+- **[A list built for 5,000 rows](docs/decisions.md#026-the-server-pages-the-list-and-freezes-the-order-per-scroll).** The server pages, sorts and searches, and freezes the order for a scroll so rows do not repeat or skip. Only rows on screen are drawn and subscribed.
+- **[Money is integers](docs/decisions.md#008-money-is-integers).** Prices are cents and share quantities are micro-shares. Floats appear only when formatting.
+- **[The closed market is a real state](docs/decisions.md#041-a-closed-market-shows-the-last-session).** My user sees it most of the day. It shows the last session, says when the market opens in local time, and the day's change has one base on every screen.
+- **[Old prices never look live](docs/decisions.md#059-old-prices-go-grey-under-a-strip-with-the-time).** When the feed stops, prices go grey and a strip says "Prices paused at 8:51 PM". A stale price must never look live.
+- **[Arabic and right to left](docs/decisions.md#025-arabic-the-page-mirrors-the-numbers-and-charts-do-not).** The layout mirrors. Prices, tickers and charts stay left to right.
 
 ## Try breaking it
 
@@ -73,7 +73,7 @@ Settings, on web and on the phone, opens with a short note and three things to t
 
 ## How I worked
 
-I used Claude Code for the whole build. The rules it works under, the skills and the review agents are committed in `.claude/` and `CLAUDE.md`. Reviews were done by separate reviewer agents that can report but cannot edit. Every change was gated by format, lint, types, unit tests and browser tests, and each real decision went into the log as it was made. What went wrong along the way is written down too: [`docs/ai-workflow.md`](docs/ai-workflow.md).
+I used Claude Code for the whole build. The rules it works under, the skills and the review agents are committed in `.claude/` and `CLAUDE.md`. Reviews were done by agents that can report but cannot edit. Checks, reviews and mistakes are in [`docs/ai-workflow.md`](docs/ai-workflow.md).
 
 ## Known limits
 
