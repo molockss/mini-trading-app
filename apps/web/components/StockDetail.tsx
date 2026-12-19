@@ -70,7 +70,11 @@ export function StockDetail({ initialStock, initialPortfolio }: StockDetailProps
                             {stock.symbol} · {stock.exchange}
                         </p>
                     </div>
-                    <StarButton symbol={stock.symbol} name={stock.name} className="-me-2" />
+                    <StarButton
+                        symbol={stock.symbol}
+                        name={stock.name}
+                        className="-me-2 max-sm:hidden"
+                    />
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1">

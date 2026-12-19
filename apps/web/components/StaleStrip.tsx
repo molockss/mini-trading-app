@@ -24,6 +24,7 @@ export function StaleStrip() {
 
     return (
         <div
+            data-full-bleed
             role="status"
             className={cn({
                 'bg-warning-subtle text-warning': notice,

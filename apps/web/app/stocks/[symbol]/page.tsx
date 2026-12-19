@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation';
 import { Suspense, cache } from 'react';
 import { ArrowLeftIcon } from '@/components/icons';
 import { PageLoadError } from '@/components/PageLoadError';
+import { StackHeader } from '@/components/StackHeader';
+import { StarButton } from '@/components/StarButton';
 import { StockDetail } from '@/components/StockDetail';
 import { getTranslator } from '@/lib/locale';
 import { serverApi } from '@/lib/serverApi';
@@ -35,9 +37,12 @@ export default async function StockPage({ params }: StockPageProps) {
 
     return (
         <>
+            <StackHeader back="/markets" title={stock?.symbol ?? ticker}>
+                {stock && <StarButton symbol={stock.symbol} name={stock.name} />}
+            </StackHeader>
             <Link
                 href="/markets"
-                className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-md text-[14px] leading-5 font-medium text-text-weak hover:text-text"
+                className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-md text-[14px] leading-5 font-medium text-text-weak hover:text-text max-sm:hidden"
             >
                 <ArrowLeftIcon width={18} height={18} className="rtl:rotate-180" />
                 {t('nav.markets')}
@@ -50,7 +55,10 @@ export default async function StockPage({ params }: StockPageProps) {
                     />
                 </Suspense>
             ) : (
-                <PageLoadError message={t('detail.stockFailed')} />
+                <>
+                    <h1 className="sr-only">{ticker}</h1>
+                    <PageLoadError message={t('detail.stockFailed')} />
+                </>
             )}
         </>
     );

@@ -21,7 +21,9 @@ export function EmptyState({ icon, title, description, actionLabel, action }: Em
                     {icon}
                 </span>
             )}
-            <h2 className="text-[20px] leading-7 font-semibold">{title}</h2>
+            <h2 className="text-[20px] leading-7 font-semibold [overflow-wrap:anywhere]">
+                {title}
+            </h2>
             <p className="text-text-weak">{description}</p>
             {typeof action === 'string' ? (
                 <Link href={action} className={ACTION}>

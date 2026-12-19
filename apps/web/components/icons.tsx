@@ -46,6 +46,14 @@ export function MarketsIcon(props: IconProps) {
     );
 }
 
+export function ChevronBackIcon(props: IconProps) {
+    return (
+        <Icon strokeWidth="2" {...props}>
+            <path d="M15 5l-7 7 7 7" />
+        </Icon>
+    );
+}
+
 export function SearchIcon(props: IconProps) {
     return (
         <Icon {...props}>

@@ -3,7 +3,7 @@ import { listLinkParams } from '@trading/core';
 import type { Route } from 'next';
 
 export const DISCOVER_PATH = '/markets';
-const LIST_PATH = '/markets/all';
+export const LIST_PATH = '/markets/all';
 
 export function listHref(link?: ListLink): Route {
     const search = new URLSearchParams(listLinkParams(link)).toString();

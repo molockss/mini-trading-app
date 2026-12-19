@@ -4,7 +4,7 @@ import { marketOverviewQuery, stocksInfiniteQuery } from '@trading/core/queries'
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { StockListScreen } from '@/components/list/StockListScreen';
-import { StockListSkeleton } from '@/components/Skeleton';
+import { StackHeaderSkeleton, StockListSkeleton } from '@/components/Skeleton';
 import { prefetched } from '@/lib/hydration';
 import { getTranslator } from '@/lib/locale';
 import type { RouteSearchParams } from '@/lib/searchParams';
@@ -32,6 +32,7 @@ export default async function StockListPage({ searchParams }: StockListPageProps
             <Suspense
                 fallback={
                     <div className="min-h-dvh">
+                        <StackHeaderSkeleton />
                         <StockListSkeleton />
                     </div>
                 }

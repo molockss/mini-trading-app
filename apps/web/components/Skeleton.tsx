@@ -39,3 +39,15 @@ export function StockListSkeleton({ rows = 8, more }: { rows?: number; more?: bo
 export function ChartSkeleton() {
     return <Skeleton className="h-60 w-full rounded-md lg:h-80" />;
 }
+
+export function StackHeaderSkeleton() {
+    return (
+        <div
+            data-stack-header
+            aria-hidden="true"
+            className="sticky top-0 z-30 -mx-4 -mt-6 mb-4 flex h-14 items-center justify-center border-b border-border bg-surface sm:hidden"
+        >
+            <Skeleton className="h-5 w-24" />
+        </div>
+    );
+}

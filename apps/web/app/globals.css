@@ -96,6 +96,14 @@
         html {
             scroll-padding-bottom: calc(3rem + 1px + env(safe-area-inset-bottom));
         }
+
+        body:has([data-stack-header]) [data-top-bar] {
+            display: none;
+        }
+
+        html:has([data-stack-header]) {
+            scroll-padding-top: 4rem;
+        }
     }
 
     body {
@@ -109,6 +117,15 @@
             Roboto,
             sans-serif;
         -webkit-font-smoothing: antialiased;
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+    }
+
+    [data-full-bleed] {
+        margin-left: calc(-1 * env(safe-area-inset-left));
+        margin-right: calc(-1 * env(safe-area-inset-right));
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
     }
 
     html:lang(ar) body {

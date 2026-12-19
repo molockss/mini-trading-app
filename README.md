@@ -52,7 +52,7 @@ Everything else (the portfolio Home, Arabic, market hours, the dirham line) is r
 
 ## Decisions
 
-The full log is [`docs/decisions.md`](docs/decisions.md), 62 short entries. These are the ones I would read:
+The full log is [`docs/decisions.md`](docs/decisions.md), 63 short entries. These are the ones I would read:
 
 - **[One shared core](docs/decisions.md#052-shared-logic-lives-in-core-an-app-keeps-only-what-depends-on-its-router-storage-or-renderer).** Contracts, money, the socket client, stores and the React hooks live in `packages/core`. The two apps add screens. A fix lands in both.
 - **[One socket, batched and numbered](docs/decisions.md#027-ticks-are-conflated-into-one-batched-frame-per-250-ms-numbered-per-connection).** The server sends one frame every 250 ms with a sequence number. On a gap or a reconnect the client resubscribes and refetches. A tick re-renders only the cells showing that symbol.

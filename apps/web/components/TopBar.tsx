@@ -23,7 +23,11 @@ export function TopBar({ locale }: { locale: Locale }) {
     const arabic = locale === 'ar';
 
     return (
-        <header className="sticky top-0 z-30 border-b border-border bg-surface">
+        <header
+            data-top-bar
+            data-full-bleed
+            className="sticky top-0 z-30 border-b border-border bg-surface"
+        >
             <div className="mx-auto flex h-14 w-full max-w-[1120px] items-center justify-between px-4 sm:px-6 lg:h-16 lg:px-8">
                 <Link
                     href="/"
