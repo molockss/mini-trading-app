@@ -4,11 +4,18 @@ A mini trading app: a live stock list, a stock page with a chart, and a watchlis
 
 I built it for one person: someone in the Gulf buying US stocks from their phone, often for the first time. The US market is closed for most of their day, they think in dirhams, and many of them read Arabic first.
 
-<p>
-  <img src="docs/screenshots/phone-home.png" alt="Home on the phone: balance, value chart and holdings" width="30%">
-  <img src="docs/screenshots/phone-stock.png" alt="A stock page on the phone with the live price and the 1D chart" width="30%">
-  <img src="docs/screenshots/phone-arabic.png" alt="The phone app in Arabic, laid out right to left" width="30%">
-</p>
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/phone-splash.png" alt="The launch screen" width="250"><br>Launch</td>
+    <td align="center"><img src="docs/screenshots/phone-home.png" alt="Home on the phone: balance, value chart and holdings" width="250"><br>Home</td>
+    <td align="center"><img src="docs/screenshots/phone-markets.png" alt="Markets with the watchlist and top movers, prices live" width="250"><br>Markets, prices live</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/phone-stock.png" alt="A stock page on the phone with the live price and the 1D chart" width="250"><br>Stock page, 1D to 5Y</td>
+    <td align="center"><img src="docs/screenshots/phone-watchlist.png" alt="The watchlist with five starred stocks" width="250"><br>Watchlist</td>
+    <td align="center"><img src="docs/screenshots/phone-arabic.png" alt="Home in Arabic, laid out right to left" width="250"><br>Home in Arabic</td>
+  </tr>
+</table>
 
 ## Run it
 
