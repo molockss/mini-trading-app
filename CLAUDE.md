@@ -47,7 +47,7 @@ pnpm --filter @trading/web analyze           # bundle report
 - Prettier: single quotes, 4 spaces, no trailing commas.
 - Conditional classes use the object form: `cn('base', { 'text-negative': isDown })`.
 - No explanatory comments in code. Names and types carry the meaning.
-- React Compiler is on in the web app: no manual `useMemo`/`useCallback` in `apps/web` without a measured reason. Hooks in `packages/core/src/react` are the exception: the phone app does not run the compiler, so a shared hook keeps the callbacks and arrays it returns stable by hand (decision 052).
+- React Compiler is on in the web app: no manual `useMemo`/`useCallback` in `apps/web` without a measured reason. Hooks in `packages/core/src/react` are the exception: the phone app does not run the compiler, so a shared hook keeps the callbacks and arrays it returns stable by hand (see "One monorepo; shared logic lives in core" in `docs/decisions.md`).
 - Server Components import query definitions from `@trading/core/queries`, never from `@trading/core/react`.
 - Every entry point to a list of stocks links to the one list screen (`listHref` on web, `listRoute` on mobile). Do not add a second list screen.
 - Logic that both apps need goes in `packages/core` with its tests (list presets, paging, search, session labels, retry). An app keeps only what depends on its router, storage or renderer. Check core before writing a helper in an app.

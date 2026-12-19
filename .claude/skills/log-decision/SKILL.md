@@ -6,7 +6,7 @@ argument-hint: <short title>
 
 Append one entry to `docs/decisions.md` for the decision `$ARGUMENTS`.
 
-- Put it at the end of the section it belongs to (Realtime, Money and market data, Product and UI, Platform and tooling) as `### NNN. Title`, numbered one higher than the highest number in the file. Numbers are ids: never renumber.
+- Put it at the end of the section it belongs to (Realtime, Money and market data, Product and UI, Platform and tooling) as `### Title`. Entries are not numbered; link to one by its heading.
 - Three to six short bullets: **Chose**, **Why** (name the bug that triggered it, if there was one), **Rejected**. Add **Cost** and **Revisit when** only when they carry a real fact.
 - Write it in the first person, plainly. State the trade-off that was given up.
 - Only log real decisions: there was an alternative and a reason. Library defaults, obvious choices and lists of fixes do not get an entry.

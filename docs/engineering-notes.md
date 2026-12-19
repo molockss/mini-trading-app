@@ -4,10 +4,10 @@ What did not fit in the README: the measurements, the things you would otherwise
 
 ## Beyond the brief
 
-- **A portfolio Home.** Balance, a value chart and holdings (decision 037).
-- **Markets as discovery.** Search, the watchlist, top movers and sectors come before the full list (decision 030).
-- **Arabic and right-to-left.** The name is Arabic and the user is in the Gulf (decision 025).
-- **Market hours and dirhams.** Open or closed with the next change in local time, and an AED equivalent under balances, because the US session falls in the Gulf evening and night (decisions 032 and 008).
+- **[A portfolio Home](decisions.md#home-is-the-balance-and-a-chart).** Balance, a value chart and holdings.
+- **[Markets as discovery](decisions.md#markets-is-for-discovery-and-one-list-screen-serves-every-preset).** Search, the watchlist, top movers and sectors come before the full list.
+- **[Arabic and right-to-left](decisions.md#arabic-the-page-mirrors-the-numbers-and-charts-do-not).** The name is Arabic and the user is in the Gulf.
+- **[Market hours](decisions.md#the-mock-market-is-seeded-with-us-session-hours) and [dirhams](decisions.md#money-is-integers).** Open or closed with the next change in local time, and an AED equivalent under balances, because the US session falls in the Gulf evening and night.
 - **Scale.** The brief says a team will keep building on this, so I ran it at 5,000 stocks and fixed what broke.
 
 ## What 5,000 stocks taught the design
@@ -59,7 +59,7 @@ The first-load JavaScript is 261 to 276 kB gzipped, and that is heavy for five s
 - **Sentry and OpenTelemetry.** Nothing is deployed to report from. The error boundaries log with the digest, and the vitals reporter has a URL to point at a collector.
 - **A service worker.** An offline cache of prices would show stale numbers as if they were current. The app says Offline.
 - **MSW.** The market server is the mock, and it shares the zod contract with the clients. The end-to-end run starts it as is.
-- **A virtualisation library.** Rows are one fixed height, so windowing is one small hook (decision 028).
+- **A virtualisation library.** Rows are one fixed height, so windowing is one small hook.
 - **A binary socket protocol.** Conflation already caps a connection at four frames a second, and a full JSON frame validates in about 135 µs.
 
 ## What I would cut
@@ -97,7 +97,7 @@ curl -X POST localhost:4000/api/chaos -H 'content-type: application/json' -d '{"
 
 ## What the tests cover
 
-Vitest, in every package. `pnpm test` runs them all and `pnpm --filter @trading/core test` runs one package. Logic the two apps had each copied moved into core with its tests (decision 052), so most of the shared behaviour is tested there.
+Vitest, in every package. `pnpm test` runs them all and `pnpm --filter @trading/core test` runs one package. Logic the two apps had each copied moved into core with its tests, so most of the shared behaviour is tested there.
 
 Playwright: one spec, in Chromium, against a production build and a 600-stock market it starts itself. It checks the security headers and that no page logs a CSP violation; that prices tick, that a "Prices paused at" strip appears on every page when the feed stalls and goes when it returns; that Markets arrives server-rendered with prices and leads into the list; that Home draws its chart and follows the period; that search opens a stock by keyboard and remembers it; the new-investor preview; that a long list scrolled with a real mouse wheel keeps at most 40 rows mounted and shows the right row; and, at 1280px and 375px, that no page scrolls or takes focus by itself.
 
@@ -114,13 +114,13 @@ CI runs two jobs on every pull request and on pushes to `main`: `pnpm check` (fo
 - Android was not run on a device or an emulator. Only the iOS simulator was.
 - Mobile screen tests run on jsdom with a stand-in for `react-native`. They test my screens and logic, not native rendering.
 - Mobile scroll smoothness was not measured with a fast fling.
-- The "Prices paused" strip moves the page down by its own height when it appears and back up when it goes (decision 059).
+- The "Prices paused" strip moves the page down by its own height when it appears and back up when it goes.
 - Jumping to the very bottom of the endless list can shift the footer slightly when the next page arrives.
 - With the failure switches on, loading more can shift the footer. Measured cumulative layout shift was 0.11 to 0.18 with half the requests failing.
 - A list goes back to page one when the market session changes, at the open and at the close. Whoever was deep in a list at that minute loses their place.
 - On the phone, Home's "Previous close" label can sit on the line when the chart has no clear spot for it.
 - 1D axis labels follow data points, not round times, so a label can read "4:02 AM".
-- `style-src` allows inline styles. The script policy uses a nonce; styles do not (decision 045).
+- `style-src` allows inline styles. The script policy uses a nonce; styles do not.
 
 ## With another week, in full
 

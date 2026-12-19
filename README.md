@@ -54,13 +54,13 @@ Everything else (the portfolio Home, Arabic, market hours, the dirham line) is r
 
 The full log is [`docs/decisions.md`](docs/decisions.md), grouped by area. These are the ones I would read:
 
-- **[One shared core](docs/decisions.md#052-one-monorepo-shared-logic-lives-in-core).** Contracts, money, the socket client, stores and the React hooks live in `packages/core`. The two apps add screens. A fix lands in both.
-- **[One socket, batched and numbered](docs/decisions.md#027-one-batched-numbered-frame-every-250-ms).** The server sends one frame every 250 ms with a sequence number. On a gap or a reconnect the client resubscribes and refetches. A tick re-renders only the cells showing that symbol.
-- **[A list built for 5,000 rows](docs/decisions.md#026-the-server-pages-the-list-and-freezes-the-order-per-scroll).** The server pages, sorts and searches, and freezes the order for a scroll so rows do not repeat or skip. Only rows on screen are drawn and subscribed.
-- **[Money is integers](docs/decisions.md#008-money-is-integers).** Prices are cents and share quantities are micro-shares. Floats appear only when formatting.
-- **[The closed market is a real state](docs/decisions.md#041-a-closed-market-shows-the-last-session).** My user sees it most of the day. It shows the last session, says when the market opens in local time, and the day's change has one base on every screen.
-- **[Old prices never look live](docs/decisions.md#059-old-prices-go-grey-under-a-strip-with-the-time).** When the feed stops, prices go grey and a strip says "Prices paused at 8:51 PM". A stale price must never look live.
-- **[Arabic and right to left](docs/decisions.md#025-arabic-the-page-mirrors-the-numbers-and-charts-do-not).** The layout mirrors. Prices, tickers and charts stay left to right.
+- **[One shared core](docs/decisions.md#one-monorepo-shared-logic-lives-in-core).** Contracts, money, the socket client, stores and the React hooks live in `packages/core`. The two apps add screens. A fix lands in both.
+- **[One socket, batched and numbered](docs/decisions.md#one-batched-numbered-frame-every-250-ms).** The server sends one frame every 250 ms with a sequence number. On a gap or a reconnect the client resubscribes and refetches. A tick re-renders only the cells showing that symbol.
+- **[A list built for 5,000 rows](docs/decisions.md#the-server-pages-the-list-and-freezes-the-order-per-scroll).** The server pages, sorts and searches, and freezes the order for a scroll so rows do not repeat or skip. Only rows on screen are drawn and subscribed.
+- **[Money is integers](docs/decisions.md#money-is-integers).** Prices are cents and share quantities are micro-shares. Floats appear only when formatting.
+- **[The closed market is a real state](docs/decisions.md#a-closed-market-shows-the-last-session).** My user sees it most of the day. It shows the last session, says when the market opens in local time, and the day's change has one base on every screen.
+- **[Old prices never look live](docs/decisions.md#old-prices-go-grey-under-a-strip-with-the-time).** When the feed stops, prices go grey and a strip says "Prices paused at 8:51 PM". A stale price must never look live.
+- **[Arabic and right to left](docs/decisions.md#arabic-the-page-mirrors-the-numbers-and-charts-do-not).** The layout mirrors. Prices, tickers and charts stay left to right.
 
 ## Try breaking it
 
