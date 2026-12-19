@@ -70,11 +70,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <StaleStrip />
                     <main
                         id="main"
-                        className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8"
+                        className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 2xl:max-w-[1440px]"
                     >
                         {children}
                     </main>
-                    <footer className="mx-auto w-full max-w-[1280px] px-4 pb-8 text-[12px] leading-4 text-text-weak sm:px-6 lg:px-8">
+                    <footer className="mx-auto w-full max-w-[1280px] px-4 pb-8 text-[12px] leading-4 text-text-weak sm:px-6 lg:px-8 2xl:max-w-[1440px]">
                         {t('disclaimer.text')}
                     </footer>
                     <TabBar />

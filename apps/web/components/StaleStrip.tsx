@@ -32,7 +32,7 @@ export function StaleStrip() {
             })}
         >
             {notice && (
-                <div className="mx-auto flex w-full max-w-[1280px] items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
+                <div className="mx-auto flex w-full max-w-[1280px] items-center gap-3 px-4 py-2 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
                     <ClockIcon width={20} height={20} className="shrink-0" />
                     <p className="text-[14px] leading-5">
                         <strong className="block font-semibold">
@@ -45,7 +45,7 @@ export function StaleStrip() {
                 </div>
             )}
             {!notice && phase === 'back' && (
-                <div className="mx-auto flex w-full max-w-[1280px] items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
+                <div className="mx-auto flex w-full max-w-[1280px] items-center gap-3 px-4 py-2 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
                     <CheckIcon width={20} height={20} className="shrink-0" />
                     <p className="text-[14px] leading-5 font-semibold">
                         {t('connection.backLive')}
