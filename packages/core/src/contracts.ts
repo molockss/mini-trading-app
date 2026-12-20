@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const PERIODS = ['1D', '1W', '1M', '3M', '1Y', 'ALL'] as const;
+export const PERIODS = ['1D', '1W', '1M', '3M', '1Y', '5Y'] as const;
 export const periodSchema = z.enum(PERIODS);
 export type Period = z.infer<typeof periodSchema>;
 

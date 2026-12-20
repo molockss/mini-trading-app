@@ -37,7 +37,7 @@ const TIME: Record<Period, Intl.DateTimeFormatOptions> = {
     '1M': { day: 'numeric', month: 'short' },
     '3M': { day: 'numeric', month: 'short' },
     '1Y': { day: 'numeric', month: 'short', year: 'numeric' },
-    ALL: { month: 'short', year: 'numeric' }
+    '5Y': { month: 'short', year: 'numeric' }
 };
 
 export function LineChart({

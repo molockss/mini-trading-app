@@ -127,7 +127,7 @@
             "short": "1Y",
             "change": "past year"
         },
-        "ALL": {
+        "5Y": {
             "short": "5Y",
             "change": "past 5 years"
         }

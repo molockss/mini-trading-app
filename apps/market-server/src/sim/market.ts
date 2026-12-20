@@ -57,7 +57,7 @@ const WINDOWS: Record<Period, { days: number; stride: number }> = {
     '1M': { days: 30, stride: 32 },
     '3M': { days: 90, stride: 64 },
     '1Y': { days: 365, stride: INTRADAY_STEPS },
-    ALL: { days: HISTORY_DAYS, stride: INTRADAY_STEPS * 7 }
+    '5Y': { days: HISTORY_DAYS, stride: INTRADAY_STEPS * 7 }
 };
 
 interface Instrument {

@@ -72,7 +72,7 @@ describe('market simulation', () => {
         }
     });
 
-    const windows = { '1D': 1, '1W': 7, '1M': 30, '3M': 90, '1Y': 365, ALL: 5 * 365 };
+    const windows = { '1D': 1, '1W': 7, '1M': 30, '3M': 90, '1Y': 365, '5Y': 5 * 365 };
 
     it('returns points in time order inside the requested window', () => {
         const { market, now } = createMarket({ alwaysOpen: true });

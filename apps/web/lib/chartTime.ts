@@ -29,7 +29,7 @@ const tooltipFormats = formatters({
     '1M': { weekday: 'short', day: 'numeric', month: 'short' },
     '3M': { day: 'numeric', month: 'short' },
     '1Y': { day: 'numeric', month: 'short', year: 'numeric' },
-    ALL: { day: 'numeric', month: 'short', year: 'numeric' }
+    '5Y': { day: 'numeric', month: 'short', year: 'numeric' }
 });
 
 const axisFormats = formatters({
@@ -38,7 +38,7 @@ const axisFormats = formatters({
     '1M': { day: 'numeric', month: 'short' },
     '3M': { day: 'numeric', month: 'short' },
     '1Y': { month: 'short' },
-    ALL: { year: 'numeric' }
+    '5Y': { year: 'numeric' }
 });
 
 export function axisTime(locale: Locale, period: Period, seconds: number): string {
