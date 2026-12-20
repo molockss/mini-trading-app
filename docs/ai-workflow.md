@@ -11,7 +11,7 @@ I built this with Claude Code. Everything it works under is committed: `CLAUDE.m
 - Sparklines were coloured by their own slope, so a green line could sit beside a red change. Same review. `.claude/rules/design.md` ties the colour to the sign of the change.
 - React Native printed "96,862,297" where the web printed "96.9M", because its engine has no `Intl` compact notation. Only running the app on a simulator showed it. `.claude/rules/money.md` bans compact notation and names the formatters to use.
 - A second review of the fix round found four more bugs. Returning to a hidden tab could open two connections, and the Reconnecting chip vanished while the feed was paused because an open socket counted as live.
-- Two agents drove one iOS simulator at the same time. I was testing by hand, saw lists scroll by themselves, and traced it to another agent's swipes. `CLAUDE.md` now says one driver per simulator or browser.
+- Two agents drove one iOS simulator at the same time, so `CLAUDE.md` now says one driver per simulator or browser.
 - A contract change in core broke the running apps until the mock server was restarted, and an agent left debug logging in a list component. Each is one line in `CLAUDE.md` now.
 
 ## Where Claude pushed back, and where I did
@@ -32,7 +32,7 @@ I built this with Claude Code. Everything it works under is committed: `CLAUDE.m
 
 `CLAUDE.md` started small and gains a line only when something goes wrong. Its git history is the record of that. One hook runs Prettier on every file Claude edits (`.claude/hooks/format.sh`). Another stops Claude from ending a turn while lint or typecheck fails (`verify.sh`). The skills are `/slice-gate` and `/log-decision`.
 
-The `qa-guard` and `reviewer` agents have no Edit or Write tool. They do have a shell, so they can run the checks and drive the app. Not changing files through the shell is an instruction they are given, not a sandbox.
+The `qa-guard` and `reviewer` agents have no Edit or Write tool. They do have a shell: `qa-guard` uses it to run the checks and drive the app, and `reviewer` only for read-only git commands. Not changing files through the shell is an instruction they are given, not a sandbox.
 
 ## The loop
 
@@ -47,6 +47,6 @@ The `qa-guard` and `reviewer` agents have no Edit or Write tool. They do have a 
 
 The first slices were built by one session at a time, because each depended on the last: server, then core, then web, then mobile. Parallel agents write code faster than I can review it, so agents only verified.
 
-From the scale work onwards the server and core change for a feature was built and tested first. Then one agent built the web half and another the mobile half, each inside its own app. One coordinating session reviewed their screenshots and made every change to shared code. When a usage limit cut the builders off mid-task, a half-finished screen in one app did not block the other.
+From the scale work onwards the server and core change for a feature was built and tested first. Then one agent built the web half and another the mobile half, each inside its own app. One coordinating session reviewed their screenshots and made every change to shared code.
 
 The things I chose to leave out after the review rounds are under "Left out on purpose" in `docs/engineering-notes.md`.

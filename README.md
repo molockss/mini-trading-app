@@ -17,6 +17,17 @@ I built it for one person: someone in the Gulf buying US stocks from their phone
   </tr>
 </table>
 
+## What the brief asked for
+
+| Asked for                                | Web                                                 | Phone                          |
+| ---------------------------------------- | --------------------------------------------------- | ------------------------------ |
+| Stock list with name and live price      | `/markets`, `/markets/all`                          | Markets tab, then "All stocks" |
+| Stock detail with live price and a chart | `/stocks/AAPL`                                      | tap any stock                  |
+| Chart with 1D, 1W and 1Y                 | on every stock page, plus 1M, 3M and 5Y             | same                           |
+| Watchlist                                | star any stock; `/markets`, Watchlist tab on phones | star any stock; Watchlist tab  |
+
+Everything else (the portfolio Home, Arabic, market hours, the dirham line) is read-only and came from the user described above. There is no buy or sell.
+
 ## Run it
 
 You need Node 22 or newer (`.nvmrc` says 24) and pnpm 9.
@@ -47,23 +58,13 @@ pnpm test:e2e             # 9 browser tests; first run: pnpm --filter @trading/w
 
 If port 3000 or 4000 is taken, see [`docs/engineering-notes.md`](docs/engineering-notes.md#running-on-other-ports).
 
-## What the brief asked for
-
-| Asked for                                | Web                                                 | Phone                          |
-| ---------------------------------------- | --------------------------------------------------- | ------------------------------ |
-| Stock list with name and live price      | `/markets`, `/markets/all`                          | Markets tab, then "All stocks" |
-| Stock detail with live price and a chart | `/stocks/AAPL`                                      | tap any stock                  |
-| Watchlist                                | star any stock; `/markets`, Watchlist tab on phones | star any stock; Watchlist tab  |
-
-Everything else (the portfolio Home, Arabic, market hours, the dirham line) is read-only and came from the user described above. There is no buy or sell.
-
 ## Decisions
 
 The full log is [`docs/decisions.md`](docs/decisions.md), grouped by area. These are the ones I would read:
 
 - **[One shared core](docs/decisions.md#one-monorepo-shared-logic-lives-in-core).** Contracts, money, the socket client, stores and the React hooks live in `packages/core`. The two apps add screens. A fix lands in both.
-- **[One socket, batched and numbered](docs/decisions.md#one-batched-numbered-frame-every-250-ms).** The server sends one frame every 250 ms with a sequence number. On a gap or a reconnect the client resubscribes and refetches. A tick re-renders only the cells showing that symbol.
-- **[A list built for 5,000 rows](docs/decisions.md#the-server-pages-the-list-and-freezes-the-order-per-scroll).** The server pages, sorts and searches, and freezes the order for a scroll so rows do not repeat or skip. Only rows on screen are drawn and subscribed.
+- **[One socket, batched and numbered](docs/decisions.md#one-batched-numbered-frame-every-250-ms).** The server sends one frame every 250 ms with a sequence number. On a gap or a reconnect the client resubscribes and refetches. A tick re-renders only the rows showing that symbol.
+- **[A list built for 5,000 rows](docs/decisions.md#the-server-pages-the-list-and-freezes-the-order-per-scroll).** The server pages, sorts and searches, and freezes the order for a scroll so rows do not repeat or skip. Only rows near the screen are drawn and subscribed.
 - **[Money is integers](docs/decisions.md#money-is-integers).** Prices are cents and share quantities are micro-shares. Floats appear only when formatting.
 - **[The closed market is a real state](docs/decisions.md#a-closed-market-shows-the-last-session).** My user sees it most of the day. It shows the last session, says when the market opens in local time, and the day's change has one base on every screen.
 - **[Old prices never look live](docs/decisions.md#old-prices-go-grey-under-a-strip-with-the-time).** When the feed stops, prices go grey and a strip says "Prices paused at 8:51 PM". A stale price must never look live.
@@ -79,7 +80,7 @@ Settings, on web and on the phone, opens with a short note and three things to t
 
 ## How I worked
 
-I used Claude Code for the whole build. The rules it works under, the skills and the review agents are committed in `.claude/` and `CLAUDE.md`. Reviews were done by agents that can report but cannot edit. Checks and reviews are in [`docs/ai-workflow.md`](docs/ai-workflow.md).
+I used Claude Code for the whole build. The rules it works under, the skills and the review agents are committed in `.claude/` and `CLAUDE.md`. Reviews were done by agents with no edit tools. Checks and reviews are in [`docs/ai-workflow.md`](docs/ai-workflow.md).
 
 ## Known limits
 

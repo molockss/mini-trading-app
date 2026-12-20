@@ -16,11 +16,9 @@ At 20 stocks, one request for the list and a subscription per row worked. At 5,0
 
 - **Web:** scrolled to row 5,000, the list keeps 20 to 29 rows in the DOM and the same number of subscribed symbols.
 - **Mobile:** rows subscribe only while their screen is focused. A list held 45 subscriptions, 6 with a stock page open on top of it, and 45 again after going back. The server cap is 500.
-- **Server:** the Markets overview takes 6 ms, a sector page under 2 ms, a search about 4 ms, and page 40 of a sorted scroll 2.4 ms. A list page is about 21 KB uncompressed.
 - **Reconnect:** with 60 pages loaded, the web list made 0 refetch requests. Rows on screen get a fresh price when they resubscribe.
-- **Validation:** a 500-quote tick frame is about 24.5 KB and takes about 135 µs to parse and validate, against about 80 µs to parse alone. That is Node on a laptop, not a phone (`pnpm --filter @trading/market-server bench`).
 
-## What you would otherwise have to read the code to find
+## Details that are easy to miss
 
 - **Requests are cancelled.** Every query passes TanStack Query's `AbortSignal` to `fetch` (`packages/core/src/queries.ts`, `api.ts`).
 - **Search keeps the previous results while the next load,** ignores Enter during IME composition, and cannot show a slow answer to an older query (`packages/core/src/react/useStockSearch.ts`, `apps/web/components/search/StockSearch.tsx`, with tests).
@@ -48,7 +46,7 @@ Every route is rendered on demand, on purpose. Each one reads the language cooki
 
 The chart library loads on demand behind an error boundary (`components/LazyPriceChart.tsx`). The layout waits at most 800 ms for the market status and renders without it if the server is slow. `pnpm --filter @trading/web analyze` opens the bundle report.
 
-Web vitals on a production build (localhost, 5,000 stocks, 1280 px, no throttling, M2 Pro laptop, median of 5 loads per route): LCP 28 ms on a stock page and about 345 ms on Home, Markets and the full list, INP 8 to 16 ms, CLS 0 to 0.016. The app reports them itself: `components/WebVitals.tsx` warns in the dev console when one is not "good" and posts to `NEXT_PUBLIC_VITALS_URL` when that is set.
+The app reports its own web vitals: `components/WebVitals.tsx` warns in the dev console when one is not "good" and posts to `NEXT_PUBLIC_VITALS_URL` when that is set.
 
 ## Left out on purpose
 
@@ -105,7 +103,7 @@ CI runs two jobs on every pull request and on pushes to `main`: `pnpm check` (fo
 - AED is a fixed peg of 3.6725, not a live rate.
 - No auth on the socket or the API.
 
-## With another week, in full
+## With another week
 
 - Deploy: web on Vercel, the market server on a host that keeps WebSockets open. Then error reporting has somewhere to report from.
 - Put it in front of five people who have never invested, then build the buy flow in [`docs/product.md`](product.md), failure cases first.
