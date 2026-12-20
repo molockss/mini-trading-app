@@ -75,7 +75,6 @@ Settings, on web and on the phone, opens with a short note and three things to t
 
 <p>
   <img src="docs/screenshots/phone-settings.png" alt="Settings on the phone: a short note and three things to try" width="30%">
-  <img src="docs/screenshots/phone-paused.png" alt="The phone watchlist with the feed paused: grey prices and a strip with the time they stopped" width="30%">
 </p>
 
 ## How I worked
