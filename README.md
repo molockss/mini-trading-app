@@ -17,6 +17,13 @@ I built it for one person: someone in the Gulf buying US stocks from their phone
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/web-markets.png" alt="Markets on the web at desktop width: top movers, watchlist and sectors" width="100%"><br>Web: Markets</td>
+    <td align="center"><img src="docs/screenshots/web-stock.png" alt="A stock page on the web with the live chart and your position" width="100%"><br>Web: stock page</td>
+  </tr>
+</table>
+
 ## What the brief asked for
 
 | Asked for                                | Web                                                 | Phone                          |
