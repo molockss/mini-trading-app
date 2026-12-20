@@ -41,7 +41,7 @@ You need Node 22 or newer (`.nvmrc` says 24) and pnpm 9.
 
 ```bash
 pnpm install
-pnpm dev            # mock market on :4000, web on http://localhost:3000
+pnpm dev            # mock market with 5,000 stocks on :4000, web on http://localhost:3000
 ```
 
 **Web:** open http://localhost:3000.
@@ -57,7 +57,7 @@ Scan the QR code with Expo Go, with the phone on the same Wi-Fi as your computer
 Other things to run:
 
 ```bash
-pnpm dev:scale            # the same app with 5,000 stocks
+MARKET_SIZE=20 pnpm dev   # only the 20 curated stocks
 ALWAYS_OPEN=0 pnpm dev    # real US market hours, so you can see the closed market
 pnpm check                # format, lint, types and unit tests
 pnpm test:e2e             # 9 browser tests; first run: pnpm --filter @trading/web exec playwright install chromium

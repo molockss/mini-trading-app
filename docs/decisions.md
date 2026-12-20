@@ -81,6 +81,7 @@ Entries were written as the decisions were made and later grouped by area. A rev
 - **Chose:** history is a seeded random walk generated backwards from today's price, and live ticks continue it. `GET /api/market` returns the session: 14:30 to 21:00 UTC on weekdays, with prices holding outside it. Each app shows one chip, "Market closed · opens 6:30 PM", in the device's time zone. `pnpm dev` keeps the market open and the chip then says "simulated session".
 - **Why:** every period agrees with every other, every chart ends on the live price, and tests assert exact output. The server sends instants, so it never needs to know where the user is. "Opens 6:30 PM" is something a person can plan around.
 - **Rejected:** random data per period (the charts disagree); session logic on the client (a wrong device clock gives a wrong answer); a real exchange calendar.
+- **Changed:** the server started with the 20 curated stocks and `pnpm dev:scale` ran 5,000. It now starts with 5,000 by default, so every run shows the list at the size it was built for. `MARKET_SIZE=20` brings back the short list.
 - **Cost:** no daylight saving, so it is an hour out for part of the year. No holidays or half days.
 
 ### A closed market shows the last session

@@ -1,12 +1,13 @@
 import { createMarketServer } from './server';
 import { Market } from './sim/market';
-import { STOCKS } from './stocks';
 import { createStocks } from './syntheticStocks';
+
+const DEFAULT_MARKET_SIZE = 5000;
 
 const port = Number(process.env.PORT ?? 4000);
 const chaos = process.env.CHAOS === '1';
 const alwaysOpen = process.env.ALWAYS_OPEN === '1';
-const size = Number(process.env.MARKET_SIZE ?? STOCKS.length);
+const size = Number(process.env.MARKET_SIZE ?? DEFAULT_MARKET_SIZE);
 
 const market = new Market({ stocks: createStocks(size), alwaysOpen });
 const server = createMarketServer({ market, chaos });

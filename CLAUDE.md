@@ -21,14 +21,13 @@ Product context is in `docs/product.md`; read it before changing what a screen s
 ## Commands
 
 ```bash
-pnpm dev            # market server (20 stocks, always open) and web
-pnpm dev:scale      # the same with 5,000 stocks
+pnpm dev            # market server (5,000 stocks, always open) and web
 pnpm check          # format check + lint + typecheck + unit tests
 pnpm format         # prettier --write
 pnpm test:e2e       # Playwright against a production build of web and a 600-stock market
 ```
 
-CI runs two jobs: `pnpm check` then a production build of web, and `pnpm test:e2e`. Other ports: `PORT` (market server) and `WEB_PORT` (web) pass through `pnpm dev`.
+CI runs two jobs: `pnpm check` then a production build of web, and `pnpm test:e2e`. Other ports: `PORT` (market server) and `WEB_PORT` (web) pass through `pnpm dev`. So does `MARKET_SIZE` (`MARKET_SIZE=20` for the curated list only).
 
 ```bash
 pnpm --filter @trading/market-server bench   # cost of validating a full tick frame

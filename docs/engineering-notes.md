@@ -12,7 +12,7 @@ What did not fit in the README: the measurements, the things you would otherwise
 
 ## What 5,000 stocks taught the design
 
-At 20 stocks, one request for the list and a subscription per row worked. At 5,000 neither does. The server now pages, sorts, filters and searches, and only rows on screen subscribe. Measured on a laptop against the local mock with `pnpm dev:scale`:
+At 20 stocks, one request for the list and a subscription per row worked. At 5,000 neither does. The server now pages, sorts, filters and searches, and only rows on screen subscribe. Measured on a laptop against the local mock with `pnpm dev`:
 
 - **Web:** scrolled to row 5,000, the list keeps 20 to 29 rows in the DOM and the same number of subscribed symbols.
 - **Mobile:** rows subscribe only while their screen is focused. A list held 45 subscriptions, 6 with a stock page open on top of it, and 45 again after going back. The server cap is 500.

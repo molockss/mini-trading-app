@@ -84,7 +84,7 @@ This is the input the `qa-guard` agent works through on each run, so the boxes a
 
 ## Slice 9: scale, discovery and the list screen
 
-Run with `pnpm dev:scale` (5,000 stocks).
+Run with `pnpm dev` (5,000 stocks).
 
 - [ ] Scrolling the full list to the end never shows the same stock twice and never skips one, while prices move.
 - [ ] A cursor from before a server restart answers 400 and the list restarts without an error screen.

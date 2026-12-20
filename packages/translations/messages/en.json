@@ -259,7 +259,7 @@
         "languageTitle": "Switch to Arabic",
         "languageBody": "The whole layout mirrors. Prices and tickers stay left to right.",
         "searchTitle": "Search the market",
-        "searchBody": "Type “ap”, then try a typo. Start the server with pnpm dev:scale to search 5,000 stocks."
+        "searchBody": "Type “ap”, then try a typo. Search covers every stock."
     },
     "breakIt": {
         "title": "Break it",
